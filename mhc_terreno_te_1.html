@@ -1,0 +1,2513 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MHC Ingeniería | Captura Terreno TE-1 (RIC 19 / RIC 06)</title>
+  <!-- Tailwind CSS para diseño responsivo y táctil -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS para generar archivo Excel (.xlsx) real con múltiples hojas -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- JSZip para empaquetar Excel + Carpeta de Fotos renombradas -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <!-- Fuente Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input, select, textarea {
+      font-size: 16px !important; /* Evita zoom automático en iOS Safari */
+    }
+    .tab-active {
+      border-bottom: 3px solid #2563eb;
+      color: #1d4ed8;
+      background-color: #eff6ff;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .sig-canvas {
+      touch-action: none; /* Permite firmar con dedo o stylus sin que la pantalla haga scroll */
+      cursor: crosshair;
+    }
+    @media print {
+      body { background: #ffffff !important; }
+      header, nav, #tabProyecto, #tabTableros, #tabRIC19, #tabSPAT, #cierreControls, #toast, #modalBackup {
+        display: none !important;
+      }
+      #tabCierre {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #printReportArea {
+        display: block !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Barra Superior Fija -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="bg-blue-600 p-2 rounded-xl font-extrabold text-sm tracking-tight shadow-inner">
+          MHC
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold leading-tight">Terreno TE-1 • RIC 19 / RIC 06</h1>
+          <p class="text-[11px] text-slate-300 flex items-center gap-1.5">
+            <span id="saveIndicator" class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="saveStatusText">Autoguardado local listo</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="openModal('modalBackup')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700 transition">
+          Gestión / Limpiar
+        </button>
+        <button onclick="exportPackageZIP()" id="btnExportZip" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold shadow transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+          Exportar ZIP
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegación por Pestañas -->
+    <nav class="bg-white text-slate-600 border-b border-slate-200 overflow-x-auto no-scrollbar">
+      <div class="max-w-6xl mx-auto flex">
+        <button onclick="switchTab('tabProyecto')" id="btn-tabProyecto" class="tab-active flex-1 min-w-[125px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
+          1. Sede & Equipos
+        </button>
+        <button onclick="switchTab('tabTableros')" id="btn-tabTableros" class="flex-1 min-w-[140px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
+          2. Tableros (<span id="countTableros">0</span>)
+        </button>
+        <button onclick="switchTab('tabRIC19')" id="btn-tabRIC19" class="flex-1 min-w-[155px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
+          3. PRO-MHC-08 (<span id="countRIC19">0</span>)
+        </button>
+        <button onclick="switchTab('tabSPAT')" id="btn-tabSPAT" class="flex-1 min-w-[140px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
+          4. SPAT 04/05 (<span id="countSPAT">0</span>)
+        </button>
+        <button onclick="switchTab('tabCierre')" id="btn-tabCierre" class="flex-1 min-w-[145px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap text-indigo-700">
+          5. Cierre & PDF
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Contenedor Principal -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 pb-24">
+
+    <!-- =========================================================
+         PESTAÑA 1: DATOS DE SEDE, CLIMA E INSTRUMENTOS
+         ========================================================= -->
+    <section id="tabProyecto" class="space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Proyecto / Nombre de la Sede *</label>
+            <input type="text" id="proj_nombre" oninput="saveProjectData()" placeholder="Ej: Sede Antofagasta / Planta..." class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Cliente / Mandante *</label>
+            <select id="proj_cliente_sel" onchange="onClienteSelectChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+              <option value="Bureau Veritas">Bureau Veritas</option>
+              <option value="Cesmec">Cesmec</option>
+              <option value="Otro">Otro (Escribir manualmente)</option>
+            </select>
+            <input type="text" id="proj_cliente" oninput="saveProjectData()" value="Bureau Veritas" placeholder="Nombre del mandante" class="hidden mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Dirección / Ciudad</label>
+            <input type="text" id="proj_direccion" oninput="saveProjectData()" placeholder="Ej: Av. Industrial 1234, Antofagasta" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Fecha Inspección</label>
+            <input type="date" id="proj_fecha" oninput="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Esquema de Tierra</label>
+            <select id="proj_esquema" onchange="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+              <option value="TN-S">TN-S (Neutro y PE separados)</option>
+              <option value="TN-C-S">TN-C-S</option>
+              <option value="TN-C">TN-C</option>
+              <option value="TT">TT (Tierra independiente)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Responsable Medición (Nombre y Cargo)</label>
+            <select id="proj_responsable_sel" onchange="onResponsableSelectChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+              <option value="Manuel Hernández Cárcamo — Ingeniero Electricista">Manuel Hernández Cárcamo — Ingeniero Electricista</option>
+              <option value="Manuel Hernández Cárcamo — Jefe de Proyecto MHC">Manuel Hernández Cárcamo — Jefe de Proyecto MHC</option>
+              <option value="Otro">Otro responsable...</option>
+            </select>
+            <input type="text" id="proj_responsable" oninput="saveProjectData()" value="Manuel Hernández Cárcamo — Ingeniero Electricista" placeholder="Nombre y cargo" class="hidden mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 mt-3.5 pt-3.5 border-t border-slate-100">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Temp. (°C)</label>
+            <input type="number" step="0.1" id="proj_temp" oninput="saveProjectData()" placeholder="22" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Humedad (%)</label>
+            <input type="number" step="1" id="proj_hum" oninput="saveProjectData()" placeholder="55" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Clima</label>
+            <select id="proj_clima" onchange="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none">
+              <option value="Soleado">Soleado</option>
+              <option value="Nublado">Nublado</option>
+              <option value="Neblina">Neblina</option>
+              <option value="Llovizna">Llovizna</option>
+              <option value="Lluvia">Lluvia</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloque de Instrumentos Editables en Terreno -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <h2 class="text-base sm:text-lg font-bold text-slate-900 mb-1">Instrumentos y Certificados de Calibración</h2>
+        <p class="text-xs text-slate-500 mb-4">Pre-cargados según inventario MHC. Puedes llevar ambos telurómetros a terreno para ratificar mediciones SPAT.</p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- Equipo 1: Multifunción RIC 19 -->
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-blue-700">1. Multifunción BT (PRO-MHC-08)</span>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Marca / Modelo</label>
+              <input type="text" id="inst_multi_modelo" oninput="saveProjectData()" value="Metrel MI 3136" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
+            </div>
+            <div class="space-y-2">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">N° de Serie</label>
+                <input type="text" id="inst_multi_serie" oninput="saveProjectData()" placeholder="Ej: S/N..." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Ente Certificador</label>
+                <input type="text" id="inst_multi_ente" oninput="saveProjectData()" placeholder="Ej: CIDE USACH / Lab." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha Certificación</label>
+                <input type="date" id="inst_multi_fecha" oninput="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Equipo 2A: Telurómetro Doble Tenaza (PRO-MHC-04) -->
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">2a. Doble Tenaza (PRO-MHC-04)</span>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Marca / Modelo y Sondas</label>
+              <input type="text" id="inst_spat4_modelo" oninput="saveProjectData()" value="AEMC 6471 + Sondas SR182 (Tenazas)" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
+            </div>
+            <div class="space-y-2">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">N° de Serie</label>
+                <input type="text" id="inst_spat4_serie" oninput="saveProjectData()" value="189387QFDV" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Ente Certificador</label>
+                <input type="text" id="inst_spat4_ente" oninput="saveProjectData()" value="CIDE USACH (CCE 455-2025)" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha Certificación</label>
+                <input type="date" id="inst_spat4_fecha" oninput="saveProjectData()" value="2025-06-18" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Equipo 2B: Telurómetro Tenaza Simple (PRO-MHC-05) -->
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-teal-700">2b. Tenaza Simple (PRO-MHC-05)</span>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Marca / Modelo</label>
+              <input type="text" id="inst_spat5_modelo" oninput="saveProjectData()" value="ZIBOO UT278A+ (Tenaza Simple)" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
+            </div>
+            <div class="space-y-2">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">N° de Serie</label>
+                <input type="text" id="inst_spat5_serie" oninput="saveProjectData()" value="YJC 2388" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Ente Certificador</label>
+                <input type="text" id="inst_spat5_ente" oninput="saveProjectData()" value="Qingdao Ziboo Industrial Tech." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha Certificación</label>
+                <input type="date" id="inst_spat5_fecha" oninput="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         PESTAÑA 2: LEVANTAMIENTO JERÁRQUICO DE TABLEROS (PARA PLANOS)
+         ========================================================= -->
+    <section id="tabTableros" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Catastro y Jerarquía de Tableros</h2>
+            <p class="text-xs text-slate-500">Define el Tablero General y los tableros derivados (Fuerza, Alumbrado, Clima) para armar los planos.</p>
+          </div>
+          <button onclick="resetTableroForm()" class="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-xl">Limpiar campos</button>
+        </div>
+
+        <form onsubmit="addTablero(event)" class="space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Código Tablero *</label>
+              <input type="text" id="tb_codigo" required placeholder="Ej: TG-01 o TDF-01" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Tipo / Servicio</label>
+              <select id="tb_tipo" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none">
+                <option value="Tablero General (TG)">Tablero General (TG)</option>
+                <option value="Tablero General Auxiliar (TGA)">Tablero General Auxiliar (TGA)</option>
+                <option value="Distribución Fuerza (TDF)">Distribución Fuerza (TDF)</option>
+                <option value="Distribución Alumbrado (TDA)">Distribución Alumbrado (TDA)</option>
+                <option value="Distribución Fuerza y Alumbrado (TDFA)">Distribución Fuerza y Alumbrado (TDFA)</option>
+                <option value="Climatización (TDC)">Climatización (TDC)</option>
+                <option value="Computación / Respaldo (TDComp/UPS)">Computación / Respaldo (TDComp/UPS)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Depende de (Tablero Padre)</label>
+              <select id="tb_padre" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none">
+                <option value="EMPALME / RED PRINCIPAL">EMPALME / RED PRINCIPAL (Raíz)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Ubicación Física / Recinto</label>
+              <input type="text" id="tb_ubicacion" placeholder="Ej: Sala Eléctrica Piso 1" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Aislación del Conductor</label>
+              <select id="tb_aisl_cond" onchange="toggleOtherInput('tb_aisl_cond', 'tb_aisl_cond_otro')" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none">
+                <option value="RZ1-K">RZ1-K (Libre Halógeno)</option>
+                <option value="H07Z1-K">H07Z1-K (EVA)</option>
+                <option value="RV-K">RV-K (XLPE/PVC)</option>
+                <option value="THHN">THHN</option>
+                <option value="NYA">NYA</option>
+                <option value="XHHW-2">XHHW-2</option>
+                <option value="Otro">Otro...</option>
+              </select>
+              <input type="text" id="tb_aisl_cond_otro" placeholder="Especificar aislación..." class="hidden mt-1.5 w-full rounded-xl border border-blue-300 px-3 py-2 bg-white text-xs outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Canalización y Diámetro / Medida (Opc.)</label>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <select id="tb_canalizacion" onchange="toggleOtherInput('tb_canalizacion', 'tb_canalizacion_otro')" class="w-full rounded-xl border border-slate-300 px-2.5 py-2.5 bg-slate-50 focus:bg-white outline-none text-xs font-semibold">
+                    <option value="PVC">PVC</option>
+                    <option value="EMT">EMT</option>
+                    <option value="CAG">CAG (Acero Galv.)</option>
+                    <option value="EPC">EPC (Escalerilla)</option>
+                    <option value="CPC">CPC (Canastillo)</option>
+                    <option value="BPC">BPC (Bandeja)</option>
+                    <option value="Otro">Otro...</option>
+                  </select>
+                  <input type="text" id="tb_canalizacion_otro" placeholder="Ducto..." class="hidden mt-1 w-full rounded-lg border border-blue-300 px-2 py-1 bg-white text-xs outline-none" />
+                </div>
+                <input type="text" id="tb_canal_medida" placeholder="Diám/Med (Ej: 32mm / 1'')" class="w-full rounded-xl border border-slate-300 px-2.5 py-2.5 bg-slate-50 focus:bg-white outline-none text-xs" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Interruptor General en 4 Cuadros (Polos, Corriente A, Curva, Ruptura kA) -->
+          <div class="bg-blue-50/50 p-3 rounded-xl border border-blue-100">
+            <label class="block text-xs font-bold text-blue-900 mb-1.5">Interruptor General del Tablero (IG)</label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <select id="tb_ig_polos" class="rounded-xl border border-slate-300 px-2.5 py-2 bg-white outline-none font-semibold text-xs">
+                <option value="3P">3 Polos (3P)</option>
+                <option value="4P">4 Polos (4P)</option>
+                <option value="1P">1 Polo (1P)</option>
+                <option value="2P">2 Polos (2P)</option>
+              </select>
+              <input type="number" min="0" step="1" id="tb_ig_amp" oninput="enforceNonNegative(this)" placeholder="Corriente (A) Ej: 160" class="rounded-xl border border-slate-300 px-2.5 py-2 bg-white outline-none text-xs" />
+              <div>
+                <select id="tb_ig_curva" onchange="toggleOtherInput('tb_ig_curva', 'tb_ig_curva_otro')" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 bg-white outline-none text-xs">
+                  <option value="Curva C">Curva C</option>
+                  <option value="Curva B">Curva B</option>
+                  <option value="Curva D">Curva D</option>
+                  <option value="Caja Moldeada">Caja Moldeada / Reg.</option>
+                  <option value="Otro">Otro...</option>
+                </select>
+                <input type="text" id="tb_ig_curva_otro" placeholder="Curva..." class="hidden mt-1 w-full rounded-lg border border-blue-300 px-2 py-1 bg-white text-xs outline-none" />
+              </div>
+              <input type="number" min="0" step="0.1" id="tb_ig_ka" oninput="enforceNonNegative(this)" placeholder="Ruptura (kA) Ej: 25" class="rounded-xl border border-slate-300 px-2.5 py-2 bg-white outline-none text-xs" />
+            </div>
+          </div>
+
+          <!-- Secciones Separadas del Alimentador con Selector mm² / AWG -->
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-bold text-slate-700">Secciones del Alimentador</label>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-semibold text-slate-500">Unidad:</span>
+                <select id="tb_sec_unidad" class="rounded-lg border border-slate-300 px-2 py-1 bg-white font-bold text-xs outline-none">
+                  <option value="mm²">mm²</option>
+                  <option value="AWG">AWG</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Fase(s)</label>
+                <input type="text" id="tb_sec_fase" placeholder="Ej: 3x35 o 3x4" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Neutro</label>
+                <input type="text" id="tb_sec_neutro" placeholder="Ej: 25 o 6" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tierra PE</label>
+                <input type="text" id="tb_sec_tierra" placeholder="Ej: 16 o 8" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Observaciones / Estado Rotulado</label>
+              <div class="flex gap-2">
+                <input type="text" id="tb_obs" placeholder="Ej: Barra 250A, sin unifilar..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+                <button type="button" id="btn_audio_tb" onclick="toggleAudioRecord('tb')" class="shrink-0 bg-slate-800 hover:bg-slate-700 text-white font-bold px-3 py-2.5 rounded-xl text-xs flex items-center gap-1 transition">
+                  🎙️ <span id="lbl_audio_tb">Nota Voz</span>
+                </button>
+              </div>
+              <div id="preview_audio_tb" class="mt-1.5 hidden"></div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Fotos Interior / Rotulado Tablero (Múltiples)</label>
+              <label class="flex items-center justify-center gap-2 w-full rounded-xl border-2 border-dashed border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold py-2.5 px-3 cursor-pointer text-xs">
+                📷 <span id="tb_foto_label">Tomar o Adjuntar Fotos</span>
+                <input type="file" id="tb_foto" accept="image/*" multiple onchange="onMultiPhotoSelect('tb_foto', 'tb_foto_label', 'Tomar o Adjuntar Fotos')" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold px-6 py-3 rounded-xl shadow transition">
+            + Guardar Tablero en Jerarquía
+          </button>
+        </form>
+      </div>
+
+      <!-- Lista de Tableros Registrados -->
+      <div id="listaTableros" class="space-y-2.5"></div>
+    </section>
+
+    <!-- =========================================================
+         PESTAÑA 3: PRO-MHC-08 (VERIFICACIÓN INICIAL RIC 19)
+         ========================================================= -->
+    <section id="tabRIC19" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">PRO-MHC-08 • Verificación Inicial BT (RIC N° 19)</h2>
+            <p class="text-xs text-slate-500">Magnitudes ≥ 0 y evidencia fotográfica dedicada por cada ensayo realizado.</p>
+          </div>
+          <button type="button" onclick="resetRIC19Form()" class="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-xl">Limpiar campos</button>
+        </div>
+
+        <form onsubmit="addRIC19(event)" class="space-y-4">
+          <!-- Identificación de Tablero, Circuito, Sección y Polaridad -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Tablero Asociado *</label>
+              <select id="r19_tablero" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none font-semibold">
+                <option value="TG-01">TG-01 (General)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Circuito / Enchufe / Punto *</label>
+              <input type="text" id="r19_circuito" required placeholder="Ej: Cto 01 Enchufes Oficinas" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Sección Conductor Circuito</label>
+              <div class="flex gap-1.5">
+                <input type="text" id="r19_sec_circ" placeholder="Ej: 2.5 / 4 / 12" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+                <select id="r19_sec_unidad" class="rounded-xl border border-slate-300 px-2.5 py-2.5 bg-slate-50 font-bold text-xs outline-none">
+                  <option value="mm²">mm²</option>
+                  <option value="AWG">AWG</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Polaridad y Giro de Fases (3.6)</label>
+              <select id="r19_polaridad" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none">
+                <option value="OK (Fase/Neutro y R-S-T Horario)">OK (Fase/Neutro y R-S-T Horario)</option>
+                <option value="OK Monofásico (Corte en Fase)">OK Monofásico (Corte en Fase)</option>
+                <option value="Invertido / Revisar">Invertido / Revisar</option>
+                <option value="N/A">N/A</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Protecciones Separadas: Automático (MCB) y Protector Diferencial (RCD en 4 cuadros) -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 bg-blue-50/50 p-3.5 rounded-xl border border-blue-100">
+            <!-- Interruptor Automático (MCB) -->
+            <div>
+              <label class="block text-xs font-bold text-blue-900 mb-1">Interruptor Automático (MCB)</label>
+              <div class="grid grid-cols-3 gap-2">
+                <select id="r19_mcb_polos" class="rounded-xl border border-slate-300 px-2.5 py-2 bg-white outline-none font-semibold">
+                  <option value="1P">1P (1 Polo)</option>
+                  <option value="2P">2P (2 Polos)</option>
+                  <option value="3P">3P (3 Polos)</option>
+                  <option value="4P">4P (4 Polos)</option>
+                </select>
+                <input type="number" min="0" step="1" id="r19_mcb_amp" oninput="enforceNonNegative(this)" placeholder="Amp (Ej: 16)" class="rounded-xl border border-slate-300 px-2.5 py-2 bg-white outline-none" />
+                <select id="r19_mcb_curva" class="rounded-xl border border-slate-300 px-2.5 py-2 bg-white outline-none">
+                  <option value="Curva C">Curva C</option>
+                  <option value="Curva B">Curva B</option>
+                  <option value="Curva D">Curva D</option>
+                  <option value="Moldeada">Caja Moldeada</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Protector Diferencial (RCD en 4 cuadros + Otro) -->
+            <div>
+              <label class="block text-xs font-bold text-indigo-900 mb-1">Protector Diferencial (RCD) — Polos / In / Sensibilidad / Tipo</label>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <!-- 1. Polos RCD -->
+                <div>
+                  <select id="r19_rcd_polos" onchange="toggleOtherInput('r19_rcd_polos', 'r19_rcd_polos_otro')" class="w-full rounded-xl border border-slate-300 px-2 py-2 bg-white outline-none font-semibold text-xs">
+                    <option value="Sin RCD">Sin RCD / N/A</option>
+                    <option value="2P">2P (2 Polos)</option>
+                    <option value="4P">4P (4 Polos)</option>
+                    <option value="Otro">Otro...</option>
+                  </select>
+                  <input type="text" id="r19_rcd_polos_otro" placeholder="Polos..." class="hidden mt-1 w-full rounded-lg border border-indigo-300 px-2 py-1 bg-white text-xs outline-none" />
+                </div>
+
+                <!-- 2. Corriente Nominal RCD -->
+                <div>
+                  <select id="r19_rcd_amp" onchange="toggleOtherInput('r19_rcd_amp', 'r19_rcd_amp_otro')" class="w-full rounded-xl border border-slate-300 px-2 py-2 bg-white outline-none text-xs">
+                    <option value="">In (A)...</option>
+                    <option value="16A">16 A</option>
+                    <option value="25A">25 A</option>
+                    <option value="32A">32 A</option>
+                    <option value="40A">40 A</option>
+                    <option value="63A">63 A</option>
+                    <option value="80A">80 A</option>
+                    <option value="100A">100 A</option>
+                    <option value="Otro">Otro...</option>
+                  </select>
+                  <input type="text" id="r19_rcd_amp_otro" placeholder="In (A)..." class="hidden mt-1 w-full rounded-lg border border-indigo-300 px-2 py-1 bg-white text-xs outline-none" />
+                </div>
+
+                <!-- 3. Sensibilidad RCD -->
+                <div>
+                  <select id="r19_rcd_sens" onchange="toggleOtherInput('r19_rcd_sens', 'r19_rcd_sens_otro')" class="w-full rounded-xl border border-slate-300 px-2 py-2 bg-white outline-none text-xs">
+                    <option value="">Sensib...</option>
+                    <option value="30mA">30 mA</option>
+                    <option value="300mA">300 mA</option>
+                    <option value="10mA">10 mA</option>
+                    <option value="100mA">100 mA</option>
+                    <option value="500mA">500 mA</option>
+                    <option value="Otro">Otro...</option>
+                  </select>
+                  <input type="text" id="r19_rcd_sens_otro" placeholder="mA..." class="hidden mt-1 w-full rounded-lg border border-indigo-300 px-2 py-1 bg-white text-xs outline-none" />
+                </div>
+
+                <!-- 4. Tipo / Clase RCD -->
+                <div>
+                  <select id="r19_rcd_tipo" onchange="toggleOtherInput('r19_rcd_tipo', 'r19_rcd_tipo_otro')" class="w-full rounded-xl border border-slate-300 px-2 py-2 bg-white outline-none text-xs">
+                    <option value="">Tipo...</option>
+                    <option value="Tipo A">Tipo A</option>
+                    <option value="Tipo AC">Tipo AC</option>
+                    <option value="Tipo F">Tipo F</option>
+                    <option value="Tipo B">Tipo B</option>
+                    <option value="Selectivo (S)">Selectivo (S)</option>
+                    <option value="Otro">Otro...</option>
+                  </select>
+                  <input type="text" id="r19_rcd_tipo_otro" placeholder="Tipo..." class="hidden mt-1 w-full rounded-lg border border-indigo-300 px-2 py-1 bg-white text-xs outline-none" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ensayos Individuales con Foto por Cada Prueba -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <!-- Prueba 1: Continuidad PE -->
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-end gap-2">
+              <div class="flex-1">
+                <label class="block text-xs font-bold text-slate-700 mb-1">1. Continuidad PE (Ω) [≤ 1.0 Ω]</label>
+                <input type="number" min="0" step="0.01" id="r19_cont" oninput="enforceNonNegative(this)" placeholder="Ej: 0.18" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              </div>
+              <label class="shrink-0 flex items-center gap-1.5 rounded-xl border border-dashed border-blue-400 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold py-2 px-3 cursor-pointer text-xs">
+                📷 <span id="lbl_foto_cont">Fotos Cont.</span>
+                <input type="file" id="foto_cont" accept="image/*" multiple onchange="onMultiPhotoSelect('foto_cont', 'lbl_foto_cont', 'Fotos Cont.')" class="hidden" />
+              </label>
+            </div>
+
+            <!-- Prueba 2: Resistencia de Aislación Conductores -->
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-end gap-2">
+              <div class="flex-1">
+                <label class="block text-xs font-bold text-slate-700 mb-1">2. Aislación Conductores (MΩ) [≥ 0.5 MΩ]</label>
+                <input type="number" min="0" step="0.1" id="r19_aisl" oninput="enforceNonNegative(this)" placeholder="Ej: 550" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              </div>
+              <label class="shrink-0 flex items-center gap-1.5 rounded-xl border border-dashed border-blue-400 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold py-2 px-3 cursor-pointer text-xs">
+                📷 <span id="lbl_foto_aisl">Fotos Aisl.</span>
+                <input type="file" id="foto_aisl" accept="image/*" multiple onchange="onMultiPhotoSelect('foto_aisl', 'lbl_foto_aisl', 'Fotos Aisl.')" class="hidden" />
+              </label>
+            </div>
+
+            <!-- Prueba 3A: Aislación de Suelo (MΩ) -->
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-end gap-2">
+              <div class="flex-1">
+                <label class="block text-xs font-bold text-slate-700 mb-1">3a. Aislación Suelo (MΩ)</label>
+                <input type="number" min="0" step="0.01" id="r19_suelo" oninput="enforceNonNegative(this)" placeholder="Ej: 12.5" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              </div>
+              <label class="shrink-0 flex items-center gap-1.5 rounded-xl border border-dashed border-blue-400 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold py-2 px-3 cursor-pointer text-xs">
+                📷 <span id="lbl_foto_suelo">Fotos Suelo</span>
+                <input type="file" id="foto_suelo" accept="image/*" multiple onchange="onMultiPhotoSelect('foto_suelo', 'lbl_foto_suelo', 'Fotos Suelo')" class="hidden" />
+              </label>
+            </div>
+
+            <!-- Prueba 3B: Aislación de Pared (MΩ) -->
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-end gap-2">
+              <div class="flex-1">
+                <label class="block text-xs font-bold text-slate-700 mb-1">3b. Aislación Pared (MΩ)</label>
+                <input type="number" min="0" step="0.01" id="r19_pared" oninput="enforceNonNegative(this)" placeholder="Ej: 18.0" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              </div>
+              <label class="shrink-0 flex items-center gap-1.5 rounded-xl border border-dashed border-blue-400 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold py-2 px-3 cursor-pointer text-xs">
+                📷 <span id="lbl_foto_pared">Fotos Pared</span>
+                <input type="file" id="foto_pared" accept="image/*" multiple onchange="onMultiPhotoSelect('foto_pared', 'lbl_foto_pared', 'Fotos Pared')" class="hidden" />
+              </label>
+            </div>
+
+            <!-- Prueba 4: Impedancia Línea Zline -> PSC e Impedancia Bucle Zs -> PFC -->
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-700">4. Imp. Línea (Zline → PSC) y Falla (Zs → PFC)</span>
+                <label class="flex items-center gap-1.5 rounded-xl border border-dashed border-blue-400 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold py-1.5 px-2.5 cursor-pointer text-xs">
+                  📷 <span id="lbl_foto_bucle">Fotos Z/PSC/PFC</span>
+                  <input type="file" id="foto_bucle" accept="image/*" multiple onchange="onMultiPhotoSelect('foto_bucle', 'lbl_foto_bucle', 'Fotos Z/PSC/PFC')" class="hidden" />
+                </label>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Zline L-N (Ω)</label>
+                  <input type="number" min="0" step="0.01" id="r19_zline" oninput="enforceNonNegative(this)" placeholder="0.38" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 bg-white outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">PSC (A)</label>
+                  <input type="number" min="0" step="1" id="r19_psc" oninput="enforceNonNegative(this)" placeholder="605" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 bg-white outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Zs L-PE (Ω)</label>
+                  <input type="number" min="0" step="0.01" id="r19_zs" oninput="enforceNonNegative(this)" placeholder="0.45" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 bg-white outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">PFC (A)</label>
+                  <input type="number" min="0" step="1" id="r19_pfc" oninput="enforceNonNegative(this)" placeholder="510" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 bg-white outline-none" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Prueba 5: Disparo RCD (Corriente y Tiempo Separados) -->
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-700">5. Disparo RCD (Corriente y Tiempo)</span>
+                <label class="flex items-center gap-1.5 rounded-xl border border-dashed border-blue-400 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold py-1.5 px-2.5 cursor-pointer text-xs">
+                  📷 <span id="lbl_foto_rcd">Fotos RCD</span>
+                  <input type="file" id="foto_rcd" accept="image/*" multiple onchange="onMultiPhotoSelect('foto_rcd', 'lbl_foto_rcd', 'Fotos RCD')" class="hidden" />
+                </label>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Corriente Disparo (mA)</label>
+                  <input type="number" min="0" step="0.1" id="r19_rcd_ma" oninput="enforceNonNegative(this)" placeholder="Ej: 24.5" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 bg-white outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Tiempo Disparo (ms)</label>
+                  <input type="number" min="0" step="0.1" id="r19_rcd_ms" oninput="enforceNonNegative(this)" placeholder="Ej: 18.4" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 bg-white outline-none" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Estado / Validación</label>
+              <select id="r19_estado" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none font-semibold">
+                <option value="AUTO">Automático según criterios RIC 19</option>
+                <option value="Ok">Ok (Forzar Cumple)</option>
+                <option value="Revisar">Revisar (Hallazgo / Fuera de rango)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Observación / Hallazgo</label>
+              <div class="flex gap-2">
+                <input type="text" id="r19_obs" placeholder="Ej: Cargas desconectadas, sin diferencial..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+                <button type="button" id="btn_audio_r19" onclick="toggleAudioRecord('r19')" class="shrink-0 bg-slate-800 hover:bg-slate-700 text-white font-bold px-3 py-2.5 rounded-xl text-xs flex items-center gap-1 transition">
+                  🎙️ <span id="lbl_audio_r19">Nota Voz</span>
+                </button>
+              </div>
+              <div id="preview_audio_r19" class="mt-1.5 hidden"></div>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold px-6 py-3 rounded-xl shadow transition">
+            + Guardar Medición PRO-MHC-08
+          </button>
+        </form>
+      </div>
+
+      <!-- Lista de Mediciones RIC 19 -->
+      <div id="listaRIC19" class="space-y-2.5"></div>
+    </section>
+
+    <!-- =========================================================
+         PESTAÑA 4: SPAT (MEDICIÓN Y RATIFICACIÓN CON AMBOS EQUIPOS)
+         ========================================================= -->
+    <section id="tabSPAT" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Medición de Puesta a Tierra — SPAT (RIC N° 06)</h2>
+            <p class="text-xs text-slate-500">Permite medir con Doble Tenaza (PRO-MHC-04), Tenaza Simple (PRO-MHC-05) o ambos para ratificar en terreno.</p>
+          </div>
+          <button type="button" onclick="resetSPATForm()" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl">Limpiar campos</button>
+        </div>
+
+        <form onsubmit="addSPAT(event)" class="space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Identificación / Ubicación SPAT *</label>
+              <input type="text" id="spat_id" required placeholder="Ej: SPAT-01 Bajada TG" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Emplazamiento / Instalación</label>
+              <select id="spat_emplazamiento" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none">
+                <option value="Industrial / En Servicio">Industrial / En Servicio</option>
+                <option value="Pavimentado">Pavimentado</option>
+                <option value="Interior / Subterráneo">Interior / Subterráneo</option>
+                <option value="Comercial">Comercial</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Condición del Conductor</label>
+              <select id="spat_conductor" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none">
+                <option value="Visible / Accesible">Visible / Accesible</option>
+                <option value="En Cámara de Registro">En Cámara de Registro</option>
+                <option value="Barra PE en Tablero">Barra PE en Tablero</option>
+                <option value="Conduit / Ducto">Conduit / Ducto</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Lecturas Paralelas: Doble Tenaza (PRO-MHC-04) y Tenaza Simple (PRO-MHC-05) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <!-- Método A: Doble Tenaza (PRO-MHC-04) -->
+            <div class="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-emerald-900">PRO-MHC-04 • Doble Tenaza (AEMC 6471)</span>
+                <label class="flex items-center gap-1.5 rounded-xl border border-dashed border-emerald-500 bg-white hover:bg-emerald-100 text-emerald-800 font-bold py-1.5 px-2.5 cursor-pointer text-xs">
+                  📷 <span id="lbl_spat_foto4">Fotos Doble Tenaza</span>
+                  <input type="file" id="spat_foto4" accept="image/*" multiple onchange="onMultiPhotoSelect('spat_foto4', 'lbl_spat_foto4', 'Fotos Doble Tenaza')" class="hidden" />
+                </label>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Impedancia Lazo Doble Tenaza (Ω)</label>
+                <input type="number" min="0" step="0.01" id="spat_valor4" oninput="enforceNonNegative(this)" placeholder="Ej: 4.85 (Dejar vacío si no se usó)" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-bold text-slate-900" />
+              </div>
+            </div>
+
+            <!-- Método B: Tenaza Simple (PRO-MHC-05) -->
+            <div class="p-3.5 rounded-xl bg-teal-50/60 border border-teal-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-teal-900">PRO-MHC-05 • Tenaza Simple (ZIBOO)</span>
+                <label class="flex items-center gap-1.5 rounded-xl border border-dashed border-teal-500 bg-white hover:bg-teal-100 text-teal-800 font-bold py-1.5 px-2.5 cursor-pointer text-xs">
+                  📷 <span id="lbl_spat_foto5">Fotos Tenaza Simple</span>
+                  <input type="file" id="spat_foto5" accept="image/*" multiple onchange="onMultiPhotoSelect('spat_foto5', 'lbl_spat_foto5', 'Fotos Tenaza Simple')" class="hidden" />
+                </label>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Impedancia Lazo Tenaza Simple (Ω)</label>
+                <input type="number" min="0" step="0.01" id="spat_valor5" oninput="enforceNonNegative(this)" placeholder="Ej: 4.92 (Dejar vacío si no se usó)" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-bold text-slate-900" />
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Criterio SEC / Proyecto (Ω)</label>
+              <input type="text" id="spat_criterio" value="≤ 20 Ω (o según diseño RIC 06)" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Estado / Validación</label>
+              <select id="spat_estado" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none font-semibold">
+                <option value="Ok">Ok (Lazo cerrado válido)</option>
+                <option value="Revisar">Revisar (Valor alto / Sin lazo)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Observaciones / Ratificación</label>
+              <div class="flex gap-2">
+                <input type="text" id="spat_obs" placeholder="Ej: Separación >40cm..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+                <button type="button" id="btn_audio_spat" onclick="toggleAudioRecord('spat')" class="shrink-0 bg-slate-800 hover:bg-slate-700 text-white font-bold px-3 py-2.5 rounded-xl text-xs flex items-center gap-1 transition">
+                  🎙️ <span id="lbl_audio_spat">Nota Voz</span>
+                </button>
+              </div>
+              <div id="preview_audio_spat" class="mt-1.5 hidden"></div>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold px-6 py-3 rounded-xl shadow transition">
+            + Guardar Medición SPAT
+          </button>
+        </form>
+      </div>
+
+      <!-- Lista de Mediciones SPAT -->
+      <div id="listaSPAT" class="space-y-2.5"></div>
+    </section>
+
+    <!-- =========================================================
+         PESTAÑA 5: CIERRE, FIRMAS TÁCTILES/STYLUS Y REPORTE PDF
+         ========================================================= -->
+    <section id="tabCierre" class="hidden space-y-4">
+      <div id="cierreControls" class="space-y-4">
+        <!-- Conclusiones Técnicas -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Conclusiones Técnicas y Cierre de Inspección</h2>
+            <p class="text-xs text-slate-500">Completa las observaciones finales, firma con el lápiz o dedo y genera el reporte preliminar en PDF.</p>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Evaluación Técnica BT (RIC 19 / Aislación / Protecciones)</label>
+              <textarea id="cierre_eval_bt" rows="2" oninput="saveProjectData(); renderPrintableReport();" placeholder="Ej: Instalaciones verificadas conforme a RIC N° 19. Circuitos operativos..." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none text-sm"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Evaluación SPAT (RIC 06) y Observaciones Generales</label>
+              <textarea id="cierre_eval_spat" rows="2" oninput="saveProjectData(); renderPrintableReport();" placeholder="Ej: Lazo cerrado continuo en malla/bajada SPAT..." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none text-sm"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel de Firmas (Instalador + Cliente Opcional) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Firma 1: Instalador / Responsable Técnico -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Firma Instalador / Responsable Técnico</span>
+              <button type="button" onclick="clearSignature('sigInstaller')" class="text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg">
+                Limpiar firma
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input type="text" id="sig_inst_nombre" oninput="saveProjectData(); renderPrintableReport();" value="Manuel Hernández Cárcamo" placeholder="Nombre instalador" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs font-semibold outline-none" />
+              <input type="text" id="sig_inst_cargo" oninput="saveProjectData(); renderPrintableReport();" value="Ingeniero Electricista • MHC Ingeniería" placeholder="Cargo / Licencia SEC" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs outline-none" />
+            </div>
+            <div class="border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 overflow-hidden relative">
+              <canvas id="sigInstaller" class="sig-canvas w-full h-40 block"></canvas>
+              <span class="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400 font-semibold">Firme aquí con lápiz o dedo</span>
+            </div>
+          </div>
+
+          <!-- Firma 2: Cliente / Mandante (Opcional) -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <input type="checkbox" id="sig_cli_presente" onchange="toggleClienteSignature()" class="w-4 h-4 accent-emerald-600 rounded" />
+                <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Cliente / Mandante Presente (Opcional)</span>
+              </label>
+              <button type="button" id="btnClearCliSig" onclick="clearSignature('sigClient')" class="hidden text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg">
+                Limpiar firma
+              </button>
+            </div>
+
+            <div id="sigClientDisabledMsg" class="py-12 px-4 text-center rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-500">
+              Si el representante del mandante está en terreno y desea firmar la recepción preliminar, marca la casilla superior.
+            </div>
+
+            <div id="sigClientBox" class="hidden space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input type="text" id="sig_cli_nombre" oninput="saveProjectData(); renderPrintableReport();" placeholder="Nombre representante cliente" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs font-semibold outline-none" />
+                <input type="text" id="sig_cli_cargo" oninput="saveProjectData(); renderPrintableReport();" placeholder="Cargo / Empresa (Ej: Inspector BV)" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs outline-none" />
+              </div>
+              <div class="border-2 border-dashed border-emerald-300 rounded-xl bg-slate-50 overflow-hidden relative">
+                <canvas id="sigClient" class="sig-canvas w-full h-40 block"></canvas>
+                <span class="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400 font-semibold">Firma recepción mandante</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de Acción Vista Preliminar y PDF -->
+        <div class="bg-slate-900 text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-md">
+          <div>
+            <p class="text-sm font-bold">Reporte Preliminar de Terreno (TE-1 / RIC 19 & RIC 06)</p>
+            <p class="text-xs text-slate-300">Revisa abajo la vista previa consolidada o expórtala a PDF para entregar al cliente.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="renderPrintableReport(); showToast('Vista preliminar actualizada');" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition">
+              🔄 Actualizar Vista Previa
+            </button>
+            <button type="button" onclick="triggerPrintPDF()" class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-bold px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow transition flex items-center gap-1.5">
+              📄 Generar / Guardar PDF
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vista Preliminar Imprimible (Documento Formal MHC) -->
+      <div id="printReportArea" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 text-slate-900 space-y-5">
+        <!-- Se rellena dinámicamente mediante renderPrintableReport() -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Notificación Toast Flotante -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-2xl shadow-xl border border-slate-700 transition-all"></div>
+
+  <!-- Modal Gestión / Limpiar Sede -->
+  <div id="modalBackup" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-slate-900">Gestión de Datos Locales</h3>
+        <button onclick="closeModal('modalBackup')" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Todos los registros y fotografías se almacenan automáticamente en la memoria interna de este navegador (<strong>IndexedDB</strong>) para funcionar 100% sin conexión.
+      </p>
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800">
+        <strong>Recomendación:</strong> Antes de iniciar una nueva sede, presiona <em>Exportar ZIP</em> para descargar el respaldo completo de la sede actual.
+      </div>
+      <div class="flex flex-col gap-2 pt-2">
+        <button onclick="clearAllDataConfirm()" id="btnConfirmClear" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm transition">
+          Borrar todos los datos e iniciar nueva sede
+        </button>
+        <button onclick="closeModal('modalBackup')" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs sm:text-sm transition">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ESTADO GLOBAL Y BASE DE DATOS LOCAL (INDEXEDDB)
+    // =========================================================================
+    const DB_NAME = 'MHC_Terreno_TE1_DB_v3';
+    const DB_VERSION = 1;
+    let db = null;
+
+    let appState = {
+      project: {
+        nombre: '',
+        cliente: 'Bureau Veritas',
+        direccion: '',
+        fecha: new Date().toISOString().split('T')[0],
+        esquema: 'TN-S',
+        responsable: 'Manuel Hernández Cárcamo — Ingeniero Electricista',
+        temp: '',
+        hum: '',
+        clima: 'Soleado',
+        inst_multi_modelo: 'Metrel MI 3136',
+        inst_multi_serie: '',
+        inst_multi_ente: '',
+        inst_multi_fecha: '',
+        inst_spat4_modelo: 'AEMC 6471 + Sondas SR182 (Tenazas)',
+        inst_spat4_serie: '189387QFDV',
+        inst_spat4_ente: 'CIDE USACH (CCE 455-2025)',
+        inst_spat4_fecha: '2025-06-18',
+        inst_spat5_modelo: 'ZIBOO UT278A+ (Tenaza Simple)',
+        inst_spat5_serie: 'YJC 2388',
+        inst_spat5_ente: 'Qingdao Ziboo Industrial Tech.',
+        inst_spat5_fecha: '',
+        cierre_eval_bt: '',
+        cierre_eval_spat: '',
+        sig_inst_nombre: 'Manuel Hernández Cárcamo',
+        sig_inst_cargo: 'Ingeniero Electricista • MHC Ingeniería',
+        sig_inst_data: '',
+        sig_cli_presente: false,
+        sig_cli_nombre: '',
+        sig_cli_cargo: '',
+        sig_cli_data: ''
+      },
+      tableros: [],
+      ric19: [],
+      spat: []
+    };
+
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains('state')) {
+            database.createObjectStore('state', { keyPath: 'id' });
+          }
+          if (!database.objectStoreNames.contains('photos')) {
+            database.createObjectStore('photos', { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function loadInitialState() {
+      try {
+        await initDB();
+        const tx = db.transaction('state', 'readonly');
+        const store = tx.objectStore('state');
+        const req = store.get('main');
+        req.onsuccess = () => {
+          if (req.result && req.result.data) {
+            appState = {
+              ...appState,
+              ...req.result.data,
+              project: { ...appState.project, ...(req.result.data.project || {}) }
+            };
+          }
+          populateProjectFields();
+          initSignaturePads();
+          renderAllLists();
+          renderPrintableReport();
+          updateCounters();
+        };
+      } catch (err) {
+        console.error('Error iniciando DB:', err);
+        populateProjectFields();
+        initSignaturePads();
+        renderAllLists();
+        renderPrintableReport();
+        updateCounters();
+      }
+    }
+
+    function persistState() {
+      if (!db) return;
+      const ind = document.getElementById('saveIndicator');
+      const txt = document.getElementById('saveStatusText');
+      ind.className = 'inline-block w-2 h-2 rounded-full bg-amber-400';
+      txt.textContent = 'Guardando...';
+
+      const tx = db.transaction('state', 'readwrite');
+      const store = tx.objectStore('state');
+      store.put({ id: 'main', data: appState });
+
+      tx.oncomplete = () => {
+        ind.className = 'inline-block w-2 h-2 rounded-full bg-emerald-400';
+        txt.textContent = 'Guardado ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        updateCounters();
+      };
+    }
+
+    function savePhotoToDB(photoId, blob, photoName) {
+      return new Promise((resolve, reject) => {
+        if (!db) return resolve(null);
+        const tx = db.transaction('photos', 'readwrite');
+        tx.objectStore('photos').put({ id: photoId, blob, photoName });
+        tx.oncomplete = () => resolve(photoId);
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function getPhotoFromDB(photoId) {
+      return new Promise((resolve) => {
+        if (!db || !photoId) return resolve(null);
+        const tx = db.transaction('photos', 'readonly');
+        const req = tx.objectStore('photos').get(photoId);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    function deletePhotoFromDB(photoId) {
+      if (!db || !photoId) return;
+      const tx = db.transaction('photos', 'readwrite');
+      tx.objectStore('photos').delete(photoId);
+    }
+
+    // =========================================================================
+    // NAVEGACIÓN, MODALES Y UTILIDADES DE INTERFAZ
+    // =========================================================================
+    function switchTab(tabId) {
+      ['tabProyecto', 'tabTableros', 'tabRIC19', 'tabSPAT', 'tabCierre'].forEach(id => {
+        const el = document.getElementById(id);
+        const btn = document.getElementById('btn-' + id);
+        if (el) el.classList.add('hidden');
+        if (btn) btn.classList.remove('tab-active');
+      });
+      const activeEl = document.getElementById(tabId);
+      const activeBtn = document.getElementById('btn-' + tabId);
+      if (activeEl) activeEl.classList.remove('hidden');
+      if (activeBtn) activeBtn.classList.add('tab-active');
+      if (tabId === 'tabRIC19') syncTableroSelects();
+      if (tabId === 'tabCierre') {
+        resizeSignatureCanvases();
+        renderPrintableReport();
+      }
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
+    }
+
+    function enforceNonNegative(el) {
+      if (el && el.value !== '' && parseFloat(el.value) < 0) {
+        el.value = '0';
+      }
+    }
+
+    function onClienteSelectChange() {
+      const sel = document.getElementById('proj_cliente_sel');
+      const inp = document.getElementById('proj_cliente');
+      if (sel.value === 'Otro') {
+        inp.value = '';
+        inp.classList.remove('hidden');
+        inp.focus();
+      } else {
+        inp.value = sel.value;
+        inp.classList.add('hidden');
+      }
+      saveProjectData();
+    }
+
+    function onResponsableSelectChange() {
+      const sel = document.getElementById('proj_responsable_sel');
+      const inp = document.getElementById('proj_responsable');
+      if (sel.value === 'Otro') {
+        inp.value = '';
+        inp.classList.remove('hidden');
+        inp.focus();
+      } else {
+        inp.value = sel.value;
+        inp.classList.add('hidden');
+      }
+      saveProjectData();
+    }
+
+    function sanitizeFileName(str) {
+      return (str || 'Item')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9_-]/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^_|_$/g, '');
+    }
+
+    function toggleOtherInput(selectId, inputId) {
+      const sel = document.getElementById(selectId);
+      const inp = document.getElementById(inputId);
+      if (sel.value === 'Otro') {
+        inp.classList.remove('hidden');
+        inp.focus();
+      } else {
+        inp.classList.add('hidden');
+        inp.value = '';
+      }
+    }
+
+    // Almacén temporal de archivos acumulados por campo antes de guardar el registro
+    const pendingPhotoFiles = {};
+
+    function onMultiPhotoSelect(inputId, labelId, defaultText) {
+      const inp = document.getElementById(inputId);
+      const lbl = document.getElementById(labelId);
+      if (!pendingPhotoFiles[inputId]) pendingPhotoFiles[inputId] = [];
+      if (inp.files && inp.files.length > 0) {
+        pendingPhotoFiles[inputId].push(...Array.from(inp.files));
+        inp.value = ''; // Permite volver a abrir cámara/galería y seguir sumando fotos al mismo campo
+      }
+      const count = pendingPhotoFiles[inputId].length;
+      lbl.textContent = count > 0 ? `✓ ${count} foto${count > 1 ? 's' : ''} (+)` : (defaultText || 'Fotos');
+    }
+
+    function clearPendingPhoto(inputId, labelId, defaultText) {
+      pendingPhotoFiles[inputId] = [];
+      const inp = document.getElementById(inputId);
+      const lbl = document.getElementById(labelId);
+      if (inp) inp.value = '';
+      if (lbl) lbl.textContent = defaultText || 'Fotos';
+    }
+
+    // Comprimir imagen en canvas (máx 1400px) para ahorrar espacio sin perder nitidez en pantallas de instrumentos
+    function compressImageFile(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1400;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            canvas.toBlob((blob) => resolve(blob || file), 'image/jpeg', 0.85);
+          };
+          img.onerror = () => resolve(file);
+          img.src = e.target.result;
+        };
+        reader.onerror = () => resolve(file);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function processOptionalPhotos(inputId, baseFileName) {
+      const files = pendingPhotoFiles[inputId] || [];
+      if (files.length === 0) return [];
+      const savedList = [];
+      for (let i = 0; i < files.length; i++) {
+        const photoId = 'PH_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 10000);
+        const suffix = files.length > 1 ? `_${i + 1}` : '';
+        const photoName = `${baseFileName}${suffix}.jpg`;
+        const blob = await compressImageFile(files[i]);
+        await savePhotoToDB(photoId, blob, photoName);
+        savedList.push({ photoId, photoName });
+      }
+      pendingPhotoFiles[inputId] = [];
+      return savedList;
+    }
+
+    function normalizePhotoArray(val) {
+      if (!val) return [];
+      return Array.isArray(val) ? val : (val.photoId ? [val] : []);
+    }
+
+    function normalizeAudioArray(item) {
+      if (!item) return [];
+      if (Array.isArray(item.audios)) return item.audios;
+      if (item.audioId) return [{ audioId: item.audioId, audioName: item.audioName || 'audio.webm' }];
+      return [];
+    }
+
+    // =========================================================================
+    // GRABACIÓN DE MÚLTIPLES NOTAS DE VOZ EN OBSERVACIONES (SIN TRANSCRIPCIÓN)
+    // =========================================================================
+    const pendingAudioLists = {};
+    let activeRecorder = null;
+    let activeAudioKey = null;
+    let audioChunks = [];
+
+    function renderPendingAudios(key) {
+      const list = pendingAudioLists[key] || [];
+      const btn = document.getElementById('btn_audio_' + key);
+      const lbl = document.getElementById('lbl_audio_' + key);
+      const prev = document.getElementById('preview_audio_' + key);
+
+      if (btn) {
+        btn.classList.remove('bg-rose-600', 'animate-pulse', 'bg-emerald-700', 'bg-slate-800', 'hover:bg-slate-700');
+        if (list.length > 0) {
+          btn.classList.add('bg-emerald-700', 'hover:bg-emerald-600');
+          lbl.textContent = `✓ ${list.length} Audio${list.length > 1 ? 's' : ''} (+)`;
+        } else {
+          btn.classList.add('bg-slate-800', 'hover:bg-slate-700');
+          lbl.textContent = 'Nota Voz';
+        }
+      }
+
+      if (!prev) return;
+      if (list.length === 0) {
+        prev.innerHTML = '';
+        prev.classList.add('hidden');
+        return;
+      }
+
+      prev.innerHTML = list.map((item, idx) => `
+        <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200 mt-1">
+          <span class="text-[11px] font-bold text-slate-600 px-1">#${idx + 1}</span>
+          <audio controls src="${item.url}" class="h-8 flex-1"></audio>
+          <button type="button" onclick="removePendingAudioItem('${key}', ${idx})" class="text-xs font-bold text-rose-600 px-2">✕</button>
+        </div>
+      `).join('');
+      prev.classList.remove('hidden');
+    }
+
+    function removePendingAudioItem(key, idx) {
+      if (!pendingAudioLists[key]) return;
+      const removed = pendingAudioLists[key].splice(idx, 1);
+      if (removed[0]?.url) URL.revokeObjectURL(removed[0].url);
+      renderPendingAudios(key);
+    }
+
+    async function toggleAudioRecord(key) {
+      // Si ya está grabando este botón, detener y acumular en la lista del campo
+      if (activeRecorder && activeRecorder.state === 'recording') {
+        const stoppingKey = activeAudioKey;
+        activeRecorder.stop();
+        if (stoppingKey === key) return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Tu navegador no permite grabar micrófono aquí.');
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
+        const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+
+        audioChunks = [];
+        activeRecorder = recorder;
+        activeAudioKey = key;
+
+        const btn = document.getElementById('btn_audio_' + key);
+        const lbl = document.getElementById('lbl_audio_' + key);
+        btn.classList.remove('bg-slate-800', 'hover:bg-slate-700', 'bg-emerald-700', 'hover:bg-emerald-600');
+        btn.classList.add('bg-rose-600', 'animate-pulse');
+        lbl.textContent = 'Detener...';
+
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        recorder.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          const finalType = recorder.mimeType || 'audio/webm';
+          const ext = finalType.includes('mp4') ? 'm4a' : 'webm';
+          const blob = new Blob(audioChunks, { type: finalType });
+          const url = URL.createObjectURL(blob);
+
+          if (!pendingAudioLists[key]) pendingAudioLists[key] = [];
+          pendingAudioLists[key].push({ blob, ext, url });
+
+          activeRecorder = null;
+          activeAudioKey = null;
+          renderPendingAudios(key);
+          showToast(`Nota de voz #${pendingAudioLists[key].length} agregada`);
+        };
+
+        recorder.start();
+      } catch (err) {
+        console.error(err);
+        showToast('Permiso de micrófono denegado o no disponible.');
+      }
+    }
+
+    function clearPendingAudio(key) {
+      (pendingAudioLists[key] || []).forEach(item => {
+        if (item.url) URL.revokeObjectURL(item.url);
+      });
+      pendingAudioLists[key] = [];
+      renderPendingAudios(key);
+    }
+
+    async function processPendingAudios(key, baseFileName) {
+      const list = pendingAudioLists[key] || [];
+      if (list.length === 0) return [];
+      const savedList = [];
+      for (let i = 0; i < list.length; i++) {
+        const audioId = 'AUD_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 10000);
+        const suffix = list.length > 1 ? `_${i + 1}` : '';
+        const audioName = `${baseFileName}${suffix}.${list[i].ext}`;
+        await savePhotoToDB(audioId, list[i].blob, audioName);
+        savedList.push({ audioId, audioName });
+      }
+      clearPendingAudio(key);
+      return savedList;
+    }
+
+    async function playStoredAudio(audioId, containerId) {
+      const rec = await getPhotoFromDB(audioId);
+      const box = document.getElementById(containerId);
+      if (!rec || !rec.blob || !box) {
+        showToast('Audio no encontrado en memoria local');
+        return;
+      }
+      const url = URL.createObjectURL(rec.blob);
+      box.innerHTML = `<audio controls autoplay src="${url}" class="h-8 w-full mt-1"></audio>`;
+      box.classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // PESTAÑA 1: DATOS DE SEDE E INSTRUMENTOS
+    // =========================================================================
+    function populateProjectFields() {
+      const p = appState.project;
+      document.getElementById('proj_nombre').value = p.nombre || '';
+
+      const cliSel = document.getElementById('proj_cliente_sel');
+      const cliInp = document.getElementById('proj_cliente');
+      if (p.cliente === 'Bureau Veritas' || p.cliente === 'Cesmec') {
+        cliSel.value = p.cliente;
+        cliInp.value = p.cliente;
+        cliInp.classList.add('hidden');
+      } else {
+        cliSel.value = 'Otro';
+        cliInp.value = p.cliente || '';
+        cliInp.classList.remove('hidden');
+      }
+
+      document.getElementById('proj_direccion').value = p.direccion || '';
+      document.getElementById('proj_fecha').value = p.fecha || new Date().toISOString().split('T')[0];
+      document.getElementById('proj_esquema').value = p.esquema || 'TN-S';
+
+      const respSel = document.getElementById('proj_responsable_sel');
+      const respInp = document.getElementById('proj_responsable');
+      const respVal = p.responsable || 'Manuel Hernández Cárcamo — Ingeniero Electricista';
+      if ([...respSel.options].some(o => o.value === respVal && o.value !== 'Otro')) {
+        respSel.value = respVal;
+        respInp.value = respVal;
+        respInp.classList.add('hidden');
+      } else {
+        respSel.value = 'Otro';
+        respInp.value = respVal;
+        respInp.classList.remove('hidden');
+      }
+
+      document.getElementById('proj_temp').value = p.temp || '';
+      document.getElementById('proj_hum').value = p.hum || '';
+      document.getElementById('proj_clima').value = p.clima || 'Soleado';
+
+      document.getElementById('inst_multi_modelo').value = p.inst_multi_modelo || 'Metrel MI 3136';
+      document.getElementById('inst_multi_serie').value = p.inst_multi_serie || '';
+      document.getElementById('inst_multi_ente').value = p.inst_multi_ente || '';
+      document.getElementById('inst_multi_fecha').value = p.inst_multi_fecha || '';
+
+      document.getElementById('inst_spat4_modelo').value = p.inst_spat4_modelo || 'AEMC 6471 + Sondas SR182 (Tenazas)';
+      document.getElementById('inst_spat4_serie').value = p.inst_spat4_serie || '189387QFDV';
+      document.getElementById('inst_spat4_ente').value = p.inst_spat4_ente || 'CIDE USACH (CCE 455-2025)';
+      document.getElementById('inst_spat4_fecha').value = p.inst_spat4_fecha || '2025-06-18';
+
+      document.getElementById('inst_spat5_modelo').value = p.inst_spat5_modelo || 'ZIBOO UT278A+ (Tenaza Simple)';
+      document.getElementById('inst_spat5_serie').value = p.inst_spat5_serie || 'YJC 2388';
+      document.getElementById('inst_spat5_ente').value = p.inst_spat5_ente || 'Qingdao Ziboo Industrial Tech.';
+      document.getElementById('inst_spat5_fecha').value = p.inst_spat5_fecha || '';
+
+      document.getElementById('cierre_eval_bt').value = p.cierre_eval_bt || '';
+      document.getElementById('cierre_eval_spat').value = p.cierre_eval_spat || '';
+      document.getElementById('sig_inst_nombre').value = p.sig_inst_nombre || 'Manuel Hernández Cárcamo';
+      document.getElementById('sig_inst_cargo').value = p.sig_inst_cargo || 'Ingeniero Electricista • MHC Ingeniería';
+      document.getElementById('sig_cli_presente').checked = !!p.sig_cli_presente;
+      document.getElementById('sig_cli_nombre').value = p.sig_cli_nombre || '';
+      document.getElementById('sig_cli_cargo').value = p.sig_cli_cargo || '';
+      toggleClienteSignature(true);
+    }
+
+    function saveProjectData() {
+      appState.project = {
+        ...appState.project,
+        nombre: document.getElementById('proj_nombre').value.trim(),
+        cliente: document.getElementById('proj_cliente').value.trim(),
+        direccion: document.getElementById('proj_direccion').value.trim(),
+        fecha: document.getElementById('proj_fecha').value,
+        esquema: document.getElementById('proj_esquema').value,
+        responsable: document.getElementById('proj_responsable').value.trim(),
+        temp: document.getElementById('proj_temp').value,
+        hum: document.getElementById('proj_hum').value,
+        clima: document.getElementById('proj_clima').value,
+        inst_multi_modelo: document.getElementById('inst_multi_modelo').value.trim(),
+        inst_multi_serie: document.getElementById('inst_multi_serie').value.trim(),
+        inst_multi_ente: document.getElementById('inst_multi_ente').value.trim(),
+        inst_multi_fecha: document.getElementById('inst_multi_fecha').value,
+        inst_spat4_modelo: document.getElementById('inst_spat4_modelo').value.trim(),
+        inst_spat4_serie: document.getElementById('inst_spat4_serie').value.trim(),
+        inst_spat4_ente: document.getElementById('inst_spat4_ente').value.trim(),
+        inst_spat4_fecha: document.getElementById('inst_spat4_fecha').value,
+        inst_spat5_modelo: document.getElementById('inst_spat5_modelo').value.trim(),
+        inst_spat5_serie: document.getElementById('inst_spat5_serie').value.trim(),
+        inst_spat5_ente: document.getElementById('inst_spat5_ente').value.trim(),
+        inst_spat5_fecha: document.getElementById('inst_spat5_fecha').value,
+        cierre_eval_bt: document.getElementById('cierre_eval_bt').value,
+        cierre_eval_spat: document.getElementById('cierre_eval_spat').value,
+        sig_inst_nombre: document.getElementById('sig_inst_nombre').value.trim(),
+        sig_inst_cargo: document.getElementById('sig_inst_cargo').value.trim(),
+        sig_cli_presente: document.getElementById('sig_cli_presente').checked,
+        sig_cli_nombre: document.getElementById('sig_cli_nombre').value.trim(),
+        sig_cli_cargo: document.getElementById('sig_cli_cargo').value.trim()
+      };
+      persistState();
+    }
+
+    // =========================================================================
+    // PESTAÑA 2: JERARQUÍA DE TABLEROS
+    // =========================================================================
+    function syncTableroSelects() {
+      const padreSel = document.getElementById('tb_padre');
+      const r19Sel = document.getElementById('r19_tablero');
+      const prevPadre = padreSel.value;
+      const prevR19 = r19Sel.value;
+
+      padreSel.innerHTML = `<option value="EMPALME / RED PRINCIPAL">EMPALME / RED PRINCIPAL (Raíz)</option>`;
+      appState.tableros.forEach(tb => {
+        const opt = document.createElement('option');
+        opt.value = tb.codigo;
+        opt.textContent = `${tb.codigo} — ${tb.tipo}`;
+        padreSel.appendChild(opt);
+      });
+      if ([...padreSel.options].some(o => o.value === prevPadre)) {
+        padreSel.value = prevPadre;
+      }
+
+      r19Sel.innerHTML = '';
+      if (appState.tableros.length === 0) {
+        r19Sel.innerHTML = `<option value="TG-01">TG-01 (General)</option>`;
+      } else {
+        appState.tableros.forEach(tb => {
+          const opt = document.createElement('option');
+          opt.value = tb.codigo;
+          opt.textContent = `${tb.codigo} (${tb.tipo})`;
+          r19Sel.appendChild(opt);
+        });
+        if ([...r19Sel.options].some(o => o.value === prevR19)) {
+          r19Sel.value = prevR19;
+        }
+      }
+    }
+
+    async function addTablero(e) {
+      e.preventDefault();
+      const codigo = document.getElementById('tb_codigo').value.trim();
+      const tipo = document.getElementById('tb_tipo').value;
+      const padre = document.getElementById('tb_padre').value;
+      const ubicacion = document.getElementById('tb_ubicacion').value.trim();
+
+      const igPolos = document.getElementById('tb_ig_polos').value;
+      const igAmp = document.getElementById('tb_ig_amp').value.trim();
+      const igCurva = getSelectOrOtherValue('tb_ig_curva', 'tb_ig_curva_otro');
+      const igKa = document.getElementById('tb_ig_ka').value.trim();
+      const ig = [
+        igPolos,
+        igAmp ? `${igAmp}A` : '',
+        igCurva,
+        igKa ? `${igKa}kA` : ''
+      ].filter(Boolean).join(' ');
+
+      const aislCond = getSelectOrOtherValue('tb_aisl_cond', 'tb_aisl_cond_otro');
+      const canalizacion = getSelectOrOtherValue('tb_canalizacion', 'tb_canalizacion_otro');
+      const canalMedida = document.getElementById('tb_canal_medida').value.trim();
+      const secUnidad = document.getElementById('tb_sec_unidad').value;
+      const secFase = document.getElementById('tb_sec_fase').value.trim();
+      const secNeutro = document.getElementById('tb_sec_neutro').value.trim();
+      const secTierra = document.getElementById('tb_sec_tierra').value.trim();
+      const obs = document.getElementById('tb_obs').value.trim();
+
+      const sede = sanitizeFileName(appState.project.nombre || 'Sede');
+      const photoList = await processOptionalPhotos('tb_foto', `${sede}_TABLERO_${sanitizeFileName(codigo)}_${appState.tableros.length + 1}`);
+      const audioList = await processPendingAudios('tb', `${sede}_AUDIO_TABLERO_${sanitizeFileName(codigo)}_${appState.tableros.length + 1}`);
+
+      appState.tableros.push({
+        id: 'tb_' + Date.now(),
+        codigo, tipo, padre, ubicacion,
+        igPolos, igAmp, igCurva, igKa, ig,
+        aislCond, canalizacion, canalMedida,
+        secUnidad, secFase, secNeutro, secTierra,
+        obs,
+        audios: audioList,
+        audioId: audioList[0]?.audioId || null,
+        audioName: audioList.map(a => a.audioName).join(', '),
+        photos: photoList,
+        photoId: photoList[0]?.photoId || null,
+        photoName: photoList.map(p => p.photoName).join(', '),
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+
+      persistState();
+      renderAllLists();
+      resetTableroForm();
+      showToast(`Tablero ${codigo} guardado en jerarquía`);
+    }
+
+    function resetTableroForm() {
+      document.getElementById('tb_codigo').value = '';
+      document.getElementById('tb_ubicacion').value = '';
+      document.getElementById('tb_ig_polos').selectedIndex = 0;
+      document.getElementById('tb_ig_amp').value = '';
+      document.getElementById('tb_ig_curva').selectedIndex = 0;
+      document.getElementById('tb_ig_curva_otro').value = '';
+      document.getElementById('tb_ig_curva_otro').classList.add('hidden');
+      document.getElementById('tb_ig_ka').value = '';
+      document.getElementById('tb_aisl_cond').selectedIndex = 0;
+      document.getElementById('tb_aisl_cond_otro').value = '';
+      document.getElementById('tb_aisl_cond_otro').classList.add('hidden');
+      document.getElementById('tb_canalizacion').selectedIndex = 0;
+      document.getElementById('tb_canalizacion_otro').value = '';
+      document.getElementById('tb_canalizacion_otro').classList.add('hidden');
+      document.getElementById('tb_canal_medida').value = '';
+      document.getElementById('tb_sec_unidad').value = 'mm²';
+      document.getElementById('tb_sec_fase').value = '';
+      document.getElementById('tb_sec_neutro').value = '';
+      document.getElementById('tb_sec_tierra').value = '';
+      document.getElementById('tb_obs').value = '';
+      clearPendingAudio('tb');
+      clearPendingPhoto('tb_foto', 'tb_foto_label', 'Tomar o Adjuntar Fotos');
+    }
+
+    function deleteTablero(index) {
+      const tb = appState.tableros[index];
+      normalizePhotoArray(tb.photos).forEach(p => deletePhotoFromDB(p.photoId));
+      if (tb.photoId) deletePhotoFromDB(tb.photoId);
+      normalizeAudioArray(tb).forEach(a => deletePhotoFromDB(a.audioId));
+      appState.tableros.splice(index, 1);
+      persistState();
+      renderAllLists();
+      showToast('Tablero eliminado');
+    }
+
+    // =========================================================================
+    // PESTAÑA 3: PRO-MHC-08 (VERIFICACIÓN INICIAL RIC 19)
+    // =========================================================================
+    function getSelectOrOtherValue(selectId, otherInputId) {
+      const val = document.getElementById(selectId).value;
+      if (val === 'Otro') {
+        return document.getElementById(otherInputId).value.trim() || 'Otro';
+      }
+      return val;
+    }
+
+    async function addRIC19(e) {
+      e.preventDefault();
+      const tablero = document.getElementById('r19_tablero').value;
+      const circuito = document.getElementById('r19_circuito').value.trim();
+      const secCirc = document.getElementById('r19_sec_circ').value.trim();
+      const secUnidad = document.getElementById('r19_sec_unidad').value;
+      const secCircTexto = secCirc ? `${secCirc} ${secUnidad}` : '';
+      const polaridad = document.getElementById('r19_polaridad').value;
+
+      // Protecciones separadas
+      const mcbPolos = document.getElementById('r19_mcb_polos').value;
+      const mcbAmp = document.getElementById('r19_mcb_amp').value.trim();
+      const mcbCurva = document.getElementById('r19_mcb_curva').value;
+      const mcbTexto = mcbAmp ? `${mcbPolos} ${mcbAmp}A ${mcbCurva}` : `${mcbPolos} ${mcbCurva}`;
+
+      // RCD en 4 parámetros separados
+      const rcdPolos = getSelectOrOtherValue('r19_rcd_polos', 'r19_rcd_polos_otro');
+      const rcdAmp = getSelectOrOtherValue('r19_rcd_amp', 'r19_rcd_amp_otro');
+      const rcdSens = getSelectOrOtherValue('r19_rcd_sens', 'r19_rcd_sens_otro');
+      const rcdTipo = getSelectOrOtherValue('r19_rcd_tipo', 'r19_rcd_tipo_otro');
+      const rcdResumen = rcdPolos === 'Sin RCD'
+        ? 'Sin RCD'
+        : [rcdPolos, rcdAmp, rcdSens, rcdTipo].filter(Boolean).join(' ');
+
+      // Magnitudes numéricas
+      const cont = document.getElementById('r19_cont').value.trim();
+      const aisl = document.getElementById('r19_aisl').value.trim();
+      const suelo = document.getElementById('r19_suelo').value.trim();
+      const pared = document.getElementById('r19_pared').value.trim();
+      const zline = document.getElementById('r19_zline').value.trim();
+      const zs = document.getElementById('r19_zs').value.trim();
+      const psc = document.getElementById('r19_psc').value.trim();
+      const pfc = document.getElementById('r19_pfc').value.trim();
+      const rcdMa = document.getElementById('r19_rcd_ma').value.trim();
+      const rcdMs = document.getElementById('r19_rcd_ms').value.trim();
+
+      const vals = [cont, aisl, suelo, pared, zline, zs, psc, pfc, rcdMa, rcdMs];
+      if (vals.some(v => v !== '' && parseFloat(v) < 0)) {
+        showToast('Error: No se permiten valores negativos.');
+        return;
+      }
+
+      // Evaluación automática RIC 19
+      let estadoFinal = document.getElementById('r19_estado').value;
+      if (estadoFinal === 'AUTO') {
+        let revisar = false;
+        if (cont !== '' && parseFloat(cont) > 1.0) revisar = true;
+        if (aisl !== '' && parseFloat(aisl) < 0.5) revisar = true;
+        if (rcdMs !== '' && parseFloat(rcdMs) > 300) revisar = true;
+        if (polaridad.includes('Revisar')) revisar = true;
+        estadoFinal = revisar ? 'Revisar' : 'Ok';
+      }
+
+      const obs = document.getElementById('r19_obs').value.trim();
+
+      // Fotos individuales por prueba
+      const sede = sanitizeFileName(appState.project.nombre || 'Sede');
+      const tbClean = sanitizeFileName(tablero);
+      const ctoClean = sanitizeFileName(circuito);
+      const idx = appState.ric19.length + 1;
+
+      const photos = {};
+      const pCont = await processOptionalPhotos('foto_cont', `${sede}_${tbClean}_${ctoClean}_01_Continuidad_${idx}`);
+      if (pCont.length) photos.cont = pCont;
+      const pAisl = await processOptionalPhotos('foto_aisl', `${sede}_${tbClean}_${ctoClean}_02_Aislacion_${idx}`);
+      if (pAisl.length) photos.aisl = pAisl;
+      const pSuelo = await processOptionalPhotos('foto_suelo', `${sede}_${tbClean}_${ctoClean}_03a_AislSuelo_${idx}`);
+      if (pSuelo.length) photos.suelo = pSuelo;
+      const pPared = await processOptionalPhotos('foto_pared', `${sede}_${tbClean}_${ctoClean}_03b_AislPared_${idx}`);
+      if (pPared.length) photos.pared = pPared;
+      const pBucle = await processOptionalPhotos('foto_bucle', `${sede}_${tbClean}_${ctoClean}_04_Zline_Zs_PSC_PFC_${idx}`);
+      if (pBucle.length) photos.bucle = pBucle;
+      const pRcd = await processOptionalPhotos('foto_rcd', `${sede}_${tbClean}_${ctoClean}_05_DisparoRCD_${idx}`);
+      if (pRcd.length) photos.rcd = pRcd;
+      const audioList = await processPendingAudios('r19', `${sede}_AUDIO_${tbClean}_${ctoClean}_${idx}`);
+
+      appState.ric19.push({
+        id: 'r19_' + Date.now(),
+        tablero, circuito, secCirc, secUnidad, secCircTexto, mcbTexto,
+        rcdPolos, rcdAmp, rcdSens, rcdTipo, rcdResumen,
+        polaridad,
+        cont, aisl, suelo, pared, zline, zs, psc, pfc, rcdMa, rcdMs,
+        estado: estadoFinal, obs,
+        audios: audioList,
+        audioId: audioList[0]?.audioId || null,
+        audioName: audioList.map(a => a.audioName).join(', '),
+        photos,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+
+      persistState();
+      renderAllLists();
+      resetRIC19Form();
+      showToast(`Medición ${tablero} / ${circuito} (${estadoFinal}) guardada`);
+    }
+
+    function resetRIC19Form() {
+      document.getElementById('r19_circuito').value = '';
+      document.getElementById('r19_sec_circ').value = '';
+      document.getElementById('r19_sec_unidad').value = 'mm²';
+      document.getElementById('r19_mcb_amp').value = '';
+      ['r19_rcd_polos', 'r19_rcd_amp', 'r19_rcd_sens', 'r19_rcd_tipo'].forEach((id) => {
+        const el = document.getElementById(id);
+        el.selectedIndex = 0;
+        const otroEl = document.getElementById(id + '_otro');
+        otroEl.value = '';
+        otroEl.classList.add('hidden');
+      });
+      document.getElementById('r19_cont').value = '';
+      document.getElementById('r19_aisl').value = '';
+      document.getElementById('r19_suelo').value = '';
+      document.getElementById('r19_pared').value = '';
+      document.getElementById('r19_zline').value = '';
+      document.getElementById('r19_zs').value = '';
+      document.getElementById('r19_psc').value = '';
+      document.getElementById('r19_pfc').value = '';
+      document.getElementById('r19_rcd_ma').value = '';
+      document.getElementById('r19_rcd_ms').value = '';
+      document.getElementById('r19_obs').value = '';
+      document.getElementById('r19_estado').value = 'AUTO';
+      clearPendingAudio('r19');
+
+      const photoResetMap = [
+        ['foto_cont', 'lbl_foto_cont', 'Fotos Cont.'],
+        ['foto_aisl', 'lbl_foto_aisl', 'Fotos Aisl.'],
+        ['foto_suelo', 'lbl_foto_suelo', 'Fotos Suelo'],
+        ['foto_pared', 'lbl_foto_pared', 'Fotos Pared'],
+        ['foto_bucle', 'lbl_foto_bucle', 'Fotos Z/PSC/PFC'],
+        ['foto_rcd', 'lbl_foto_rcd', 'Fotos RCD']
+      ];
+      photoResetMap.forEach(([inpId, lblId, defTxt]) => {
+        clearPendingPhoto(inpId, lblId, defTxt);
+      });
+    }
+
+    function deleteRIC19(index) {
+      const r = appState.ric19[index];
+      if (r.photos) {
+        Object.values(r.photos).forEach(entry => {
+          normalizePhotoArray(entry).forEach(p => deletePhotoFromDB(p.photoId));
+        });
+      }
+      normalizeAudioArray(r).forEach(a => deletePhotoFromDB(a.audioId));
+      appState.ric19.splice(index, 1);
+      persistState();
+      renderAllLists();
+      showToast('Medición PRO-MHC-08 eliminada');
+    }
+
+    // =========================================================================
+    // PESTAÑA 4: MEDICIONES SPAT (PRO-MHC-04 Y PRO-MHC-05 EN PARALELO)
+    // =========================================================================
+    async function addSPAT(e) {
+      e.preventDefault();
+      const ident = document.getElementById('spat_id').value.trim();
+      const valor4 = document.getElementById('spat_valor4').value.trim();
+      const valor5 = document.getElementById('spat_valor5').value.trim();
+
+      if (valor4 === '' && valor5 === '') {
+        showToast('Ingresa al menos una medición (Doble Tenaza o Tenaza Simple).');
+        return;
+      }
+      if ((valor4 !== '' && parseFloat(valor4) < 0) || (valor5 !== '' && parseFloat(valor5) < 0)) {
+        showToast('Error: La impedancia de lazo no puede ser negativa.');
+        return;
+      }
+
+      const criterio = document.getElementById('spat_criterio').value.trim();
+      const emplazamiento = document.getElementById('spat_emplazamiento').value;
+      const conductor = document.getElementById('spat_conductor').value;
+      const estado = document.getElementById('spat_estado').value;
+      const obs = document.getElementById('spat_obs').value.trim();
+
+      const sede = sanitizeFileName(appState.project.nombre || 'Sede');
+      const baseIdx = appState.spat.length + 1;
+      const foto4 = await processOptionalPhotos('spat_foto4', `${sede}_PRO04_DobleTenaza_${sanitizeFileName(ident)}_${baseIdx}`);
+      const foto5 = await processOptionalPhotos('spat_foto5', `${sede}_PRO05_TenazaSimple_${sanitizeFileName(ident)}_${baseIdx}`);
+      const audioList = await processPendingAudios('spat', `${sede}_AUDIO_SPAT_${sanitizeFileName(ident)}_${baseIdx}`);
+
+      appState.spat.push({
+        id: 'spat_' + Date.now(),
+        ident, valor4, valor5, criterio, emplazamiento, conductor, estado, obs,
+        audios: audioList,
+        audioId: audioList[0]?.audioId || null,
+        audioName: audioList.map(a => a.audioName).join(', '),
+        foto4, foto5,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+
+      persistState();
+      renderAllLists();
+      resetSPATForm();
+      showToast(`SPAT ${ident} guardado`);
+    }
+
+    function resetSPATForm() {
+      document.getElementById('spat_id').value = '';
+      document.getElementById('spat_valor4').value = '';
+      document.getElementById('spat_valor5').value = '';
+      document.getElementById('spat_obs').value = '';
+      clearPendingAudio('spat');
+      clearPendingPhoto('spat_foto4', 'lbl_spat_foto4', 'Fotos Doble Tenaza');
+      clearPendingPhoto('spat_foto5', 'lbl_spat_foto5', 'Fotos Tenaza Simple');
+    }
+
+    function deleteSPAT(index) {
+      const item = appState.spat[index];
+      normalizePhotoArray(item.foto4).forEach(p => deletePhotoFromDB(p.photoId));
+      normalizePhotoArray(item.foto5).forEach(p => deletePhotoFromDB(p.photoId));
+      normalizeAudioArray(item).forEach(a => deletePhotoFromDB(a.audioId));
+      appState.spat.splice(index, 1);
+      persistState();
+      renderAllLists();
+      showToast('Registro SPAT eliminado');
+    }
+
+    // =========================================================================
+    // RENDERIZADO DE LISTAS Y CONTADORES
+    // =========================================================================
+    function updateCounters() {
+      const elTableros = document.getElementById('countTableros');
+      const elRIC19 = document.getElementById('countRIC19');
+      const elSPAT = document.getElementById('countSPAT');
+      if (elTableros) elTableros.textContent = appState.tableros.length;
+      if (elRIC19) elRIC19.textContent = appState.ric19.length;
+      if (elSPAT) elSPAT.textContent = appState.spat.length;
+    }
+
+    function renderAllLists() {
+      syncTableroSelects();
+
+      // 1. Render Tableros
+      const contTb = document.getElementById('listaTableros');
+      if (appState.tableros.length === 0) {
+        contTb.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 bg-white rounded-2xl border border-dashed border-slate-300">Aún no hay tableros registrados en esta sede.</div>`;
+      } else {
+        contTb.innerHTML = appState.tableros.map((tb, idx) => {
+          const u = tb.secUnidad || 'mm²';
+          const ductoTxt = [tb.aislCond, tb.canalizacion, tb.canalMedida].filter(Boolean).join(' • ');
+          const alimDetalle = [
+            tb.secFase ? `F: ${tb.secFase} ${u}` : '',
+            tb.secNeutro ? `N: ${tb.secNeutro} ${u}` : '',
+            tb.secTierra ? `PE: ${tb.secTierra} ${u}` : '',
+            ductoTxt || tb.alimTipo || ''
+          ].filter(Boolean).join(' | ');
+          return `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="bg-slate-900 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-lg">${tb.codigo}</span>
+                <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-lg">${tb.tipo}</span>
+                <span class="text-[11px] font-semibold text-slate-500">← Desde: <strong>${tb.padre}</strong></span>
+              </div>
+              <p class="text-xs text-slate-700">
+                <strong>Ubicación:</strong> ${tb.ubicacion || 'N/E'} • <strong>IG:</strong> ${tb.ig || 'N/E'} • <strong>Alim.:</strong> ${alimDetalle || 'N/E'}
+              </p>
+              ${tb.obs ? `<p class="text-xs text-slate-500 italic">"${tb.obs}"</p>` : ''}
+              ${normalizeAudioArray(tb).length ? `<div class="flex flex-wrap gap-1.5">${normalizeAudioArray(tb).map((a, aIdx) => `<button type="button" onclick="playStoredAudio('${a.audioId}', 'aud_box_${tb.id}')" class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">🎙️ Audio #${aIdx + 1} (${a.audioName})</button>`).join('')}</div><div id="aud_box_${tb.id}" class="hidden"></div>` : ''}
+              ${tb.photoName ? `<p class="text-[11px] text-emerald-700 font-semibold">📷 ${tb.photoName}</p>` : ''}
+            </div>
+            <button onclick="deleteTablero(${idx})" class="self-end sm:self-center text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-3 py-2 rounded-xl">Eliminar</button>
+          </div>
+        `}).join('');
+      }
+
+      // 2. Render RIC 19
+      const contR19 = document.getElementById('listaRIC19');
+      if (appState.ric19.length === 0) {
+        contR19.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 bg-white rounded-2xl border border-dashed border-slate-300">Aún no hay mediciones PRO-MHC-08 registradas.</div>`;
+      } else {
+        contR19.innerHTML = appState.ric19.map((r, idx) => {
+          const badgeClass = r.estado === 'Ok' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-amber-100 text-amber-800 border-amber-200';
+          const photoNames = r.photos
+            ? Object.values(r.photos).flatMap(entry => normalizePhotoArray(entry).map(p => p.photoName))
+            : [];
+          return `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="bg-blue-700 text-white text-xs font-bold px-2.5 py-0.5 rounded-lg">${r.tablero}</span>
+                <span class="font-bold text-sm text-slate-900">${r.circuito}</span>
+                ${r.secCircTexto ? `<span class="text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-lg">Cond: ${r.secCircTexto}</span>` : ''}
+                <span class="text-xs font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-lg">MCB: ${r.mcbTexto || 'N/E'}</span>
+                <span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-lg">RCD: ${r.rcdResumen || 'Sin RCD'}</span>
+                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${badgeClass}">${r.estado}</span>
+              </div>
+              <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
+                ${r.cont ? `<span><strong>Cont. PE:</strong> ${r.cont} Ω</span>` : ''}
+                ${r.aisl ? `<span><strong>Aisl.:</strong> ${r.aisl} MΩ</span>` : ''}
+                ${r.suelo ? `<span><strong>Aisl. Suelo:</strong> ${r.suelo} MΩ</span>` : ''}
+                ${r.pared ? `<span><strong>Aisl. Pared:</strong> ${r.pared} MΩ</span>` : ''}
+                ${r.zline ? `<span><strong>Zline (L-N):</strong> ${r.zline} Ω</span>` : ''}
+                ${r.psc ? `<span><strong>PSC:</strong> ${r.psc} A</span>` : ''}
+                ${r.zs ? `<span><strong>Zs (L-PE):</strong> ${r.zs} Ω</span>` : ''}
+                ${r.pfc ? `<span><strong>PFC:</strong> ${r.pfc} A</span>` : ''}
+                ${(r.rcdMa || r.rcdMs) ? `<span><strong>Disparo RCD:</strong> ${r.rcdMa || '-'} mA / ${r.rcdMs || '-'} ms</span>` : ''}
+                <span><strong>Pol/Giro:</strong> ${r.polaridad}</span>
+              </div>
+              ${r.obs ? `<p class="text-xs text-slate-500 italic">"${r.obs}"</p>` : ''}
+              ${normalizeAudioArray(r).length ? `<div class="flex flex-wrap gap-1.5">${normalizeAudioArray(r).map((a, aIdx) => `<button type="button" onclick="playStoredAudio('${a.audioId}', 'aud_box_${r.id}')" class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">🎙️ Audio #${aIdx + 1} (${a.audioName})</button>`).join('')}</div><div id="aud_box_${r.id}" class="hidden"></div>` : ''}
+              ${photoNames.length ? `<p class="text-[11px] text-emerald-700 font-semibold">📷 ${photoNames.length} foto(s): ${photoNames.join(' • ')}</p>` : ''}
+            </div>
+            <button onclick="deleteRIC19(${idx})" class="self-end sm:self-center text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-3 py-2 rounded-xl">Eliminar</button>
+          </div>
+        `}).join('');
+      }
+
+      // 3. Render SPAT
+      const contSpat = document.getElementById('listaSPAT');
+      if (appState.spat.length === 0) {
+        contSpat.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 bg-white rounded-2xl border border-dashed border-slate-300">Aún no hay mediciones SPAT (PRO-MHC-04 / 05) registradas.</div>`;
+      } else {
+        contSpat.innerHTML = appState.spat.map((s, idx) => {
+          const badgeClass = s.estado === 'Ok' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800';
+          let diffTxt = '';
+          if (s.valor4 !== '' && s.valor5 !== '') {
+            const diff = Math.abs(parseFloat(s.valor4) - parseFloat(s.valor5)).toFixed(2);
+            diffTxt = `<span class="text-[11px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-lg">Δ ${diff} Ω</span>`;
+          }
+          const spatPhotos = [
+            ...normalizePhotoArray(s.foto4).map(p => p.photoName),
+            ...normalizePhotoArray(s.foto5).map(p => p.photoName)
+          ];
+          return `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-sm text-slate-900">${s.ident}</span>
+                ${s.valor4 !== '' ? `<span class="bg-emerald-700 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-lg">PRO-04 Doble: ${s.valor4} Ω</span>` : ''}
+                ${s.valor5 !== '' ? `<span class="bg-teal-700 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-lg">PRO-05 Simple: ${s.valor5} Ω</span>` : ''}
+                ${diffTxt}
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${badgeClass}">${s.estado}</span>
+              </div>
+              <p class="text-xs text-slate-600">
+                <strong>Emplazamiento:</strong> ${s.emplazamiento} • <strong>Conductor:</strong> ${s.conductor} • <strong>Criterio:</strong> ${s.criterio}
+              </p>
+              ${s.obs ? `<p class="text-xs text-slate-500 italic">"${s.obs}"</p>` : ''}
+              ${normalizeAudioArray(s).length ? `<div class="flex flex-wrap gap-1.5">${normalizeAudioArray(s).map((a, aIdx) => `<button type="button" onclick="playStoredAudio('${a.audioId}', 'aud_box_${s.id}')" class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">🎙️ Audio #${aIdx + 1} (${a.audioName})</button>`).join('')}</div><div id="aud_box_${s.id}" class="hidden"></div>` : ''}
+              ${spatPhotos.length ? `<p class="text-[11px] text-emerald-700 font-semibold">📷 ${spatPhotos.join(' • ')}</p>` : ''}
+            </div>
+            <button onclick="deleteSPAT(${idx})" class="self-end sm:self-center text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-3 py-2 rounded-xl">Eliminar</button>
+          </div>
+        `}).join('');
+      }
+    }
+
+    // =========================================================================
+    // LIMPIAR BASE LOCAL PARA NUEVA SEDE
+    // =========================================================================
+    let clearConfirmStep = false;
+    function clearAllDataConfirm() {
+      const btn = document.getElementById('btnConfirmClear');
+      if (!clearConfirmStep) {
+        clearConfirmStep = true;
+        btn.textContent = '¿Seguro? Presiona de nuevo para borrar TODO';
+        setTimeout(() => {
+          clearConfirmStep = false;
+          btn.textContent = 'Borrar todos los datos e iniciar nueva sede';
+        }, 4000);
+        return;
+      }
+
+      if (db) {
+        const tx = db.transaction(['state', 'photos'], 'readwrite');
+        tx.objectStore('state').clear();
+        tx.objectStore('photos').clear();
+      }
+      appState.tableros = [];
+      appState.ric19 = [];
+      appState.spat = [];
+      appState.project.nombre = '';
+      appState.project.direccion = '';
+      appState.project.fecha = new Date().toISOString().split('T')[0];
+      appState.project.cierre_eval_bt = '';
+      appState.project.cierre_eval_spat = '';
+      appState.project.sig_inst_data = '';
+      appState.project.sig_cli_presente = false;
+      appState.project.sig_cli_nombre = '';
+      appState.project.sig_cli_cargo = '';
+      appState.project.sig_cli_data = '';
+
+      populateProjectFields();
+      clearSignature('sigInstaller', true);
+      clearSignature('sigClient', true);
+      persistState();
+      renderAllLists();
+      renderPrintableReport();
+      closeModal('modalBackup');
+      clearConfirmStep = false;
+      btn.textContent = 'Borrar todos los datos e iniciar nueva sede';
+      showToast('Base limpia. Lista para nueva sede.');
+    }
+
+    // =========================================================================
+    // LIENZOS DE FIRMA TÁCTIL / STYLUS Y REPORTE PRELIMINAR PDF
+    // =========================================================================
+    function toggleClienteSignature(skipSave) {
+      const checked = document.getElementById('sig_cli_presente').checked;
+      document.getElementById('sigClientBox').classList.toggle('hidden', !checked);
+      document.getElementById('btnClearCliSig').classList.toggle('hidden', !checked);
+      document.getElementById('sigClientDisabledMsg').classList.toggle('hidden', checked);
+      if (checked) {
+        setTimeout(() => resizeSingleCanvas('sigClient', appState.project.sig_cli_data), 30);
+      }
+      if (!skipSave) {
+        saveProjectData();
+        renderPrintableReport();
+      }
+    }
+
+    function initSignaturePads() {
+      setupSignatureCanvas('sigInstaller', 'sig_inst_data');
+      setupSignatureCanvas('sigClient', 'sig_cli_data');
+    }
+
+    function setupSignatureCanvas(canvasId, stateKey) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let drawing = false;
+
+      const getCoords = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: clientX - rect.left,
+          y: clientY - rect.top
+        };
+      };
+
+      const startDraw = (e) => {
+        e.preventDefault();
+        drawing = true;
+        const { x, y } = getCoords(e);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+      };
+
+      const moveDraw = (e) => {
+        if (!drawing) return;
+        e.preventDefault();
+        const { x, y } = getCoords(e);
+        ctx.lineWidth = e.pointerType === 'pen' ? 2.2 : 2.6;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      };
+
+      const endDraw = () => {
+        if (!drawing) return;
+        drawing = false;
+        appState.project[stateKey] = canvas.toDataURL('image/png');
+        persistState();
+        renderPrintableReport();
+      };
+
+      canvas.addEventListener('pointerdown', startDraw);
+      canvas.addEventListener('pointermove', moveDraw);
+      window.addEventListener('pointerup', endDraw);
+    }
+
+    function resizeSingleCanvas(canvasId, savedDataUrl) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas || canvas.offsetWidth === 0) return;
+      const ratio = Math.max(window.devicePixelRatio || 1, 1);
+      const w = canvas.offsetWidth;
+      const h = canvas.offsetHeight;
+      canvas.width = w * ratio;
+      canvas.height = h * ratio;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(ratio, ratio);
+      if (savedDataUrl) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, w, h);
+        img.src = savedDataUrl;
+      }
+    }
+
+    function resizeSignatureCanvases() {
+      resizeSingleCanvas('sigInstaller', appState.project.sig_inst_data);
+      if (appState.project.sig_cli_presente) {
+        resizeSingleCanvas('sigClient', appState.project.sig_cli_data);
+      }
+    }
+
+    function clearSignature(canvasId, skipSave) {
+      const canvas = document.getElementById(canvasId);
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      const key = canvasId === 'sigInstaller' ? 'sig_inst_data' : 'sig_cli_data';
+      appState.project[key] = '';
+      if (!skipSave) {
+        persistState();
+        renderPrintableReport();
+      }
+    }
+
+    function renderPrintableReport() {
+      const area = document.getElementById('printReportArea');
+      if (!area) return;
+      const p = appState.project;
+      const spat04 = appState.spat.filter(s => s.valor4 !== '');
+      const spat05 = appState.spat.filter(s => s.valor5 !== '');
+
+      const tablerosHtml = appState.tableros.length === 0
+        ? `<tr><td colspan="6" class="border border-slate-300 px-2 py-2 text-center text-slate-400">Sin tableros registrados</td></tr>`
+        : appState.tableros.map((t, i) => `
+          <tr>
+            <td class="border border-slate-300 px-2 py-1.5 font-bold">${i + 1}</td>
+            <td class="border border-slate-300 px-2 py-1.5 font-bold">${t.codigo}</td>
+            <td class="border border-slate-300 px-2 py-1.5">${t.tipo}</td>
+            <td class="border border-slate-300 px-2 py-1.5">${t.padre}</td>
+            <td class="border border-slate-300 px-2 py-1.5">${t.ig || '-'}</td>
+            <td class="border border-slate-300 px-2 py-1.5">F:${t.secFase || '-'} / N:${t.secNeutro || '-'} / PE:${t.secTierra || '-'} ${t.secUnidad || 'mm²'} (${t.aislCond || '-'} / ${t.canalizacion || '-'})</td>
+          </tr>
+        `).join('');
+
+      const ric19Html = appState.ric19.length === 0
+        ? `<tr><td colspan="10" class="border border-slate-300 px-2 py-2 text-center text-slate-400">Sin mediciones PRO-MHC-08 registradas</td></tr>`
+        : appState.ric19.map((r, i) => `
+          <tr>
+            <td class="border border-slate-300 px-1.5 py-1.5">${i + 1}</td>
+            <td class="border border-slate-300 px-1.5 py-1.5 font-semibold">${r.tablero} / ${r.circuito} ${r.secCircTexto ? `(${r.secCircTexto})` : ''}</td>
+            <td class="border border-slate-300 px-1.5 py-1.5">${r.mcbTexto}<br><span class="text-[10px] text-slate-500">${r.rcdResumen}</span></td>
+            <td class="border border-slate-300 px-1.5 py-1.5 text-center">${r.cont || '-'}</td>
+            <td class="border border-slate-300 px-1.5 py-1.5 text-center">${r.aisl || '-'}</td>
+            <td class="border border-slate-300 px-1.5 py-1.5 text-center">${r.suelo || '-'} / ${r.pared || '-'}</td>
+            <td class="border border-slate-300 px-1.5 py-1.5 text-center">${r.zline || '-'} / ${r.psc || '-'}</td>
+            <td class="border border-slate-300 px-1.5 py-1.5 text-center">${r.zs || '-'} / ${r.pfc || '-'}</td>
+            <td class="border border-slate-300 px-1.5 py-1.5 text-center">${r.rcdMa || '-'} mA / ${r.rcdMs || '-'} ms</td>
+            <td class="border border-slate-300 px-1.5 py-1.5 text-center font-bold ${r.estado === 'Ok' ? 'text-emerald-700' : 'text-amber-700'}">${r.estado}</td>
+          </tr>
+        `).join('');
+
+      const spatHtml = appState.spat.length === 0
+        ? `<tr><td colspan="6" class="border border-slate-300 px-2 py-2 text-center text-slate-400">Sin mediciones SPAT registradas</td></tr>`
+        : appState.spat.map((s, i) => `
+          <tr>
+            <td class="border border-slate-300 px-2 py-1.5">${i + 1}</td>
+            <td class="border border-slate-300 px-2 py-1.5 font-semibold">${s.ident}</td>
+            <td class="border border-slate-300 px-2 py-1.5">${s.emplazamiento} (${s.conductor})</td>
+            <td class="border border-slate-300 px-2 py-1.5 text-center font-bold">${s.valor4 !== '' ? s.valor4 + ' Ω' : '-'}</td>
+            <td class="border border-slate-300 px-2 py-1.5 text-center font-bold">${s.valor5 !== '' ? s.valor5 + ' Ω' : '-'}</td>
+            <td class="border border-slate-300 px-2 py-1.5 text-center font-bold ${s.estado === 'Ok' ? 'text-emerald-700' : 'text-amber-700'}">${s.estado}</td>
+          </tr>
+        `).join('');
+
+      area.innerHTML = `
+        <!-- Encabezado Formal -->
+        <div class="flex flex-wrap items-start justify-between border-b-2 border-slate-900 pb-3 gap-2">
+          <div>
+            <p class="text-xs font-extrabold tracking-widest text-blue-700 uppercase">MHC Ingeniería Eléctrica SpA</p>
+            <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">INFORME PRELIMINAR DE VERIFICACIÓN EN TERRENO (TE-1)</h3>
+            <p class="text-xs text-slate-600">Protocolos PRO-MHC-08 (RIC N° 19) • PRO-MHC-04 y PRO-MHC-05 (RIC N° 06)</p>
+          </div>
+          <div class="text-right text-xs">
+            <p><strong>Fecha:</strong> ${p.fecha || '-'}</p>
+            <p><strong>Esquema Tierra:</strong> ${p.esquema || '-'}</p>
+            <p><strong>Cond. Amb.:</strong> ${p.temp ? p.temp + '°C' : '-'} / ${p.hum ? p.hum + '% HR' : '-'} (${p.clima || '-'})</p>
+          </div>
+        </div>
+
+        <!-- Antecedentes Generales -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <p><strong>Proyecto / Sede:</strong> ${p.nombre || 'No especificado'}</p>
+          <p><strong>Cliente / Mandante:</strong> ${p.cliente || 'No especificado'}</p>
+          <p><strong>Dirección:</strong> ${p.direccion || 'No especificada'}</p>
+          <p><strong>Responsable Técnico:</strong> ${p.responsable || '-'}</p>
+        </div>
+
+        <!-- Instrumentación Utilizada -->
+        <div>
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">1. Instrumentación Utilizada y Trazabilidad</h4>
+          <table class="w-full text-[11px] border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-left">
+                <th class="border border-slate-300 px-2 py-1">Protocolo / Función</th>
+                <th class="border border-slate-300 px-2 py-1">Marca / Modelo</th>
+                <th class="border border-slate-300 px-2 py-1">N° Serie</th>
+                <th class="border border-slate-300 px-2 py-1">Ente Certificador</th>
+                <th class="border border-slate-300 px-2 py-1">Fecha Cal.</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="border border-slate-300 px-2 py-1 font-semibold">PRO-MHC-08 (BT)</td>
+                <td class="border border-slate-300 px-2 py-1">${p.inst_multi_modelo || '-'}</td>
+                <td class="border border-slate-300 px-2 py-1">${p.inst_multi_serie || '-'}</td>
+                <td class="border border-slate-300 px-2 py-1">${p.inst_multi_ente || '-'}</td>
+                <td class="border border-slate-300 px-2 py-1">${p.inst_multi_fecha || '-'}</td>
+              </tr>
+              <tr>
+                <td class="border border-slate-300 px-2 py-1 font-semibold">PRO-MHC-04 (Doble Tenaza)</td>
+                <td class="border border-slate-300 px-2 py-1">${p.inst_spat4_modelo || '-'}</td>
+                <td class="border border-slate-300 px-2 py-1">${p.inst_spat4_serie || '-'}</td>
+                <td class="border border-slate-300 px-2 py-1">${p.inst_spat4_ente || '-'}</td>
+                <td class="border border-slate-300 px-2 py-1">${p.inst_spat4_fecha || '-'}</td>
+              </tr>
+              <tr>
+                <td class="border border-slate-300 px-2 py-1 font-semibold">PRO-MHC-05 (Tenaza Simple)</td>
+                <td class="border border-slate-300 px-2 py-1">${p.inst_spat5_modelo || '-'}</td>
+                <td class="border border-slate-300 px-2 py-1">${p.inst_spat5_serie || '-'}</td>
+                <td class="border border-slate-300 px-2 py-1">${p.inst_spat5_ente || '-'}</td>
+                <td class="border border-slate-300 px-2 py-1">${p.inst_spat5_fecha || '-'}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Tabla Jerarquía Tableros -->
+        <div>
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">2. Catastro y Jerarquía de Tableros (${appState.tableros.length})</h4>
+          <table class="w-full text-[11px] border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-left">
+                <th class="border border-slate-300 px-2 py-1">N°</th>
+                <th class="border border-slate-300 px-2 py-1">Código</th>
+                <th class="border border-slate-300 px-2 py-1">Tipo</th>
+                <th class="border border-slate-300 px-2 py-1">Tablero Padre</th>
+                <th class="border border-slate-300 px-2 py-1">Int. General</th>
+                <th class="border border-slate-300 px-2 py-1">Alimentador / Canalización</th>
+              </tr>
+            </thead>
+            <tbody>${tablerosHtml}</tbody>
+          </table>
+        </div>
+
+        <!-- Tabla PRO-MHC-08 -->
+        <div class="overflow-x-auto">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">3. Verificación Inicial BT — PRO-MHC-08 / RIC N° 19 (${appState.ric19.length})</h4>
+          <table class="w-full text-[10px] border-collapse">
+            <thead>
+              <tr class="bg-slate-100">
+                <th class="border border-slate-300 px-1.5 py-1">N°</th>
+                <th class="border border-slate-300 px-1.5 py-1 text-left">Tablero / Circuito</th>
+                <th class="border border-slate-300 px-1.5 py-1 text-left">Protecciones</th>
+                <th class="border border-slate-300 px-1.5 py-1">Cont. PE (Ω)</th>
+                <th class="border border-slate-300 px-1.5 py-1">Aisl. (MΩ)</th>
+                <th class="border border-slate-300 px-1.5 py-1">Suelo/Pared (MΩ)</th>
+                <th class="border border-slate-300 px-1.5 py-1">Zline / PSC</th>
+                <th class="border border-slate-300 px-1.5 py-1">Zs / PFC</th>
+                <th class="border border-slate-300 px-1.5 py-1">RCD (mA/ms)</th>
+                <th class="border border-slate-300 px-1.5 py-1">Estado</th>
+              </tr>
+            </thead>
+            <tbody>${ric19Html}</tbody>
+          </table>
+        </div>
+
+        <!-- Tabla SPAT -->
+        <div>
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">4. Medición de Puesta a Tierra — PRO-MHC-04 y PRO-MHC-05 / RIC N° 06 (${appState.spat.length})</h4>
+          <table class="w-full text-[11px] border-collapse">
+            <thead>
+              <tr class="bg-slate-100">
+                <th class="border border-slate-300 px-2 py-1 text-left">N°</th>
+                <th class="border border-slate-300 px-2 py-1 text-left">Identificación SPAT</th>
+                <th class="border border-slate-300 px-2 py-1 text-left">Emplazamiento / Conductor</th>
+                <th class="border border-slate-300 px-2 py-1">PRO-04 Doble Tenaza</th>
+                <th class="border border-slate-300 px-2 py-1">PRO-05 Tenaza Simple</th>
+                <th class="border border-slate-300 px-2 py-1">Estado</th>
+              </tr>
+            </thead>
+            <tbody>${spatHtml}</tbody>
+          </table>
+        </div>
+
+        <!-- Conclusiones -->
+        <div class="text-xs space-y-1.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <p><strong>Conclusión Verificación BT (RIC 19):</strong> ${p.cierre_eval_bt || 'Sin observaciones adicionales registradas.'}</p>
+          <p><strong>Conclusión Puesta a Tierra (RIC 06):</strong> ${p.cierre_eval_spat || 'Sin observaciones adicionales registradas.'}</p>
+        </div>
+
+        <!-- Bloque de Firmas -->
+        <div class="grid ${p.sig_cli_presente ? 'grid-cols-2' : 'grid-cols-1 max-w-sm mx-auto'} gap-6 pt-4">
+          <div class="text-center border-t border-slate-400 pt-2">
+            <div class="h-24 flex items-center justify-center">
+              ${p.sig_inst_data ? `<img src="${p.sig_inst_data}" alt="Firma Instalador" class="max-h-24 object-contain" />` : '<span class="text-[11px] text-slate-400 italic">[Sin firma digital]</span>'}
+            </div>
+            <p class="text-xs font-bold text-slate-900">${p.sig_inst_nombre || 'Manuel Hernández Cárcamo'}</p>
+            <p class="text-[11px] text-slate-600">${p.sig_inst_cargo || 'Responsable Técnico MHC Ingeniería'}</p>
+          </div>
+
+          ${p.sig_cli_presente ? `
+          <div class="text-center border-t border-slate-400 pt-2">
+            <div class="h-24 flex items-center justify-center">
+              ${p.sig_cli_data ? `<img src="${p.sig_cli_data}" alt="Firma Cliente" class="max-h-24 object-contain" />` : '<span class="text-[11px] text-slate-400 italic">[Sin firma cliente]</span>'}
+            </div>
+            <p class="text-xs font-bold text-slate-900">${p.sig_cli_nombre || 'Representante Mandante'}</p>
+            <p class="text-[11px] text-slate-600">${p.sig_cli_cargo || p.cliente || 'V°B° Cliente / Mandante'}</p>
+          </div>
+          ` : ''}
+        </div>
+      </div>
+    `;
+    }
+
+    function triggerPrintPDF() {
+      renderPrintableReport();
+      setTimeout(() => {
+        window.print();
+      }, 150);
+    }
+
+    // =========================================================================
+    // EXPORTACIÓN CONSOLIDADA EN .ZIP (EXCEL MULTIPESTAÑA + CARPETA /Fotos/)
+    // =========================================================================
+    async function exportPackageZIP() {
+      const btn = document.getElementById('btnExportZip');
+      btn.disabled = true;
+      btn.textContent = 'Generando ZIP...';
+
+      try {
+        const p = appState.project;
+        const sedeClean = sanitizeFileName(p.nombre || 'Sede_MHC');
+        const fechaClean = p.fecha || new Date().toISOString().split('T')[0];
+
+        const wb = XLSX.utils.book_new();
+
+        // Hoja 1: Resumen Sede e Instrumentos
+        const wsResumenData = [
+          ['MHC INGENIERÍA ELÉCTRICA SpA - REGISTRO DE TERRENO PARA DECLARACIÓN TE-1'],
+          ['Proyecto / Sede', p.nombre, 'Fecha Inspección', p.fecha],
+          ['Cliente / Mandante', p.cliente, 'Temperatura (°C)', p.temp],
+          ['Ubicación / Dirección', p.direccion, 'Humedad Relativa (%)', p.hum],
+          ['Esquema de Tierra', p.esquema, 'Condición Climática', p.clima],
+          ['Personal Responsable', p.responsable, 'Cliente Presente Firma', p.sig_cli_presente ? `${p.sig_cli_nombre} (${p.sig_cli_cargo})` : 'No presente'],
+          ['Conclusión BT (RIC 19)', p.cierre_eval_bt || '', 'Conclusión SPAT (RIC 06)', p.cierre_eval_spat || ''],
+          [],
+          ['INSTRUMENTACIÓN Y CERTIFICACIÓN'],
+          ['Equipo / Protocolo', 'Marca / Modelo', 'N° de Serie', 'Ente Certificador', 'Fecha Certificación'],
+          ['Comprobador Multifunción BT (PRO-MHC-08)', p.inst_multi_modelo, p.inst_multi_serie, p.inst_multi_ente, p.inst_multi_fecha],
+          ['Telurómetro Doble Tenaza (PRO-MHC-04)', p.inst_spat4_modelo, p.inst_spat4_serie, p.inst_spat4_ente, p.inst_spat4_fecha],
+          ['Telurómetro Tenaza Simple (PRO-MHC-05)', p.inst_spat5_modelo, p.inst_spat5_serie, p.inst_spat5_ente, p.inst_spat5_fecha]
+        ];
+        const wsResumen = XLSX.utils.aoa_to_sheet(wsResumenData);
+        XLSX.utils.book_append_sheet(wb, wsResumen, '1_Datos_Sede');
+
+        // Hoja 2: Jerarquía de Tableros (Para Unifilar)
+        const wsTablerosRows = appState.tableros.map((t, i) => ({
+          'N°': i + 1,
+          'Código Tablero': t.codigo,
+          'Tipo / Servicio': t.tipo,
+          'Depende de (Padre)': t.padre,
+          'Ubicación': t.ubicacion,
+          'IG Polos': t.igPolos || '',
+          'IG Corriente (A)': t.igAmp || '',
+          'IG Curva': t.igCurva || '',
+          'IG Ruptura (kA)': t.igKa || '',
+          'Interruptor General Resumen': t.ig,
+          'Unidad Sección': t.secUnidad || 'mm²',
+          'Sección Fase(s)': t.secFase,
+          'Sección Neutro': t.secNeutro,
+          'Sección Tierra PE': t.secTierra,
+          'Aislación Conductor': t.aislCond || '',
+          'Canalización': t.canalizacion || '',
+          'Diámetro / Medida Ducto': t.canalMedida || '',
+          'Observaciones Plano': t.obs,
+          'Nota de Voz': t.audioName || 'Sin audio',
+          'Archivo Foto': t.photoName || 'Sin foto'
+        }));
+        const wsTableros = XLSX.utils.json_to_sheet(wsTablerosRows.length ? wsTablerosRows : [{ 'Info': 'Sin tableros registrados' }]);
+        XLSX.utils.book_append_sheet(wb, wsTableros, '2_Jerarquia_Tableros');
+
+        // Hoja 3: PRO-MHC-08 (Verificación Inicial RIC 19)
+        const wsRic19Rows = appState.ric19.map((r, i) => ({
+          'N°': i + 1,
+          'Tablero': r.tablero,
+          'Circuito / Enchufe': r.circuito,
+          'Sección Conductor Circuito': r.secCircTexto || '',
+          'Interruptor Automático (MCB)': r.mcbTexto,
+          'RCD Polos': r.rcdPolos,
+          'RCD Corriente Nominal (In)': r.rcdAmp,
+          'RCD Sensibilidad (IΔn)': r.rcdSens,
+          'RCD Tipo / Clase': r.rcdTipo,
+          'Continuidad PE (Ω)': r.cont,
+          'Foto Continuidad': normalizePhotoArray(r.photos?.cont).map(p => p.photoName).join(', '),
+          'Resistencia Aislación (MΩ)': r.aisl,
+          'Foto Aislación': normalizePhotoArray(r.photos?.aisl).map(p => p.photoName).join(', '),
+          'R Aislación Suelo (MΩ)': r.suelo,
+          'Foto Aisl. Suelo': normalizePhotoArray(r.photos?.suelo).map(p => p.photoName).join(', '),
+          'R Aislación Pared (MΩ)': r.pared,
+          'Foto Aisl. Pared': normalizePhotoArray(r.photos?.pared).map(p => p.photoName).join(', '),
+          'Impedancia Línea Zline L-N (Ω)': r.zline || '',
+          'Corriente Cortocircuito PSC (A)': r.psc,
+          'Impedancia Bucle Zs L-PE (Ω)': r.zs,
+          'Corriente Falla Tierra PFC (A)': r.pfc,
+          'Foto Zline/Zs/PSC/PFC': normalizePhotoArray(r.photos?.bucle).map(p => p.photoName).join(', '),
+          'RCD Corriente Disparo (mA)': r.rcdMa,
+          'RCD Tiempo Disparo (ms)': r.rcdMs,
+          'Foto Disparo RCD': normalizePhotoArray(r.photos?.rcd).map(p => p.photoName).join(', '),
+          'Polaridad / Giro Fases': r.polaridad,
+          'Estado / Validación': r.estado,
+          'Observaciones': r.obs,
+          'Nota de Voz': r.audioName || 'Sin audio'
+        }));
+        const wsRic19 = XLSX.utils.json_to_sheet(wsRic19Rows.length ? wsRic19Rows : [{ 'Info': 'Sin mediciones PRO-MHC-08' }]);
+        XLSX.utils.book_append_sheet(wb, wsRic19, '3_PRO-MHC-08_RIC19');
+
+        // Hoja 4: PRO-MHC-04 (Doble Tenaza)
+        const spat04List = appState.spat.filter(s => s.valor4 !== '');
+        const wsSpat04Rows = spat04List.map((s, i) => ({
+          'N°': i + 1,
+          'Identificación / Ubicación SPAT': s.ident,
+          'Impedancia Lazo Doble Tenaza (Ω)': s.valor4,
+          'Ratificación Tenaza Simple (Ω)': s.valor5 || 'No medida',
+          'Criterio Aceptación SEC': s.criterio,
+          'Emplazamiento': s.emplazamiento,
+          'Condición Conductor': s.conductor,
+          'Estado / Validación': s.estado,
+          'Observaciones': s.obs,
+          'Nota de Voz': s.audioName || 'Sin audio',
+          'Archivo Foto': normalizePhotoArray(s.foto4).map(p => p.photoName).join(', ') || 'Sin foto'
+        }));
+        const wsSpat04 = XLSX.utils.json_to_sheet(wsSpat04Rows.length ? wsSpat04Rows : [{ 'Info': 'Sin mediciones PRO-MHC-04 Doble Tenaza' }]);
+        XLSX.utils.book_append_sheet(wb, wsSpat04, '4_PRO-MHC-04_DobleTenaza');
+
+        // Hoja 5: PRO-MHC-05 (Tenaza Simple)
+        const spat05List = appState.spat.filter(s => s.valor5 !== '');
+        const wsSpat05Rows = spat05List.map((s, i) => ({
+          'N°': i + 1,
+          'Identificación / Ubicación SPAT': s.ident,
+          'Impedancia Lazo Tenaza Simple (Ω)': s.valor5,
+          'Ratificación Doble Tenaza (Ω)': s.valor4 || 'No medida',
+          'Criterio Aceptación SEC': s.criterio,
+          'Emplazamiento': s.emplazamiento,
+          'Condición Conductor': s.conductor,
+          'Estado / Validación': s.estado,
+          'Observaciones': s.obs,
+          'Nota de Voz': s.audioName || 'Sin audio',
+          'Archivo Foto': normalizePhotoArray(s.foto5).map(p => p.photoName).join(', ') || 'Sin foto'
+        }));
+        const wsSpat05 = XLSX.utils.json_to_sheet(wsSpat05Rows.length ? wsSpat05Rows : [{ 'Info': 'Sin mediciones PRO-MHC-05 Tenaza Simple' }]);
+        XLSX.utils.book_append_sheet(wb, wsSpat05, '5_PRO-MHC-05_TenazaSimple');
+
+        const excelBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+
+        // Empaquetar en ZIP con JSZip
+        const zip = new JSZip();
+        const rootFolderName = `${sedeClean}_${fechaClean}_TE1`;
+        const rootFolder = zip.folder(rootFolderName);
+        const photosFolder = rootFolder.folder('Fotos');
+        const audiosFolder = rootFolder.folder('Audios');
+
+        rootFolder.file(`Protocolos_${sedeClean}_${fechaClean}.xlsx`, excelBuffer);
+
+        const allPhotoRefs = [
+          ...appState.tableros.flatMap(x => normalizePhotoArray(x.photos).length ? normalizePhotoArray(x.photos) : (x.photoId ? [{ photoId: x.photoId, photoName: x.photoName }] : [])),
+          ...appState.ric19.flatMap(x => x.photos ? Object.values(x.photos).flatMap(entry => normalizePhotoArray(entry)) : []),
+          ...appState.spat.flatMap(x => [...normalizePhotoArray(x.foto4), ...normalizePhotoArray(x.foto5)])
+        ];
+
+        for (const item of allPhotoRefs) {
+          const photoRecord = await getPhotoFromDB(item.photoId);
+          if (photoRecord && photoRecord.blob) {
+            photosFolder.file(item.photoName, photoRecord.blob);
+          }
+        }
+
+        const allAudioRefs = [
+          ...appState.tableros.flatMap(x => normalizeAudioArray(x)),
+          ...appState.ric19.flatMap(x => normalizeAudioArray(x)),
+          ...appState.spat.flatMap(x => normalizeAudioArray(x))
+        ];
+
+        for (const item of allAudioRefs) {
+          const audioRecord = await getPhotoFromDB(item.audioId);
+          if (audioRecord && audioRecord.blob) {
+            audiosFolder.file(item.audioName, audioRecord.blob);
+          }
+        }
+
+        // Guardar firmas PNG en el ZIP si fueron dibujadas
+        if (p.sig_inst_data && p.sig_inst_data.includes(',')) {
+          rootFolder.file(`Firma_Instalador_${sedeClean}.png`, p.sig_inst_data.split(',')[1], { base64: true });
+        }
+        if (p.sig_cli_presente && p.sig_cli_data && p.sig_cli_data.includes(',')) {
+          rootFolder.file(`Firma_Cliente_${sedeClean}.png`, p.sig_cli_data.split(',')[1], { base64: true });
+        }
+
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(zipBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${rootFolderName}.zip`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showToast(`✓ Paquete ${rootFolderName}.zip descargado`);
+      } catch (err) {
+        console.error(err);
+        showToast('Error al generar ZIP. Revisa los datos.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg> Exportar ZIP`;
+      }
+    }
+
+    // Iniciar aplicación al cargar ventana
+    window.onload = loadInitialState;
+  </script>
+</body>
+</html>

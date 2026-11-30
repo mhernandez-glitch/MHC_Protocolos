@@ -1,0 +1,1963 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MHC Ingeniería | PRO-MHC-01 SPAT 62% (Caída de Potencial)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+    .tab-active {
+      border-bottom: 3px solid #059669;
+      color: #047857;
+      background-color: #ecfdf5;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .sig-canvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+    @media print {
+      body { background: #ffffff !important; }
+      header, nav, #tabProyecto, #tabMediciones, #cierreControls, #toast, #modalBackup {
+        display: none !important;
+      }
+      #tabCierre {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #printReportArea {
+        display: block !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Barra Superior Fija -->
+  <header class="bg-[#0a132c] text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <!-- Logo Oficial MHC Ingeniería Eléctrica SpA (Versión Fondo Azul Oscuro) -->
+        <div class="shrink-0">
+          <svg class="h-10 sm:h-11 w-auto" viewBox="0 0 265 82" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="mhcBoltGradDark" x1="20" y1="8" x2="62" y2="74" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#22d3ee"/>
+                <stop offset="55%" stop-color="#0ea5e9"/>
+                <stop offset="100%" stop-color="#1d4ed8"/>
+              </linearGradient>
+            </defs>
+            <!-- Pistas de circuito izquierda -->
+            <g stroke="#0ea5e9" stroke-width="1.6" stroke-linecap="round">
+              <path d="M35 20L26 11H21"/><circle cx="19" cy="11" r="2"/>
+              <path d="M31 28H15"/><circle cx="12.5" cy="28" r="2"/>
+              <path d="M28 36H11"/><circle cx="8.5" cy="36" r="2"/>
+              <path d="M26 44H15L10 49H7"/><circle cx="5" cy="49" r="2"/>
+              <path d="M33 53H22L16 59H11"/><circle cx="8.5" cy="59" r="2"/>
+              <path d="M35 61L26 70H21"/><circle cx="19" cy="70" r="2"/>
+            </g>
+            <!-- Pistas de circuito derecha -->
+            <g stroke="#0ea5e9" stroke-width="1.6" stroke-linecap="round">
+              <path d="M51 20L60 11H65"/><circle cx="67" cy="11" r="2"/>
+              <path d="M55 28H71"/><circle cx="73.5" cy="28" r="2"/>
+              <path d="M58 36H75"/><circle cx="77.5" cy="36" r="2"/>
+              <path d="M56 44H69L74 49H77"/><circle cx="79" cy="49" r="2"/>
+              <path d="M51 53H63L69 59H74"/><circle cx="76.5" cy="59" r="2"/>
+              <path d="M49 61L58 70H63"/><circle cx="65" cy="70" r="2"/>
+            </g>
+            <!-- Rayo MHC -->
+            <path d="M49 6L23 44H41L34 76L63 36H45L49 6Z" fill="url(#mhcBoltGradDark)"/>
+            <!-- Texto MHC Ingeniería Eléctrica SpA -->
+            <text x="64" y="45" fill="#ffffff" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="31" letter-spacing="1">MHC</text>
+            <text x="65" y="59" fill="#e2e8f0" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="9.2" letter-spacing="1.8">INGENIERÍA ELÉCTRICA</text>
+            <text x="65" y="71" fill="#e2e8f0" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="9.2" letter-spacing="1.8">SPA</text>
+          </svg>
+        </div>
+        <div class="border-l border-slate-700 pl-3">
+          <h1 class="text-xs sm:text-sm font-bold leading-tight text-emerald-300">PRO-MHC-01 • SPAT 62%</h1>
+          <p class="text-[11px] text-slate-300 flex items-center gap-1.5">
+            <span id="saveIndicator" class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="saveStatusText">Autoguardado local listo</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="requestGPSLocation(true)" id="btnGpsStatus" title="Actualizar ubicación GPS" class="bg-slate-800 hover:bg-slate-700 text-emerald-300 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700 transition flex items-center gap-1.5 max-w-[230px] sm:max-w-xs">
+          <span>📍</span>
+          <span id="gpsStatusText" class="truncate">GPS Listo</span>
+        </button>
+        <button onclick="openModal('modalBackup')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700 transition">
+          Gestión / Limpiar
+        </button>
+        <button onclick="exportPackageZIP()" id="btnExportZip" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold shadow transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+          Exportar ZIP
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegación por Pestañas -->
+    <nav class="bg-white text-slate-600 border-b border-slate-200 overflow-x-auto no-scrollbar">
+      <div class="max-w-6xl mx-auto flex">
+        <button onclick="switchTab('tabProyecto')" id="btn-tabProyecto" class="tab-active flex-1 min-w-[140px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
+          1. Sede & Telurómetro
+        </button>
+        <button onclick="switchTab('tabMediciones')" id="btn-tabMediciones" class="flex-1 min-w-[165px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
+          2. Mallas & Curva 62% (<span id="countMallas">0</span>)
+        </button>
+        <button onclick="switchTab('tabCierre')" id="btn-tabCierre" class="flex-1 min-w-[145px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap text-indigo-700">
+          3. Cierre & PDF
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Contenedor Principal -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 pb-24">
+
+    <!-- =========================================================
+         PESTAÑA 1: ANTECEDENTES DE SEDE, TERRENO E INSTRUMENTO
+         ========================================================= -->
+    <section id="tabProyecto" class="space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Antecedentes de la Obra y Condiciones de Terreno</h2>
+            <p class="text-xs text-slate-500">Protocolo PRO-MHC-01 • Pliego Técnico RIC N° 06 / IEEE Std 81.</p>
+          </div>
+          <!-- Carga opcional de Logo Corporativo PNG/JPG -->
+          <label class="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold py-1.5 px-3 cursor-pointer text-xs">
+            🖼️ <span id="lbl_custom_logo">Logo MHC (SVG activo)</span>
+            <input type="file" id="inp_custom_logo" accept="image/*" onchange="onCustomLogoUpload(event)" class="hidden" />
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Proyecto / Nombre de la Sede *</label>
+            <input type="text" id="proj_nombre" oninput="saveProjectData()" placeholder="Ej: Sede Antofagasta / Planta..." class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Cliente / Mandante *</label>
+            <select id="proj_cliente_sel" onchange="onClienteSelectChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none">
+              <option value="Bureau Veritas">Bureau Veritas</option>
+              <option value="Cesmec">Cesmec</option>
+              <option value="Otro">Otro (Escribir manualmente)</option>
+            </select>
+            <input type="text" id="proj_cliente" oninput="saveProjectData()" value="Bureau Veritas" placeholder="Nombre del mandante" class="hidden mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Ubicación / Dirección</label>
+            <input type="text" id="proj_direccion" oninput="saveProjectData()" placeholder="Ej: Av. Industrial 1234" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Fecha Medición</label>
+            <input type="date" id="proj_fecha" oninput="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tipo y Estado del Terreno</label>
+            <select id="proj_terreno" onchange="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none">
+              <option value="Estabilizado Compactado / Seco (Piedra/Roca)">Estabilizado Compactado / Seco (Piedra/Roca)</option>
+              <option value="Estabilizado Semihúmedo">Estabilizado Semihúmedo</option>
+              <option value="Tierra Natural / Seco">Tierra Natural / Seco</option>
+              <option value="Tierra Natural / Húmedo">Tierra Natural / Húmedo</option>
+              <option value="Arcilloso / Semihúmedo">Arcilloso / Semihúmedo</option>
+              <option value="Pedregoso / Rocoso Seco">Pedregoso / Rocoso Seco</option>
+              <option value="Arenoso / Árido">Arenoso / Árido</option>
+              <option value="Vegetación / Pasto Húmedo">Vegetación / Pasto Húmedo</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Responsable Medición</label>
+            <select id="proj_responsable_sel" onchange="onResponsableSelectChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none">
+              <option value="Manuel Hernández Cárcamo — Ingeniero Electricista">Manuel Hernández Cárcamo — Ingeniero Electricista</option>
+              <option value="Manuel Hernández Cárcamo — Jefe de Proyecto MHC">Manuel Hernández Cárcamo — Jefe de Proyecto MHC</option>
+              <option value="Otro">Otro responsable...</option>
+            </select>
+            <input type="text" id="proj_responsable" oninput="saveProjectData()" value="Manuel Hernández Cárcamo — Ingeniero Electricista" placeholder="Nombre y cargo" class="hidden mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 mt-3.5 pt-3.5 border-t border-slate-100">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Temp. (°C)</label>
+            <input type="number" step="0.1" id="proj_temp" oninput="saveProjectData()" placeholder="22" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Humedad (%)</label>
+            <input type="number" step="1" id="proj_hum" oninput="saveProjectData()" placeholder="50" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Clima</label>
+            <select id="proj_clima" onchange="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none">
+              <option value="Soleado">Soleado</option>
+              <option value="Nublado">Nublado</option>
+              <option value="Neblina">Neblina</option>
+              <option value="Llovizna">Llovizna</option>
+              <option value="Lluvia">Lluvia</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Telurómetro AEMC 6471 y Condiciones de Seguridad -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-3">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Telurómetro de 3 Polos / Caída de Potencial</span>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Marca / Modelo</label>
+            <input type="text" id="inst_modelo" oninput="saveProjectData()" value="Telurómetro AEMC 6471" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 outline-none font-semibold" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">N° de Serie</label>
+              <input type="text" id="inst_serie" oninput="saveProjectData()" value="189387QFDV" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Ente Certificador</label>
+              <input type="text" id="inst_ente" oninput="saveProjectData()" value="CIDE USACH (CCE 455-2025)" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha Certificación</label>
+              <input type="date" id="inst_fecha" oninput="saveProjectData()" value="2025-06-18" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-3">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-amber-700">Verificaciones Previas de Seguridad (IEEE 81 / RIC 06)</span>
+          <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+            <input type="checkbox" id="chk_borne" onchange="saveProjectData()" checked class="mt-0.5 w-4 h-4 accent-emerald-600 rounded" />
+            <span><strong>Borne de prueba y escotilla limpios:</strong> Superficie metálica libre de óxido o pintura para contacto óptimo de pinza E.</span>
+          </label>
+          <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+            <input type="checkbox" id="chk_desconex" onchange="saveProjectData()" checked class="mt-0.5 w-4 h-4 accent-emerald-600 rounded" />
+            <span><strong>Desconexión de neutro / bajada:</strong> Se verifica ausencia de tensión peligrosa y aislamiento de retornos paralelos.</span>
+          </label>
+          <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+            <input type="checkbox" id="chk_camara" onchange="saveProjectData()" class="mt-0.5 w-4 h-4 accent-emerald-600 rounded" />
+            <span><strong>Alineación libre de tuberías metálicas enterradas:</strong> Tendido de picas P (62%) y H (100%) en ángulo recto sin interferencias.</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         PESTAÑA 2: MEDICIÓN SPAT 62% Y CURVA DE ESTABILIZACIÓN
+         ========================================================= -->
+    <section id="tabMediciones" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Registro de Malla SPAT y Curva Caída de Potencial (62%)</h2>
+            <p class="text-xs text-slate-500">Calcula automáticamente la diagonal D, distancia mínima 6×D y valida la meseta 52%-62%-72% con fotos obligatorias.</p>
+          </div>
+          <button type="button" onclick="resetMallaForm()" class="text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-xl">Limpiar campos</button>
+        </div>
+
+        <form onsubmit="addMalla(event)" class="space-y-4">
+          <!-- Identificación, Geometría y Foto de Escotilla / Cámara -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Identificación SPAT / Malla *</label>
+              <input type="text" id="m_ident" required placeholder="Ej: Malla BT-01 / PAT Servicio" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Configuración Geométrica</label>
+              <select id="m_tipo_geom" onchange="onGeomTypeChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none">
+                <option value="Malla Rectangular">Malla Rectangular (Ancho × Largo)</option>
+                <option value="Barra Cooperweld">Barra Vertical / Cooperweld</option>
+                <option value="Anillo Perimetral">Anillo Perimetral / Otro</option>
+              </select>
+            </div>
+            <div id="box_dim_ancho">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Ancho Malla (m)</label>
+              <input type="number" min="0" step="0.1" id="m_ancho" oninput="enforceNonNegative(this); recalcGeometryAndChart();" placeholder="Ej: 6" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+            </div>
+            <div>
+              <label id="lbl_dim_largo" class="block text-xs font-bold text-slate-700 mb-1">Largo Malla / Barra (m)</label>
+              <input type="number" min="0" step="0.1" id="m_largo" oninput="enforceNonNegative(this); recalcGeometryAndChart();" placeholder="Ej: 8" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-rose-700 mb-1">1. Foto Escotilla / Cámara E *</label>
+              <label class="flex items-center justify-center gap-1.5 w-full rounded-xl border-2 border-dashed border-amber-500 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold py-2.5 px-3 cursor-pointer text-xs">
+                📷 <span id="lbl_foto_escotilla">Foto Escotilla *</span>
+                <input type="file" id="foto_escotilla" accept="image/*" capture="environment" multiple onchange="onMultiPhotoSelect('foto_escotilla', 'lbl_foto_escotilla', 'Foto Escotilla *')" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Cálculo Geométrico Destacado (D y d >= 6D) + Foto Disposición Estacas -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 bg-emerald-50 p-4 rounded-2xl border-2 border-emerald-300 items-center">
+            <div class="lg:col-span-5 flex items-center justify-between sm:justify-start gap-4 bg-white p-3 rounded-xl border border-emerald-200 shadow-xs">
+              <div>
+                <span class="block text-[10px] font-extrabold text-slate-500 uppercase">Diagonal Mayor (D)</span>
+                <span id="calc_diag_D" class="text-xl sm:text-2xl font-black text-slate-900">0.00 m</span>
+              </div>
+              <div class="h-10 w-px bg-slate-200"></div>
+              <div>
+                <span class="block text-[10px] font-extrabold text-emerald-800 uppercase">Dist. Mínima Recom. (6×D)</span>
+                <span id="calc_min_Z" class="text-2xl sm:text-3xl font-black text-emerald-700">0.00 m</span>
+              </div>
+            </div>
+            <div class="lg:col-span-3">
+              <label class="block text-xs font-extrabold text-emerald-950 mb-1">Dist. Electrodo Corriente Z (100%) [m] *</label>
+              <input type="number" min="1" step="0.5" id="m_dist_Z" required oninput="enforceNonNegative(this); recalcGeometryAndChart();" placeholder="Ej: 60 o 80" class="w-full rounded-xl border-2 border-emerald-500 px-3 py-2.5 bg-white outline-none font-black text-base text-slate-900" />
+            </div>
+            <div class="lg:col-span-4">
+              <label class="block text-xs font-extrabold text-rose-700 mb-1">2. Foto Tendido / Alineación Estacas *</label>
+              <label class="flex items-center justify-center gap-1.5 w-full rounded-xl border-2 border-dashed border-emerald-600 bg-white hover:bg-emerald-100 text-emerald-900 font-bold py-2.5 px-3 cursor-pointer text-xs">
+                📷 <span id="lbl_foto_estacas">Foto Disposición Estacas *</span>
+                <input type="file" id="foto_estacas" accept="image/*" capture="environment" multiple onchange="onMultiPhotoSelect('foto_estacas', 'lbl_foto_estacas', 'Foto Disposición Estacas *')" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Tabla de Lecturas por Distancia (Triada Obligatoria 52%-62%-72% con Foto Obligatoria debajo de cada ingreso) -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div class="lg:col-span-6 space-y-3">
+              <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-3.5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold text-blue-950 uppercase">3. Zona de Meseta (52% – 62% – 72%) + Fotos Obligatorias</span>
+                  <select id="m_tol_meseta" onchange="recalcGeometryAndChart()" class="rounded-lg border border-blue-300 bg-white px-2 py-1 text-[11px] font-bold text-blue-900 outline-none">
+                    <option value="5">Tolerancia Meseta ≤ 5% (IEEE 81 Estándar)</option>
+                    <option value="10">Tolerancia Meseta ≤ 10% (Suelo Estabilizado/Roca)</option>
+                  </select>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <!-- Punto 52% -->
+                  <div class="bg-white p-2.5 rounded-xl border border-slate-200 space-y-2">
+                    <label class="block text-xs font-bold text-slate-700">52% (<span id="lbl_d52">0.0m</span>) *</label>
+                    <input type="number" min="0" step="0.01" id="m_r52" required oninput="enforceNonNegative(this); recalcGeometryAndChart();" placeholder="Ω *" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 bg-slate-50 focus:bg-white outline-none font-bold" />
+                    <label class="flex items-center justify-center gap-1 w-full rounded-lg border border-dashed border-blue-400 bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold py-2 px-2 cursor-pointer text-[11px]">
+                      📷 <span id="lbl_foto_r52">Foto 52% *</span>
+                      <input type="file" id="foto_r52" accept="image/*" capture="environment" multiple onchange="onMultiPhotoSelect('foto_r52', 'lbl_foto_r52', 'Foto 52% *')" class="hidden" />
+                    </label>
+                  </div>
+
+                  <!-- Punto 62% Oficial -->
+                  <div class="bg-emerald-50/70 p-2.5 rounded-xl border-2 border-emerald-500 space-y-2">
+                    <label class="block text-xs font-extrabold text-emerald-900">62% Oficial (<span id="lbl_d62">0.0m</span>) *</label>
+                    <input type="number" min="0" step="0.01" id="m_r62" required oninput="enforceNonNegative(this); recalcGeometryAndChart();" placeholder="Ω *" class="w-full rounded-xl border-2 border-emerald-500 px-2.5 py-2 bg-white outline-none font-black text-emerald-950" />
+                    <label class="flex items-center justify-center gap-1 w-full rounded-lg border border-dashed border-emerald-600 bg-white hover:bg-emerald-100 text-emerald-900 font-bold py-2 px-2 cursor-pointer text-[11px]">
+                      📷 <span id="lbl_foto_r62">Foto 62% *</span>
+                      <input type="file" id="foto_r62" accept="image/*" capture="environment" multiple onchange="onMultiPhotoSelect('foto_r62', 'lbl_foto_r62', 'Foto 62% *')" class="hidden" />
+                    </label>
+                  </div>
+
+                  <!-- Punto 72% -->
+                  <div class="bg-white p-2.5 rounded-xl border border-slate-200 space-y-2">
+                    <label class="block text-xs font-bold text-slate-700">72% (<span id="lbl_d72">0.0m</span>) *</label>
+                    <input type="number" min="0" step="0.01" id="m_r72" required oninput="enforceNonNegative(this); recalcGeometryAndChart();" placeholder="Ω *" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 bg-slate-50 focus:bg-white outline-none font-bold" />
+                    <label class="flex items-center justify-center gap-1 w-full rounded-lg border border-dashed border-blue-400 bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold py-2 px-2 cursor-pointer text-[11px]">
+                      📷 <span id="lbl_foto_r72">Foto 72% *</span>
+                      <input type="file" id="foto_r72" accept="image/*" capture="environment" multiple onchange="onMultiPhotoSelect('foto_r72', 'lbl_foto_r72', 'Foto 72% *')" class="hidden" />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Puntos Adicionales para Trazar Curva Completa (10% a 90%) -->
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                <span class="text-xs font-bold text-slate-700 block">Puntos Adicionales de Curva (Opcionales para perfil completo)</span>
+                <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">10% (<span id="lbl_d10">0m</span>)</label>
+                    <input type="number" min="0" step="0.01" id="m_r10" oninput="enforceNonNegative(this); recalcGeometryAndChart();" placeholder="Ω" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white text-xs outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">20% (<span id="lbl_d20">0m</span>)</label>
+                    <input type="number" min="0" step="0.01" id="m_r20" oninput="enforceNonNegative(this); recalcGeometryAndChart();" placeholder="Ω" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white text-xs outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">30% (<span id="lbl_d30">0m</span>)</label>
+                    <input type="number" min="0" step="0.01" id="m_r30" oninput="enforceNonNegative(this); recalcGeometryAndChart();" placeholder="Ω" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white text-xs outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">40% (<span id="lbl_d40">0m</span>)</label>
+                    <input type="number" min="0" step="0.01" id="m_r40" oninput="enforceNonNegative(this); recalcGeometryAndChart();" placeholder="Ω" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white text-xs outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">80% (<span id="lbl_d80">0m</span>)</label>
+                    <input type="number" min="0" step="0.01" id="m_r80" oninput="enforceNonNegative(this); recalcGeometryAndChart();" placeholder="Ω" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white text-xs outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">90% (<span id="lbl_d90">0m</span>)</label>
+                    <input type="number" min="0" step="0.01" id="m_r90" oninput="enforceNonNegative(this); recalcGeometryAndChart();" placeholder="Ω" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white text-xs outline-none" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Gráfico en Tiempo Real de Curva de Caída de Potencial y Zona de Estabilización -->
+            <div class="lg:col-span-6 bg-slate-900 text-white rounded-2xl p-3.5 shadow-inner space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-emerald-400">Curva de Caída de Potencial (Vista en Vivo)</span>
+                <span id="live_plateau_badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">
+                  Ingresa lecturas 52% - 62% - 72%
+                </span>
+              </div>
+              <div id="liveCurveContainer" class="bg-white rounded-xl p-2 text-slate-900">
+                <!-- SVG dinámico -->
+              </div>
+              <p id="live_plateau_detail" class="text-[11px] text-slate-300 leading-snug">
+                La franja verde indica la zona teórica de meseta (52% a 72% de Z). Una variación ≤ 5% entre 52%, 62% y 72% confirma estabilización.
+              </p>
+            </div>
+          </div>
+
+          <!-- Estado, Criterio SEC y Observación + Audio (Corregido ancho completo y legible) -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-slate-100">
+            <div class="md:col-span-4">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Criterio Aceptación SEC / Proyecto</label>
+              <input type="text" id="m_criterio" value="≤ 20 Ω (o ≤ 5 Ω según proyecto RIC 06)" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none text-xs sm:text-sm" />
+            </div>
+            <div class="md:col-span-3">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Estado / Validación</label>
+              <select id="m_estado" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none font-semibold text-xs sm:text-sm">
+                <option value="Ok">Ok (Meseta estable y cumple RIC 06)</option>
+                <option value="Revisar">Revisar (Curva sin meseta / Valor alto)</option>
+              </select>
+            </div>
+            <div class="md:col-span-5">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Observaciones de Terreno / Audio</label>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input type="text" id="m_obs" placeholder="Ej: Suelo estabilizado seco, picas humedecidas..." class="w-full sm:flex-1 min-w-0 rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+                <button type="button" id="btn_audio_malla" onclick="toggleAudioRecord('malla')" class="shrink-0 justify-center bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs flex items-center gap-1.5 transition">
+                  🎙️ <span id="lbl_audio_malla">Nota Voz</span>
+                </button>
+              </div>
+              <div id="preview_audio_malla" class="mt-1.5 hidden"></div>
+            </div>
+          </div>
+
+          <div class="pt-1">
+            <button type="submit" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold px-6 py-3 rounded-xl shadow transition">
+              + Guardar Medición de Malla y Gráfico
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Lista de Mallas Guardadas -->
+      <div id="listaMallas" class="space-y-3"></div>
+    </section>
+
+    <!-- =========================================================
+         PESTAÑA 3: CIERRE, FIRMAS TÁCTILES/STYLUS Y REPORTE PDF
+         ========================================================= -->
+    <section id="tabCierre" class="hidden space-y-4">
+      <div id="cierreControls" class="space-y-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Análisis Técnico y Cierre PRO-MHC-01</h2>
+            <p class="text-xs text-slate-500">Revisa las conclusiones, firma con el lápiz o dedo y genera el PDF con las curvas de estabilización incluidas.</p>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Evaluación Técnica de Resultados (RIC N° 06)</label>
+              <textarea id="cierre_eval" rows="2" oninput="saveProjectData(); renderPrintableReport();" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none text-sm">Los valores de resistencia de puesta a tierra obtenidos al 62% presentan zona de estabilización definida y se encuentran dentro de los márgenes normativos exigidos por la SEC (RIC N° 06).</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Observaciones Generales de Terreno</label>
+              <textarea id="cierre_obs" rows="2" oninput="saveProjectData(); renderPrintableReport();" placeholder="Ej: Condiciones de suelo, restricciones de espacio para pica H..." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none text-sm"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel de Firmas -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Firma Instalador / Responsable Técnico</span>
+              <button type="button" onclick="clearSignature('sigInstaller')" class="text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg">Limpiar firma</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input type="text" id="sig_inst_nombre" oninput="saveProjectData(); renderPrintableReport();" value="Manuel Hernández Cárcamo" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs font-semibold outline-none" />
+              <input type="text" id="sig_inst_cargo" oninput="saveProjectData(); renderPrintableReport();" value="Ingeniero Electricista • MHC Ingeniería" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs outline-none" />
+            </div>
+            <div class="border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 overflow-hidden relative">
+              <canvas id="sigInstaller" class="sig-canvas w-full h-40 block"></canvas>
+              <span class="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400 font-semibold">Firme aquí con lápiz o dedo</span>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <input type="checkbox" id="sig_cli_presente" onchange="toggleClienteSignature()" class="w-4 h-4 accent-emerald-600 rounded" />
+                <span class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Cliente / Mandante Presente (Opcional)</span>
+              </label>
+              <button type="button" id="btnClearCliSig" onclick="clearSignature('sigClient')" class="hidden text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg">Limpiar firma</button>
+            </div>
+            <div id="sigClientDisabledMsg" class="py-12 px-4 text-center rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-500">
+              Si el inspector del mandante está en terreno y desea firmar, activa la casilla superior.
+            </div>
+            <div id="sigClientBox" class="hidden space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input type="text" id="sig_cli_nombre" oninput="saveProjectData(); renderPrintableReport();" placeholder="Nombre representante mandante" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs font-semibold outline-none" />
+                <input type="text" id="sig_cli_cargo" oninput="saveProjectData(); renderPrintableReport();" placeholder="Cargo / Empresa (Ej: Inspector BV)" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs outline-none" />
+              </div>
+              <div class="border-2 border-dashed border-blue-300 rounded-xl bg-slate-50 overflow-hidden relative">
+                <canvas id="sigClient" class="sig-canvas w-full h-40 block"></canvas>
+                <span class="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400 font-semibold">Firma recepción mandante</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-md">
+          <div>
+            <p class="text-sm font-bold">Reporte Preliminar PRO-MHC-01 (Con Gráficos de Estabilización)</p>
+            <p class="text-xs text-slate-300">Incluye logo corporativo MHC, tabla de distancias, curvas 62% y firmas.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="renderPrintableReport(); showToast('Vista preliminar actualizada');" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition">
+              🔄 Actualizar Vista Previa
+            </button>
+            <button type="button" onclick="downloadStandaloneReportHTML()" class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition">
+              📥 Descargar Reporte (Imprimir/PDF)
+            </button>
+            <button type="button" onclick="triggerPrintPDF()" class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-bold px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow transition flex items-center gap-1.5">
+              📄 Imprimir / Guardar PDF
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vista Preliminar Imprimible -->
+      <div id="printReportArea" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 text-slate-900 space-y-5"></div>
+    </section>
+
+  </main>
+
+  <!-- Toast Flotante -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-2xl shadow-xl border border-slate-700 transition-all"></div>
+
+  <!-- Modal Gestión / Limpiar -->
+  <div id="modalBackup" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-slate-900">Gestión de Datos Locales (PRO-MHC-01)</h3>
+        <button onclick="closeModal('modalBackup')" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Los datos, curvas, audios y fotografías se guardan localmente en <strong>IndexedDB</strong> para funcionar 100% offline.
+      </p>
+      <div class="flex flex-col gap-2 pt-2">
+        <button onclick="clearAllDataConfirm()" id="btnConfirmClear" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm transition">
+          Borrar todos los datos e iniciar nueva sede
+        </button>
+        <button onclick="closeModal('modalBackup')" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs sm:text-sm transition">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ESTADO GLOBAL, BASE DE DATOS LOCAL (INDEXEDDB) Y UTILIDADES BASE
+    // =========================================================================
+    const DB_NAME = 'MHC_PRO01_SPAT62_DB_v1';
+    const DB_VERSION = 1;
+    let db = null;
+
+    let appState = {
+      project: {
+        nombre: '',
+        cliente: 'Bureau Veritas',
+        direccion: '',
+        fecha: new Date().toISOString().split('T')[0],
+        terreno: 'Estabilizado Compactado / Seco (Piedra/Roca)',
+        responsable: 'Manuel Hernández Cárcamo — Ingeniero Electricista',
+        temp: '',
+        hum: '',
+        clima: 'Soleado',
+        inst_modelo: 'Telurómetro AEMC 6471',
+        inst_serie: '189387QFDV',
+        inst_ente: 'CIDE USACH (CCE 455-2025)',
+        inst_fecha: '2025-06-18',
+        chk_borne: true,
+        chk_desconex: true,
+        chk_camara: false,
+        customLogoData: '',
+        cierre_eval: 'Los valores de resistencia de puesta a tierra obtenidos al 62% presentan zona de estabilización definida y se encuentran dentro de los márgenes normativos exigidos por la SEC (RIC N° 06).',
+        cierre_obs: '',
+        sig_inst_nombre: 'Manuel Hernández Cárcamo',
+        sig_inst_cargo: 'Ingeniero Electricista • MHC Ingeniería',
+        sig_inst_data: '',
+        sig_cli_presente: false,
+        sig_cli_nombre: '',
+        sig_cli_cargo: '',
+        sig_cli_data: ''
+      },
+      mallas: []
+    };
+
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains('state')) {
+            database.createObjectStore('state', { keyPath: 'id' });
+          }
+          if (!database.objectStoreNames.contains('photos')) {
+            database.createObjectStore('photos', { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function loadInitialState() {
+      try {
+        await initDB();
+        const tx = db.transaction('state', 'readonly');
+        const store = tx.objectStore('state');
+        const req = store.get('main');
+        req.onsuccess = () => {
+          if (req.result && req.result.data) {
+            appState = {
+              ...appState,
+              ...req.result.data,
+              project: { ...appState.project, ...(req.result.data.project || {}) }
+            };
+          }
+          populateProjectFields();
+          initSignaturePads();
+          onGeomTypeChange();
+          renderMallasList();
+          renderPrintableReport();
+          updateCounters();
+          requestGPSLocation(false);
+        };
+      } catch (err) {
+        console.error('Error iniciando DB:', err);
+        populateProjectFields();
+        initSignaturePads();
+        onGeomTypeChange();
+        renderMallasList();
+        renderPrintableReport();
+        updateCounters();
+      }
+    }
+
+    function persistState() {
+      updateCounters();
+      if (!db) return;
+      const ind = document.getElementById('saveIndicator');
+      const txt = document.getElementById('saveStatusText');
+      if (ind) ind.className = 'inline-block w-2 h-2 rounded-full bg-amber-400';
+      if (txt) txt.textContent = 'Guardando...';
+
+      const tx = db.transaction('state', 'readwrite');
+      tx.objectStore('state').put({ id: 'main', data: appState });
+      tx.oncomplete = () => {
+        if (ind) ind.className = 'inline-block w-2 h-2 rounded-full bg-emerald-400';
+        if (txt) txt.textContent = 'Guardado ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      };
+    }
+
+    function savePhotoToDB(photoId, blob, photoName) {
+      return new Promise((resolve, reject) => {
+        if (!db) return resolve(null);
+        const tx = db.transaction('photos', 'readwrite');
+        tx.objectStore('photos').put({ id: photoId, blob, photoName });
+        tx.oncomplete = () => resolve(photoId);
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function getPhotoFromDB(photoId) {
+      return new Promise((resolve) => {
+        if (!db || !photoId) return resolve(null);
+        const tx = db.transaction('photos', 'readonly');
+        const req = tx.objectStore('photos').get(photoId);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    function deletePhotoFromDB(photoId) {
+      if (!db || !photoId) return;
+      const tx = db.transaction('photos', 'readwrite');
+      tx.objectStore('photos').delete(photoId);
+    }
+
+    function switchTab(tabId) {
+      ['tabProyecto', 'tabMediciones', 'tabCierre'].forEach(id => {
+        const el = document.getElementById(id);
+        const btn = document.getElementById('btn-' + id);
+        if (el) el.classList.add('hidden');
+        if (btn) btn.classList.remove('tab-active');
+      });
+      const activeEl = document.getElementById(tabId);
+      const activeBtn = document.getElementById('btn-' + tabId);
+      if (activeEl) activeEl.classList.remove('hidden');
+      if (activeBtn) activeBtn.classList.add('tab-active');
+
+      if (tabId === 'tabMediciones') recalcGeometryAndChart();
+      if (tabId === 'tabCierre') {
+        resizeSignatureCanvases();
+        renderPrintableReport();
+      }
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 3400);
+    }
+
+    function sanitizeFileName(str) {
+      return (str || 'Item')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9_-]/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^_|_$/g, '');
+    }
+
+    function enforceNonNegative(el) {
+      if (el && el.value !== '' && parseFloat(el.value) < 0) {
+        el.value = '0';
+      }
+    }
+
+    function onClienteSelectChange() {
+      const sel = document.getElementById('proj_cliente_sel');
+      const inp = document.getElementById('proj_cliente');
+      if (sel.value === 'Otro') {
+        inp.value = '';
+        inp.classList.remove('hidden');
+        inp.focus();
+      } else {
+        inp.value = sel.value;
+        inp.classList.add('hidden');
+      }
+      saveProjectData();
+    }
+
+    function onResponsableSelectChange() {
+      const sel = document.getElementById('proj_responsable_sel');
+      const inp = document.getElementById('proj_responsable');
+      if (sel.value === 'Otro') {
+        inp.value = '';
+        inp.classList.remove('hidden');
+        inp.focus();
+      } else {
+        inp.value = sel.value;
+        inp.classList.add('hidden');
+      }
+      saveProjectData();
+    }
+
+    function onCustomLogoUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        appState.project.customLogoData = e.target.result;
+        document.getElementById('lbl_custom_logo').textContent = '✓ Logo cargado';
+        saveProjectData();
+        renderPrintableReport();
+        showToast('Logo corporativo actualizado');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function getMHCLogoHTML() {
+      if (appState.project.customLogoData) {
+        return `<img src="${appState.project.customLogoData}" alt="Logo MHC" class="h-14 w-auto object-contain" />`;
+      }
+      return `
+        <svg class="h-12 w-auto" viewBox="0 0 265 82" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="mhcBoltGradLight" x1="20" y1="8" x2="62" y2="74" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#0ea5e9"/>
+              <stop offset="60%" stop-color="#1d4ed8"/>
+              <stop offset="100%" stop-color="#0a132c"/>
+            </linearGradient>
+          </defs>
+          <g stroke="#0284c7" stroke-width="1.6" stroke-linecap="round">
+            <path d="M35 20L26 11H21"/><circle cx="19" cy="11" r="2"/>
+            <path d="M31 28H15"/><circle cx="12.5" cy="28" r="2"/>
+            <path d="M28 36H11"/><circle cx="8.5" cy="36" r="2"/>
+            <path d="M26 44H15L10 49H7"/><circle cx="5" cy="49" r="2"/>
+            <path d="M33 53H22L16 59H11"/><circle cx="8.5" cy="59" r="2"/>
+            <path d="M35 61L26 70H21"/><circle cx="19" cy="70" r="2"/>
+          </g>
+          <g stroke="#0284c7" stroke-width="1.6" stroke-linecap="round">
+            <path d="M51 20L60 11H65"/><circle cx="67" cy="11" r="2"/>
+            <path d="M55 28H71"/><circle cx="73.5" cy="28" r="2"/>
+            <path d="M58 36H75"/><circle cx="77.5" cy="36" r="2"/>
+            <path d="M56 44H69L74 49H77"/><circle cx="79" cy="49" r="2"/>
+            <path d="M51 53H63L69 59H74"/><circle cx="76.5" cy="59" r="2"/>
+            <path d="M49 61L58 70H63"/><circle cx="65" cy="70" r="2"/>
+          </g>
+          <path d="M49 6L23 44H41L34 76L63 36H45L49 6Z" fill="url(#mhcBoltGradLight)"/>
+          <text x="64" y="45" fill="#0a132c" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="31" letter-spacing="1">MHC</text>
+          <text x="65" y="59" fill="#334155" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="9.2" letter-spacing="1.8">INGENIERÍA ELÉCTRICA</text>
+          <text x="65" y="71" fill="#334155" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="9.2" letter-spacing="1.8">SPA</text>
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // GEOLOCALIZACIÓN GPS AUTOMÁTICA (FORMATO DECIMAL CHILE + DIRECCIÓN APROX.)
+    // =========================================================================
+    let lastKnownGPS = null;
+
+    async function fetchApproxAddress(lat, lon) {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3500);
+        const resp = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`,
+          { signal: controller.signal, headers: { 'Accept-Language': 'es' } }
+        );
+        clearTimeout(timer);
+        if (!resp.ok) return '';
+        const data = await resp.json();
+        const addr = data.address || {};
+        const calle = addr.road || addr.pedestrian || addr.suburb || '';
+        const num = addr.house_number ? ` ${addr.house_number}` : '';
+        const comuna = addr.city_district || addr.town || addr.city || addr.municipality || '';
+        const aprox = [calle + num, comuna].filter(Boolean).join(', ');
+        return aprox || (data.display_name ? data.display_name.split(',').slice(0, 3).join(',') : '');
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function requestGPSLocation(manualClick) {
+      return new Promise((resolve) => {
+        const btn = document.getElementById('btnGpsStatus');
+        const txt = document.getElementById('gpsStatusText');
+        if (!navigator.geolocation) {
+          if (txt) txt.textContent = 'Sin GPS';
+          return resolve(null);
+        }
+        if (txt) txt.textContent = 'Buscando GPS...';
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            const latNum = pos.coords.latitude;
+            const lonNum = pos.coords.longitude;
+            const dec = `${latNum.toFixed(6)}, ${lonNum.toFixed(6)}`;
+            const acc = Math.round(pos.coords.accuracy || 0);
+
+            lastKnownGPS = {
+              lat: latNum.toFixed(6),
+              lon: lonNum.toFixed(6),
+              dec: dec,
+              acc: acc,
+              approxAddress: (lastKnownGPS && lastKnownGPS.approxAddress) ? lastKnownGPS.approxAddress : ''
+            };
+
+            if (txt) txt.textContent = dec;
+            if (btn) btn.className = 'bg-emerald-950 hover:bg-emerald-900 text-emerald-300 px-3 py-2 rounded-xl text-xs font-semibold border border-emerald-700 transition flex items-center gap-1.5 max-w-[240px] sm:max-w-xs';
+
+            const approx = await fetchApproxAddress(latNum, lonNum);
+            if (approx) {
+              lastKnownGPS.approxAddress = approx;
+              if (txt) txt.textContent = `${dec} • ${approx}`;
+            }
+
+            if (manualClick) {
+              showToast(`✓ GPS: ${dec} (${approx || 'Coordenadas fijadas'} ±${acc}m)`);
+            }
+            resolve(lastKnownGPS);
+          },
+          () => {
+            if (txt) txt.textContent = lastKnownGPS ? lastKnownGPS.dec : 'GPS no disponible';
+            if (manualClick) showToast('No se pudo obtener ubicación GPS. Verifica permisos.');
+            resolve(lastKnownGPS);
+          },
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+        );
+      });
+    }
+
+    // =========================================================================
+    // FOTOS GEORREFERENCIADAS Y ESTAMPADAS + NOTAS DE VOZ
+    // =========================================================================
+    const pendingPhotoFiles = {};
+
+    function onMultiPhotoSelect(inputId, labelId, defaultText) {
+      const inp = document.getElementById(inputId);
+      const lbl = document.getElementById(labelId);
+      if (!pendingPhotoFiles[inputId]) pendingPhotoFiles[inputId] = [];
+      if (inp && inp.files && inp.files.length > 0) {
+        pendingPhotoFiles[inputId].push(...Array.from(inp.files));
+        inp.value = '';
+      }
+      const count = pendingPhotoFiles[inputId].length;
+      if (lbl) {
+        lbl.textContent = count > 0 ? `✓ ${count} foto${count > 1 ? 's' : ''} lista${count > 1 ? 's' : ''}` : (defaultText || 'Foto');
+      }
+    }
+
+    function clearPendingPhoto(inputId, labelId, defaultText) {
+      pendingPhotoFiles[inputId] = [];
+      const inp = document.getElementById(inputId);
+      const lbl = document.getElementById(labelId);
+      if (inp) inp.value = '';
+      if (lbl) lbl.textContent = defaultText || 'Foto';
+    }
+
+    function compressAndStampImageFile(file, stageLabel, gpsObj) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1400;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+
+            // Banda inferior enriquecida: Obra/Proyecto, Etapa, Fecha/Hora, Dirección Aprox. y GPS Decimal Chile
+            const barH = Math.max(66, Math.round(h * 0.095));
+            ctx.fillStyle = 'rgba(10, 19, 44, 0.88)';
+            ctx.fillRect(0, h - barH, w, barH);
+
+            const fontSize = Math.max(12, Math.round(barH * 0.23));
+            const obraNombre = (appState.project.nombre || '').trim() || 'Obra / Sede Sin Nombre';
+            const dirManual = (appState.project.direccion || '').trim();
+            const dirMostrar = (gpsObj && gpsObj.approxAddress) ? gpsObj.approxAddress : (dirManual || 'Dirección aproximada no disponible');
+            const nowStr = new Date().toLocaleString('es-CL', {
+              year: 'numeric', month: '2-digit', day: '2-digit',
+              hour: '2-digit', minute: '2-digit', second: '2-digit'
+            });
+            const gpsStr = gpsObj
+              ? `Coordenadas: ${gpsObj.dec}`
+              : 'Coordenadas: Sin señal satelital';
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `bold ${fontSize}px Inter, Arial, sans-serif`;
+            ctx.fillText(`Obra: ${obraNombre}  |  ${stageLabel}`, 14, h - barH + Math.round(barH * 0.29));
+
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = `600 ${Math.max(11, fontSize - 1)}px Inter, Arial, sans-serif`;
+            ctx.fillText(`Dir. Aprox.: ${dirMostrar}  |  ${nowStr}`, 14, h - barH + Math.round(barH * 0.61));
+
+            ctx.fillStyle = '#6ee7b7';
+            ctx.font = `bold ${Math.max(11, fontSize - 1)}px Inter, Arial, sans-serif`;
+            ctx.fillText(`📍 ${gpsStr}  •  MHC Ingeniería (PRO-MHC-01)`, 14, h - barH + Math.round(barH * 0.90));
+
+            canvas.toBlob((blob) => resolve(blob || file), 'image/jpeg', 0.86);
+          };
+          img.onerror = () => resolve(file);
+          img.src = e.target.result;
+        };
+        reader.onerror = () => resolve(file);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function processOptionalPhotos(inputId, baseFileName, stageLabel, gpsObj) {
+      const files = pendingPhotoFiles[inputId] || [];
+      if (files.length === 0) return [];
+      const savedList = [];
+      for (let i = 0; i < files.length; i++) {
+        const photoId = 'PH_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 10000);
+        const suffix = files.length > 1 ? `_${i + 1}` : '';
+        const photoName = `${baseFileName}${suffix}.jpg`;
+        const blob = await compressAndStampImageFile(files[i], stageLabel || baseFileName, gpsObj);
+        await savePhotoToDB(photoId, blob, photoName);
+        savedList.push({ photoId, photoName });
+      }
+      pendingPhotoFiles[inputId] = [];
+      return savedList;
+    }
+
+    const pendingAudioLists = {};
+    let activeRecorder = null;
+    let activeAudioKey = null;
+    let audioChunks = [];
+
+    function renderPendingAudios(key) {
+      const list = pendingAudioLists[key] || [];
+      const btn = document.getElementById('btn_audio_' + key);
+      const lbl = document.getElementById('lbl_audio_' + key);
+      const prev = document.getElementById('preview_audio_' + key);
+
+      if (btn) {
+        btn.classList.remove('bg-rose-600', 'animate-pulse', 'bg-emerald-700', 'bg-slate-800', 'hover:bg-slate-700');
+        if (list.length > 0) {
+          btn.classList.add('bg-emerald-700', 'hover:bg-emerald-600');
+          if (lbl) lbl.textContent = `✓ ${list.length} Audio${list.length > 1 ? 's' : ''}`;
+        } else {
+          btn.classList.add('bg-slate-800', 'hover:bg-slate-700');
+          if (lbl) lbl.textContent = 'Nota Voz';
+        }
+      }
+      if (!prev) return;
+      if (list.length === 0) {
+        prev.innerHTML = '';
+        prev.classList.add('hidden');
+        return;
+      }
+      prev.innerHTML = list.map((item, idx) => `
+        <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200 mt-1">
+          <span class="text-[11px] font-bold text-slate-600 px-1">#${idx + 1}</span>
+          <audio controls src="${item.url}" class="h-8 flex-1"></audio>
+          <button type="button" onclick="removePendingAudioItem('${key}', ${idx})" class="text-xs font-bold text-rose-600 px-2">✕</button>
+        </div>
+      `).join('');
+      prev.classList.remove('hidden');
+    }
+
+    function removePendingAudioItem(key, idx) {
+      if (!pendingAudioLists[key]) return;
+      const removed = pendingAudioLists[key].splice(idx, 1);
+      if (removed[0]?.url) URL.revokeObjectURL(removed[0].url);
+      renderPendingAudios(key);
+    }
+
+    async function toggleAudioRecord(key) {
+      if (activeRecorder && activeRecorder.state === 'recording') {
+        const stoppingKey = activeAudioKey;
+        activeRecorder.stop();
+        if (stoppingKey === key) return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Tu navegador no soporta grabación de micrófono aquí.');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
+        const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+
+        audioChunks = [];
+        activeRecorder = recorder;
+        activeAudioKey = key;
+
+        const btn = document.getElementById('btn_audio_' + key);
+        const lbl = document.getElementById('lbl_audio_' + key);
+        if (btn) {
+          btn.classList.remove('bg-slate-800', 'hover:bg-slate-700', 'bg-emerald-700', 'hover:bg-emerald-600');
+          btn.classList.add('bg-rose-600', 'animate-pulse');
+        }
+        if (lbl) lbl.textContent = 'Detener...';
+
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) audioChunks.push(e.data);
+        };
+        recorder.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          const finalType = recorder.mimeType || 'audio/webm';
+          const ext = finalType.includes('mp4') ? 'm4a' : 'webm';
+          const blob = new Blob(audioChunks, { type: finalType });
+          const url = URL.createObjectURL(blob);
+
+          if (!pendingAudioLists[key]) pendingAudioLists[key] = [];
+          pendingAudioLists[key].push({ blob, ext, url });
+
+          activeRecorder = null;
+          activeAudioKey = null;
+          renderPendingAudios(key);
+          showToast(`Nota de voz #${pendingAudioLists[key].length} agregada`);
+        };
+        recorder.start();
+      } catch (err) {
+        console.error(err);
+        showToast('Permiso de micrófono denegado o no disponible.');
+      }
+    }
+
+    function clearPendingAudio(key) {
+      (pendingAudioLists[key] || []).forEach(item => {
+        if (item.url) URL.revokeObjectURL(item.url);
+      });
+      pendingAudioLists[key] = [];
+      renderPendingAudios(key);
+    }
+
+    async function processPendingAudios(key, baseFileName) {
+      const list = pendingAudioLists[key] || [];
+      if (list.length === 0) return [];
+      const savedList = [];
+      for (let i = 0; i < list.length; i++) {
+        const audioId = 'AUD_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 10000);
+        const suffix = list.length > 1 ? `_${i + 1}` : '';
+        const audioName = `${baseFileName}${suffix}.${list[i].ext}`;
+        await savePhotoToDB(audioId, list[i].blob, audioName);
+        savedList.push({ audioId, audioName });
+      }
+      clearPendingAudio(key);
+      return savedList;
+    }
+
+    async function playStoredAudio(audioId, containerId) {
+      const rec = await getPhotoFromDB(audioId);
+      const box = document.getElementById(containerId);
+      if (!rec || !rec.blob || !box) {
+        showToast('Audio no encontrado en memoria local');
+        return;
+      }
+      const url = URL.createObjectURL(rec.blob);
+      box.innerHTML = `<audio controls autoplay src="${url}" class="h-8 w-full mt-1"></audio>`;
+      box.classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // PESTAÑA 1: POBLAR Y GUARDAR ANTECEDENTES
+    // =========================================================================
+    function populateProjectFields() {
+      const p = appState.project;
+      document.getElementById('proj_nombre').value = p.nombre || '';
+
+      const cliSel = document.getElementById('proj_cliente_sel');
+      const cliInp = document.getElementById('proj_cliente');
+      if (p.cliente === 'Bureau Veritas' || p.cliente === 'Cesmec') {
+        cliSel.value = p.cliente;
+        cliInp.value = p.cliente;
+        cliInp.classList.add('hidden');
+      } else {
+        cliSel.value = 'Otro';
+        cliInp.value = p.cliente || '';
+        cliInp.classList.remove('hidden');
+      }
+
+      document.getElementById('proj_direccion').value = p.direccion || '';
+      document.getElementById('proj_fecha').value = p.fecha || new Date().toISOString().split('T')[0];
+      document.getElementById('proj_terreno').value = p.terreno || 'Estabilizado Compactado / Seco (Piedra/Roca)';
+
+      const respSel = document.getElementById('proj_responsable_sel');
+      const respInp = document.getElementById('proj_responsable');
+      const respVal = p.responsable || 'Manuel Hernández Cárcamo — Ingeniero Electricista';
+      if ([...respSel.options].some(o => o.value === respVal && o.value !== 'Otro')) {
+        respSel.value = respVal;
+        respInp.value = respVal;
+        respInp.classList.add('hidden');
+      } else {
+        respSel.value = 'Otro';
+        respInp.value = respVal;
+        respInp.classList.remove('hidden');
+      }
+
+      document.getElementById('proj_temp').value = p.temp || '';
+      document.getElementById('proj_hum').value = p.hum || '';
+      document.getElementById('proj_clima').value = p.clima || 'Soleado';
+
+      document.getElementById('inst_modelo').value = p.inst_modelo || 'Telurómetro AEMC 6471';
+      document.getElementById('inst_serie').value = p.inst_serie || '189387QFDV';
+      document.getElementById('inst_ente').value = p.inst_ente || 'CIDE USACH (CCE 455-2025)';
+      document.getElementById('inst_fecha').value = p.inst_fecha || '2025-06-18';
+
+      document.getElementById('chk_borne').checked = p.chk_borne !== false;
+      document.getElementById('chk_desconex').checked = p.chk_desconex !== false;
+      document.getElementById('chk_camara').checked = !!p.chk_camara;
+
+      if (p.customLogoData) {
+        document.getElementById('lbl_custom_logo').textContent = '✓ Logo cargado';
+      }
+
+      document.getElementById('cierre_eval').value = p.cierre_eval || '';
+      document.getElementById('cierre_obs').value = p.cierre_obs || '';
+      document.getElementById('sig_inst_nombre').value = p.sig_inst_nombre || 'Manuel Hernández Cárcamo';
+      document.getElementById('sig_inst_cargo').value = p.sig_inst_cargo || 'Ingeniero Electricista • MHC Ingeniería';
+      document.getElementById('sig_cli_presente').checked = !!p.sig_cli_presente;
+      document.getElementById('sig_cli_nombre').value = p.sig_cli_nombre || '';
+      document.getElementById('sig_cli_cargo').value = p.sig_cli_cargo || '';
+      toggleClienteSignature(true);
+    }
+
+    function saveProjectData() {
+      appState.project = {
+        ...appState.project,
+        nombre: document.getElementById('proj_nombre').value.trim(),
+        cliente: document.getElementById('proj_cliente').value.trim(),
+        direccion: document.getElementById('proj_direccion').value.trim(),
+        fecha: document.getElementById('proj_fecha').value,
+        terreno: document.getElementById('proj_terreno').value,
+        responsable: document.getElementById('proj_responsable').value.trim(),
+        temp: document.getElementById('proj_temp').value,
+        hum: document.getElementById('proj_hum').value,
+        clima: document.getElementById('proj_clima').value,
+        inst_modelo: document.getElementById('inst_modelo').value.trim(),
+        inst_serie: document.getElementById('inst_serie').value.trim(),
+        inst_ente: document.getElementById('inst_ente').value.trim(),
+        inst_fecha: document.getElementById('inst_fecha').value,
+        chk_borne: document.getElementById('chk_borne').checked,
+        chk_desconex: document.getElementById('chk_desconex').checked,
+        chk_camara: document.getElementById('chk_camara').checked,
+        cierre_eval: document.getElementById('cierre_eval').value,
+        cierre_obs: document.getElementById('cierre_obs').value,
+        sig_inst_nombre: document.getElementById('sig_inst_nombre').value.trim(),
+        sig_inst_cargo: document.getElementById('sig_inst_cargo').value.trim(),
+        sig_cli_presente: document.getElementById('sig_cli_presente').checked,
+        sig_cli_nombre: document.getElementById('sig_cli_nombre').value.trim(),
+        sig_cli_cargo: document.getElementById('sig_cli_cargo').value.trim()
+      };
+      persistState();
+    }
+
+    // =========================================================================
+    // CÁLCULO GEOMÉTRICO, VALIDACIÓN DE MESETA 62% Y GRÁFICO SVG EN VIVO
+    // =========================================================================
+    const PCT_KEYS = [10, 20, 30, 40, 52, 62, 72, 80, 90];
+
+    function onGeomTypeChange() {
+      const tipo = document.getElementById('m_tipo_geom').value;
+      const boxAncho = document.getElementById('box_dim_ancho');
+      const lblLargo = document.getElementById('lbl_dim_largo');
+      if (tipo === 'Barra Cooperweld') {
+        boxAncho.classList.add('hidden');
+        lblLargo.textContent = 'Longitud Barra (m)';
+      } else {
+        boxAncho.classList.remove('hidden');
+        lblLargo.textContent = tipo === 'Anillo Perimetral' ? 'Diámetro / Eje Mayor (m)' : 'Largo Malla (m)';
+      }
+      recalcGeometryAndChart();
+    }
+
+    function evaluatePlateau(readings) {
+      const r52 = readings[52];
+      const r62 = readings[62];
+      const r72 = readings[72];
+      const tolEl = document.getElementById('m_tol_meseta');
+      const tolPct = tolEl ? parseFloat(tolEl.value) || 5 : 5;
+
+      if (r52 == null || r62 == null || r72 == null || isNaN(r52) || isNaN(r62) || isNaN(r72)) {
+        return {
+          status: 'pending',
+          label: 'Ingresa lecturas 52% - 62% - 72%',
+          detail: `La franja verde indica la zona teórica de meseta (52% a 72% de Z). Una variación ≤ ${tolPct}% entre 52%, 62% y 72% confirma estabilización.`
+        };
+      }
+
+      if (r62 <= 0) {
+        return {
+          status: 'unstable',
+          label: 'Revisar lectura 62% (> 0 Ω)',
+          detail: 'La lectura oficial al 62% debe ser mayor a 0 Ω para calcular la desviación porcentual de la meseta.'
+        };
+      }
+
+      const d52 = Math.abs(r52 - r62) / r62 * 100;
+      const d72 = Math.abs(r72 - r62) / r62 * 100;
+      const maxDev = Math.max(d52, d72);
+
+      if (maxDev <= tolPct) {
+        return {
+          status: 'stable',
+          label: `✓ Meseta Estable (Δ máx ${maxDev.toFixed(1)}% ≤ ${tolPct}%)`,
+          detail: `Desviación respecto al 62%: Δ52% = ${d52.toFixed(1)}% | Δ72% = ${d72.toFixed(1)}%. Curva estabilizada conforme a IEEE Std 81.`
+        };
+      } else {
+        return {
+          status: 'unstable',
+          label: `⚠ Pendiente Alta (Δ máx ${maxDev.toFixed(1)}% > ${tolPct}%)`,
+          detail: `Desviación respecto al 62%: Δ52% = ${d52.toFixed(1)}% | Δ72% = ${d72.toFixed(1)}%. Se sugiere alejar electrodo H (Z) para evitar solapamiento de zonas de influencia.`
+        };
+      }
+    }
+
+    function generateCurveSVG(distZ, readings) {
+      const W = 520, H = 220;
+      const padL = 48, padR = 20, padT = 18, padB = 34;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const pts = [];
+      PCT_KEYS.forEach(pct => {
+        const val = readings[pct];
+        if (val != null && !isNaN(val)) {
+          pts.push({ pct, val: parseFloat(val) });
+        }
+      });
+
+      const maxVal = pts.length ? Math.max(...pts.map(p => p.val), 1) : 10;
+      const yMax = Math.ceil(maxVal * 1.25 * 10) / 10;
+
+      const xPos = (pct) => padL + (pct / 100) * plotW;
+      const yPos = (val) => padT + plotH - (val / yMax) * plotH;
+
+      // Franja verde de meseta 52% - 72%
+      const x52 = xPos(52);
+      const x72 = xPos(72);
+      const x62 = xPos(62);
+
+      let gridLines = '';
+      for (let i = 0; i <= 4; i++) {
+        const v = (yMax * i) / 4;
+        const y = yPos(v);
+        gridLines += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+        gridLines += `<text x="${padL - 6}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#64748b" font-family="Inter, Arial, sans-serif">${v.toFixed(1)}</text>`;
+      }
+
+      let xTicks = '';
+      [0, 20, 40, 52, 62, 72, 90, 100].forEach(pct => {
+        const x = xPos(pct);
+        const distLbl = distZ > 0 ? `${((distZ * pct) / 100).toFixed(0)}m` : `${pct}%`;
+        xTicks += `<line x1="${x.toFixed(1)}" y1="${padT + plotH}" x2="${x.toFixed(1)}" y2="${padT + plotH + 4}" stroke="#94a3b8" stroke-width="1"/>`;
+        xTicks += `<text x="${x.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="9" font-weight="${pct === 62 ? 'bold' : 'normal'}" fill="${pct === 62 ? '#047857' : '#475569'}" font-family="Inter, Arial, sans-serif">${pct}%</text>`;
+        if (distZ > 0) {
+          xTicks += `<text x="${x.toFixed(1)}" y="${H - 2}" text-anchor="middle" font-size="8" fill="#94a3b8" font-family="Inter, Arial, sans-serif">${distLbl}</text>`;
+        }
+      });
+
+      let polyline = '';
+      let circles = '';
+      if (pts.length >= 2) {
+        const coords = pts.map(p => `${xPos(p.pct).toFixed(1)},${yPos(p.val).toFixed(1)}`).join(' ');
+        polyline = `<polyline fill="none" stroke="#0284c7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${coords}"/>`;
+      }
+      pts.forEach(p => {
+        const cx = xPos(p.pct).toFixed(1);
+        const cy = yPos(p.val).toFixed(1);
+        const is62 = p.pct === 62;
+        circles += `<circle cx="${cx}" cy="${cy}" r="${is62 ? 5.5 : 3.8}" fill="${is62 ? '#059669' : '#0284c7'}" stroke="#ffffff" stroke-width="1.5"/>`;
+        circles += `<text x="${cx}" y="${(parseFloat(cy) - 8).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="bold" fill="${is62 ? '#065f46' : '#0f172a'}" font-family="Inter, Arial, sans-serif">${p.val}Ω</text>`;
+      });
+
+      return `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto block" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff" rx="8"/>
+          ${gridLines}
+          <!-- Zona Meseta 52% - 72% -->
+          <rect x="${x52.toFixed(1)}" y="${padT}" width="${(x72 - x52).toFixed(1)}" height="${plotH}" fill="#d1fae5" opacity="0.65"/>
+          <line x1="${x62.toFixed(1)}" y1="${padT}" x2="${x62.toFixed(1)}" y2="${padT + plotH}" stroke="#059669" stroke-width="1.3" stroke-dasharray="4 3"/>
+          <text x="${x62.toFixed(1)}" y="${padT + 10}" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#047857" font-family="Inter, Arial, sans-serif">62% Oficial</text>
+          <!-- Ejes -->
+          <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#64748b" stroke-width="1.2"/>
+          <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#64748b" stroke-width="1.2"/>
+          <text x="12" y="${padT + plotH / 2}" transform="rotate(-90 12 ${padT + plotH / 2})" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#334155" font-family="Inter, Arial, sans-serif">Resistencia (Ω)</text>
+          ${xTicks}
+          ${polyline}
+          ${circles}
+        </svg>
+      `;
+    }
+
+    function readCurrentFormReadings() {
+      const map = {};
+      PCT_KEYS.forEach(pct => {
+        const el = document.getElementById('m_r' + pct);
+        if (el && el.value.trim() !== '') {
+          map[pct] = parseFloat(el.value);
+        }
+      });
+      return map;
+    }
+
+    function recalcGeometryAndChart() {
+      const tipo = document.getElementById('m_tipo_geom').value;
+      const ancho = parseFloat(document.getElementById('m_ancho').value) || 0;
+      const largo = parseFloat(document.getElementById('m_largo').value) || 0;
+      let diagD = 0;
+      if (tipo === 'Barra Cooperweld') {
+        diagD = largo;
+      } else if (ancho > 0 && largo > 0) {
+        diagD = Math.sqrt(ancho * ancho + largo * largo);
+      } else {
+        diagD = Math.max(ancho, largo);
+      }
+      const minZ = diagD * 6;
+      document.getElementById('calc_diag_D').textContent = `${diagD.toFixed(2)} m`;
+      document.getElementById('calc_min_Z').textContent = `${minZ.toFixed(1)} m`;
+
+      const distZ = parseFloat(document.getElementById('m_dist_Z').value) || 0;
+      PCT_KEYS.forEach(pct => {
+        const lbl = document.getElementById('lbl_d' + pct);
+        if (lbl) lbl.textContent = distZ > 0 ? `${((distZ * pct) / 100).toFixed(1)}m` : '0m';
+      });
+
+      const readingsMap = readCurrentFormReadings();
+      const plateau = evaluatePlateau(readingsMap);
+      const badge = document.getElementById('live_plateau_badge');
+      badge.textContent = plateau.label;
+      badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full ' + (
+        plateau.status === 'stable' ? 'bg-emerald-600 text-white' :
+        plateau.status === 'unstable' ? 'bg-amber-500 text-slate-950' :
+        'bg-slate-800 text-slate-300'
+      );
+      document.getElementById('live_plateau_detail').textContent = plateau.detail;
+      document.getElementById('liveCurveContainer').innerHTML = generateCurveSVG(distZ, readingsMap);
+    }
+
+    // =========================================================================
+    // GUARDAR / ELIMINAR MALLAS
+    // =========================================================================
+    async function addMalla(e) {
+      e.preventDefault();
+      const ident = document.getElementById('m_ident').value.trim();
+      const tipoGeom = document.getElementById('m_tipo_geom').value;
+      const ancho = parseFloat(document.getElementById('m_ancho').value) || 0;
+      const largo = parseFloat(document.getElementById('m_largo').value) || 0;
+      const distZ = parseFloat(document.getElementById('m_dist_Z').value) || 0;
+      const r52Raw = document.getElementById('m_r52').value.trim();
+      const r62Raw = document.getElementById('m_r62').value.trim();
+      const r72Raw = document.getElementById('m_r72').value.trim();
+
+      if (!ident || distZ <= 0 || r52Raw === '' || r62Raw === '' || r72Raw === '') {
+        showToast('Completa Identificación, Distancia Z (100%) y las 3 lecturas (52%, 62% y 72%).');
+        return;
+      }
+
+      // Validación de fotos obligatorias en cada etapa de la hoja 2
+      const requiredPhotoGroups = [
+        ['foto_escotilla', '1. Foto Escotilla / Cámara E'],
+        ['foto_estacas', '2. Foto Disposición / Tendido de Estacas'],
+        ['foto_r52', '3a. Foto Lectura 52%'],
+        ['foto_r62', '3b. Foto Lectura Oficial 62%'],
+        ['foto_r72', '3c. Foto Lectura 72%']
+      ];
+      for (const [inpId, desc] of requiredPhotoGroups) {
+        if (!pendingPhotoFiles[inpId] || pendingPhotoFiles[inpId].length === 0) {
+          showToast(`Falta evidencia obligatoria: ${desc}`);
+          return;
+        }
+      }
+
+      const gpsNow = await requestGPSLocation(false);
+
+      let diagD = tipoGeom === 'Barra Cooperweld' ? largo : (ancho > 0 && largo > 0 ? Math.sqrt(ancho * ancho + largo * largo) : Math.max(ancho, largo));
+      const readings = readCurrentFormReadings();
+      const plateau = evaluatePlateau(readings);
+      const criterio = document.getElementById('m_criterio').value.trim();
+      const estado = document.getElementById('m_estado').value;
+      const obs = document.getElementById('m_obs').value.trim();
+
+      const sede = sanitizeFileName(appState.project.nombre || 'Sede');
+      const mClean = sanitizeFileName(ident);
+      const idx = appState.mallas.length + 1;
+
+      const pEscotilla = await processOptionalPhotos('foto_escotilla', `${sede}_PRO01_${mClean}_01_Escotilla_${idx}`, `${ident} • Escotilla/Borne E`, gpsNow);
+      const pEstacas = await processOptionalPhotos('foto_estacas', `${sede}_PRO01_${mClean}_02_Estacas_Z${distZ}m_${idx}`, `${ident} • Tendido Estacas Z=${distZ}m`, gpsNow);
+      const p52 = await processOptionalPhotos('foto_r52', `${sede}_PRO01_${mClean}_03_Lectura_52pct_${idx}`, `${ident} • 52% (${(distZ * 0.52).toFixed(1)}m) = ${readings[52]}Ω`, gpsNow);
+      const p62 = await processOptionalPhotos('foto_r62', `${sede}_PRO01_${mClean}_04_Lectura_62pct_${idx}`, `${ident} • 62% (${(distZ * 0.62).toFixed(1)}m) = ${readings[62]}Ω`, gpsNow);
+      const p72 = await processOptionalPhotos('foto_r72', `${sede}_PRO01_${mClean}_05_Lectura_72pct_${idx}`, `${ident} • 72% (${(distZ * 0.72).toFixed(1)}m) = ${readings[72]}Ω`, gpsNow);
+
+      const photoList = [...pEscotilla, ...pEstacas, ...p52, ...p62, ...p72];
+      const audioList = await processPendingAudios('malla', `${sede}_AUDIO_PRO01_${mClean}_${idx}`);
+
+      appState.mallas.push({
+        id: 'malla_' + Date.now(),
+        ident, tipoGeom, ancho, largo,
+        diagD: Number(diagD.toFixed(2)),
+        minZ: Number((diagD * 6).toFixed(1)),
+        distZ,
+        distY62: Number((distZ * 0.62).toFixed(2)),
+        readings,
+        r62: readings[62],
+        plateau,
+        criterio, estado, obs,
+        gps: gpsNow ? `${gpsNow.dec}${gpsNow.approxAddress ? ' • ' + gpsNow.approxAddress : ''}` : 'Sin GPS',
+        audios: audioList,
+        audioName: audioList.map(a => a.audioName).join(', '),
+        photosByStage: { escotilla: pEscotilla, estacas: pEstacas, r52: p52, r62: p62, r72: p72 },
+        photos: photoList,
+        photoName: photoList.map(p => p.photoName).join(', ')
+      });
+
+      persistState();
+      renderMallasList();
+      resetMallaForm();
+      showToast(`Malla ${ident} (62% = ${readings[62]} Ω) y sus 5 fotos georreferenciadas guardadas`);
+    }
+
+    function resetMallaForm() {
+      document.getElementById('m_ident').value = '';
+      document.getElementById('m_ancho').value = '';
+      document.getElementById('m_largo').value = '';
+      document.getElementById('m_dist_Z').value = '';
+      PCT_KEYS.forEach(pct => {
+        const el = document.getElementById('m_r' + pct);
+        if (el) el.value = '';
+      });
+      document.getElementById('m_obs').value = '';
+      clearPendingAudio('malla');
+      clearPendingPhoto('foto_escotilla', 'lbl_foto_escotilla', 'Foto Escotilla *');
+      clearPendingPhoto('foto_estacas', 'lbl_foto_estacas', 'Foto Disposición Estacas *');
+      clearPendingPhoto('foto_r52', 'lbl_foto_r52', 'Foto 52% *');
+      clearPendingPhoto('foto_r62', 'lbl_foto_r62', 'Foto 62% *');
+      clearPendingPhoto('foto_r72', 'lbl_foto_r72', 'Foto 72% *');
+      recalcGeometryAndChart();
+    }
+
+    function deleteMalla(index) {
+      const m = appState.mallas[index];
+      (m.photos || []).forEach(p => deletePhotoFromDB(p.photoId));
+      (m.audios || []).forEach(a => deletePhotoFromDB(a.audioId));
+      appState.mallas.splice(index, 1);
+      persistState();
+      renderMallasList();
+      showToast('Registro eliminado');
+    }
+
+    function updateCounters() {
+      document.getElementById('countMallas').textContent = appState.mallas.length;
+    }
+
+    function renderMallasList() {
+      const cont = document.getElementById('listaMallas');
+      if (appState.mallas.length === 0) {
+        cont.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 bg-white rounded-2xl border border-dashed border-slate-300">Aún no hay mediciones de mallas guardadas.</div>`;
+        return;
+      }
+      cont.innerHTML = appState.mallas.map((m, idx) => {
+        const badgeClass = m.estado === 'Ok' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800';
+        const svgHtml = generateCurveSVG(m.distZ, m.readings || {});
+        return `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="bg-slate-900 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-lg">${m.ident}</span>
+                <span class="bg-emerald-700 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-lg">R (62%): ${m.r62} Ω</span>
+                <span class="text-xs font-semibold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-lg">Y(62%)=${m.distY62}m / Z(100%)=${m.distZ}m</span>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${badgeClass}">${m.estado}</span>
+              </div>
+              <button onclick="deleteMalla(${idx})" class="self-end sm:self-center text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-xl">Eliminar</button>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+              <div class="lg:col-span-5 text-xs text-slate-700 space-y-1">
+                <p><strong>Geometría:</strong> ${m.tipoGeom} (D=${m.diagD}m, mín 6×D=${m.minZ}m)</p>
+                <p><strong>Meseta (52%/62%/72%):</strong> ${m.readings[52] ?? '-'} Ω / <strong>${m.r62} Ω</strong> / ${m.readings[72] ?? '-'} Ω (${m.plateau?.label || ''})</p>
+                <p><strong>Criterio SEC:</strong> ${m.criterio}</p>
+                ${m.gps ? `<p class="text-[11px] font-semibold text-blue-700">📍 Coordenadas: ${m.gps}</p>` : ''}
+                ${m.obs ? `<p class="text-slate-500 italic">"${m.obs}"</p>` : ''}
+                ${(m.audios || []).length ? `<div class="flex flex-wrap gap-1.5">${m.audios.map((a, aIdx) => `<button type="button" onclick="playStoredAudio('${a.audioId}', 'aud_malla_${m.id}')" class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">🎙️ Audio #${aIdx + 1}</button>`).join('')}</div><div id="aud_malla_${m.id}" class="hidden"></div>` : ''}
+                ${(m.photos || []).length ? `<p class="text-[11px] text-emerald-700 font-semibold">📷 ${(m.photos || []).length} fotos georreferenciadas adjuntas</p>` : ''}
+              </div>
+              <div class="lg:col-span-7 border border-slate-200 rounded-xl p-1.5 bg-slate-50">
+                ${svgHtml}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // FIRMAS TÁCTILES / STYLUS Y REPORTE PRELIMINAR CON GRÁFICOS
+    // =========================================================================
+    function toggleClienteSignature(skipSave) {
+      const checked = document.getElementById('sig_cli_presente').checked;
+      document.getElementById('sigClientBox').classList.toggle('hidden', !checked);
+      document.getElementById('btnClearCliSig').classList.toggle('hidden', !checked);
+      document.getElementById('sigClientDisabledMsg').classList.toggle('hidden', checked);
+      if (checked) setTimeout(() => resizeSingleCanvas('sigClient', appState.project.sig_cli_data), 30);
+      if (!skipSave) { saveProjectData(); renderPrintableReport(); }
+    }
+
+    function initSignaturePads() {
+      setupSignatureCanvas('sigInstaller', 'sig_inst_data');
+      setupSignatureCanvas('sigClient', 'sig_cli_data');
+    }
+
+    function setupSignatureCanvas(canvasId, stateKey) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let drawing = false;
+      const getCoords = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - rect.left, y: clientY - rect.top };
+      };
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); drawing = true;
+        const { x, y } = getCoords(e);
+        ctx.beginPath(); ctx.moveTo(x, y);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!drawing) return;
+        e.preventDefault();
+        const { x, y } = getCoords(e);
+        ctx.lineWidth = e.pointerType === 'pen' ? 2.2 : 2.6;
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0f172a';
+        ctx.lineTo(x, y); ctx.stroke();
+      });
+      window.addEventListener('pointerup', () => {
+        if (!drawing) return;
+        drawing = false;
+        appState.project[stateKey] = canvas.toDataURL('image/png');
+        persistState(); renderPrintableReport();
+      });
+    }
+
+    function resizeSingleCanvas(canvasId, savedDataUrl) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas || canvas.offsetWidth === 0) return;
+      const ratio = Math.max(window.devicePixelRatio || 1, 1);
+      const w = canvas.offsetWidth, h = canvas.offsetHeight;
+      canvas.width = w * ratio; canvas.height = h * ratio;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(ratio, ratio);
+      if (savedDataUrl) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, w, h);
+        img.src = savedDataUrl;
+      }
+    }
+
+    function resizeSignatureCanvases() {
+      resizeSingleCanvas('sigInstaller', appState.project.sig_inst_data);
+      if (appState.project.sig_cli_presente) resizeSingleCanvas('sigClient', appState.project.sig_cli_data);
+    }
+
+    function clearSignature(canvasId, skipSave) {
+      const canvas = document.getElementById(canvasId);
+      if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+      const key = canvasId === 'sigInstaller' ? 'sig_inst_data' : 'sig_cli_data';
+      appState.project[key] = '';
+      if (!skipSave) { persistState(); renderPrintableReport(); }
+    }
+
+    function renderPrintableReport() {
+      const area = document.getElementById('printReportArea');
+      if (!area) return;
+      const p = appState.project;
+
+      const tablaRows = appState.mallas.length === 0
+        ? `<tr><td colspan="8" class="border border-slate-300 px-2 py-2 text-center text-slate-400">Sin mediciones de malla registradas</td></tr>`
+        : appState.mallas.map((m, i) => `
+          <tr>
+            <td class="border border-slate-300 px-2 py-1.5 font-bold">${i + 1}</td>
+            <td class="border border-slate-300 px-2 py-1.5 font-bold">${m.ident}<br><span class="text-[10px] font-normal text-slate-500">${m.tipoGeom} (D=${m.diagD}m)</span></td>
+            <td class="border border-slate-300 px-2 py-1.5 text-center">${m.distY62} m / ${m.distZ} m</td>
+            <td class="border border-slate-300 px-2 py-1.5 text-center">${m.readings[52] ?? '-'} Ω</td>
+            <td class="border border-slate-300 px-2 py-1.5 text-center font-extrabold text-emerald-800 bg-emerald-50">${m.r62} Ω</td>
+            <td class="border border-slate-300 px-2 py-1.5 text-center">${m.readings[72] ?? '-'} Ω</td>
+            <td class="border border-slate-300 px-2 py-1.5 text-center text-[10px]">${m.plateau?.label || '-'}</td>
+            <td class="border border-slate-300 px-2 py-1.5 text-center font-bold ${m.estado === 'Ok' ? 'text-emerald-700' : 'text-amber-700'}">${m.estado}</td>
+          </tr>
+        `).join('');
+
+      const graficosHtml = appState.mallas.map(m => `
+        <div class="border border-slate-300 rounded-xl p-3 break-inside-avoid">
+          <div class="flex items-center justify-between text-xs mb-1">
+            <strong>Curva Caída de Potencial: ${m.ident} (R 62% = ${m.r62} Ω)</strong>
+            <span class="text-[11px] font-semibold text-slate-600">${m.plateau?.label || ''}</span>
+          </div>
+          ${generateCurveSVG(m.distZ, m.readings || {})}
+          <p class="text-[10px] text-slate-600 mt-1">${m.plateau?.detail || ''}</p>
+        </div>
+      `).join('');
+
+      area.innerHTML = `
+        <!-- Encabezado con Logo -->
+        <div class="flex flex-wrap items-center justify-between border-b-2 border-slate-900 pb-3 gap-3">
+          <div>${getMHCLogoHTML()}</div>
+          <div class="text-center flex-1 min-w-[220px]">
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900">PROTOCOLO DE MEDICIÓN DE SPAT — MÉTODO DEL 62%</h3>
+            <p class="text-xs text-slate-600 font-semibold">PRO-MHC-01 • Caída de Potencial (RIC N° 06 SEC / IEEE Std 81)</p>
+          </div>
+          <div class="text-right text-xs">
+            <p><strong>Fecha:</strong> ${p.fecha || '-'}</p>
+            <p><strong>Terreno:</strong> ${p.terreno || '-'}</p>
+            <p><strong>Amb.:</strong> ${p.temp ? p.temp + '°C' : '-'} / ${p.hum ? p.hum + '% HR' : '-'} (${p.clima || '-'})</p>
+          </div>
+        </div>
+
+        <!-- Antecedentes e Instrumento -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <p><strong>Proyecto / Sede:</strong> ${p.nombre || 'No especificado'}</p>
+          <p><strong>Cliente / Mandante:</strong> ${p.cliente || 'No especificado'}</p>
+          <p><strong>Ubicación / Dirección:</strong> ${p.direccion || 'No especificada'}</p>
+          <p><strong>Responsable Técnico:</strong> ${p.responsable || '-'}</p>
+          <p><strong>Telurómetro:</strong> ${p.inst_modelo || '-'} (Serie: ${p.inst_serie || '-'})</p>
+          <p><strong>Certificación:</strong> ${p.inst_ente || '-'} (${p.inst_fecha || '-'})</p>
+        </div>
+
+        <!-- Tabla de Resultados -->
+        <div class="overflow-x-auto">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">1. Registro de Mediciones y Validación de Meseta</h4>
+          <table class="w-full text-[11px] border-collapse">
+            <thead>
+              <tr class="bg-slate-100">
+                <th class="border border-slate-300 px-2 py-1">N°</th>
+                <th class="border border-slate-300 px-2 py-1 text-left">Identificación SPAT</th>
+                <th class="border border-slate-300 px-2 py-1">Dist. Y (62%) / Z (100%)</th>
+                <th class="border border-slate-300 px-2 py-1">R 52%</th>
+                <th class="border border-slate-300 px-2 py-1 bg-emerald-100">R 62% (Oficial)</th>
+                <th class="border border-slate-300 px-2 py-1">R 72%</th>
+                <th class="border border-slate-300 px-2 py-1">Estabilización</th>
+                <th class="border border-slate-300 px-2 py-1">Estado</th>
+              </tr>
+            </thead>
+            <tbody>${tablaRows}</tbody>
+          </table>
+        </div>
+
+        <!-- Gráficos de Curva de Estabilización -->
+        ${appState.mallas.length ? `
+        <div class="space-y-3">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">2. Gráficos de Curva de Caída de Potencial y Zona de Estabilización</h4>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">${graficosHtml}</div>
+        </div>` : ''}
+
+        <!-- Análisis Técnico -->
+        <div class="text-xs space-y-1.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <p><strong>Análisis Técnico (RIC N° 06):</strong> ${p.cierre_eval || '-'}</p>
+          ${p.cierre_obs ? `<p><strong>Observaciones de Terreno:</strong> ${p.cierre_obs}</p>` : ''}
+        </div>
+
+        <!-- Firmas -->
+        <div class="grid ${p.sig_cli_presente ? 'grid-cols-2' : 'grid-cols-1 max-w-sm mx-auto'} gap-6 pt-4">
+          <div class="text-center border-t border-slate-400 pt-2">
+            <div class="h-24 flex items-center justify-center">
+              ${p.sig_inst_data ? `<img src="${p.sig_inst_data}" alt="Firma Instalador" class="max-h-24 object-contain" />` : '<span class="text-[11px] text-slate-400 italic">[Sin firma digital]</span>'}
+            </div>
+            <p class="text-xs font-bold text-slate-900">${p.sig_inst_nombre || 'Manuel Hernández Cárcamo'}</p>
+            <p class="text-[11px] text-slate-600">${p.sig_inst_cargo || 'Responsable Técnico MHC Ingeniería'}</p>
+          </div>
+          ${p.sig_cli_presente ? `
+          <div class="text-center border-t border-slate-400 pt-2">
+            <div class="h-24 flex items-center justify-center">
+              ${p.sig_cli_data ? `<img src="${p.sig_cli_data}" alt="Firma Cliente" class="max-h-24 object-contain" />` : '<span class="text-[11px] text-slate-400 italic">[Sin firma cliente]</span>'}
+            </div>
+            <p class="text-xs font-bold text-slate-900">${p.sig_cli_nombre || 'Representante Mandante'}</p>
+            <p class="text-[11px] text-slate-600">${p.sig_cli_cargo || p.cliente || 'V°B° Cliente / Mandante'}</p>
+          </div>` : ''}
+        </div>
+      `;
+    }
+
+    function triggerPrintPDF() {
+      renderPrintableReport();
+      showToast('Abriendo diálogo de impresión / Guardar como PDF...');
+      setTimeout(() => {
+        try {
+          window.print();
+        } catch (err) {
+          showToast('Si el visor bloquea la impresión, usa "Descargar Reporte (Imprimir/PDF)".');
+        }
+      }, 200);
+    }
+
+    function downloadStandaloneReportHTML() {
+      renderPrintableReport();
+      const p = appState.project;
+      const sedeClean = sanitizeFileName(p.nombre || 'Sede_MHC');
+      const fechaClean = p.fecha || new Date().toISOString().split('T')[0];
+      const reportHtml = document.getElementById('printReportArea').innerHTML;
+
+      const scriptOpen = '<' + 'script src="https://cdn.tailwindcss.com"><' + '/script>';
+      const fullDoc = `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>PRO-MHC-01_${sedeClean}_${fechaClean}</title>
+  ${scriptOpen}
+  <style>
+    body { font-family: Arial, sans-serif; padding: 24px; color: #0f172a; }
+    @media print { .no-print { display: none !important; } body { padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="no-print mb-4 p-3 bg-slate-900 text-white rounded-xl flex items-center justify-between">
+    <span class="text-sm font-bold">Reporte PRO-MHC-01 listo para guardar como PDF</span>
+    <button onclick="window.print()" class="bg-emerald-600 px-4 py-2 rounded-lg text-xs font-bold">🖨️ Imprimir / Guardar PDF</button>
+  </div>
+  <div class="space-y-5">${reportHtml}</div>
+</body>
+</html>`;
+
+      const blob = new Blob([fullDoc], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Reporte_PRO-MHC-01_${sedeClean}_${fechaClean}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('✓ Reporte descargado. Ábrelo y presiona Imprimir / Guardar PDF.');
+    }
+
+    // =========================================================================
+    // EXPORTACIÓN .ZIP (EXCEL + FOTOS + AUDIOS + GRÁFICOS SVG + FIRMAS)
+    // =========================================================================
+    async function exportPackageZIP() {
+      const btn = document.getElementById('btnExportZip');
+      btn.disabled = true; btn.textContent = 'Generando ZIP...';
+      try {
+        const p = appState.project;
+        const sedeClean = sanitizeFileName(p.nombre || 'Sede_MHC');
+        const fechaClean = p.fecha || new Date().toISOString().split('T')[0];
+        const wb = XLSX.utils.book_new();
+
+        const wsInfo = XLSX.utils.aoa_to_sheet([
+          ['MHC INGENIERÍA ELÉCTRICA SpA — PRO-MHC-01 MEDICIÓN SPAT 62% (CAÍDA DE POTENCIAL)'],
+          ['Proyecto / Sede', p.nombre, 'Fecha Medición', p.fecha],
+          ['Cliente / Mandante', p.cliente, 'Temperatura (°C)', p.temp],
+          ['Ubicación / Dirección', p.direccion, 'Humedad Relativa (%)', p.hum],
+          ['Tipo / Estado Terreno', p.terreno, 'Clima', p.clima],
+          ['Responsable Técnico', p.responsable, 'Telurómetro', `${p.inst_modelo} (S/N: ${p.inst_serie})`],
+          ['Ente Certificador', p.inst_ente, 'Fecha Certificación', p.inst_fecha],
+          ['Análisis Técnico', p.cierre_eval, 'Observaciones', p.cierre_obs]
+        ]);
+        XLSX.utils.book_append_sheet(wb, wsInfo, '1_Antecedentes_PRO01');
+
+        const wsMallasRows = appState.mallas.map((m, i) => ({
+          'N°': i + 1,
+          'Identificación SPAT': m.ident,
+          'Configuración': m.tipoGeom,
+          'Diagonal D (m)': m.diagD,
+          'Dist. Mínima 6xD (m)': m.minZ,
+          'Distancia Y 62% (m)': m.distY62,
+          'Distancia Z 100% (m)': m.distZ,
+          'R 10% (Ω)': m.readings[10] ?? '',
+          'R 20% (Ω)': m.readings[20] ?? '',
+          'R 30% (Ω)': m.readings[30] ?? '',
+          'R 40% (Ω)': m.readings[40] ?? '',
+          'R 52% (Ω)': m.readings[52] ?? '',
+          'R 62% Oficial (Ω)': m.r62,
+          'R 72% (Ω)': m.readings[72] ?? '',
+          'R 80% (Ω)': m.readings[80] ?? '',
+          'R 90% (Ω)': m.readings[90] ?? '',
+          'Estabilización Meseta': m.plateau?.label || '',
+          'Coordenadas GPS': m.gps || 'Sin GPS',
+          'Criterio SEC': m.criterio,
+          'Estado': m.estado,
+          'Observaciones': m.obs,
+          'Archivos Fotos Georreferenciadas': m.photoName || 'Sin foto',
+          'Notas de Voz': m.audioName || 'Sin audio'
+        }));
+        const wsMallas = XLSX.utils.json_to_sheet(wsMallasRows.length ? wsMallasRows : [{ 'Info': 'Sin mediciones registradas' }]);
+        XLSX.utils.book_append_sheet(wb, wsMallas, '2_Mediciones_SPAT_62');
+
+        const excelBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+
+        const zip = new JSZip();
+        const rootName = `${sedeClean}_${fechaClean}_PRO-MHC-01_SPAT62`;
+        const root = zip.folder(rootName);
+        const photosFolder = root.folder('Fotos');
+        const audiosFolder = root.folder('Audios');
+        const chartsFolder = root.folder('Graficos_Curvas');
+
+        root.file(`PRO-MHC-01_${sedeClean}_${fechaClean}.xlsx`, excelBuffer);
+
+        for (let i = 0; i < appState.mallas.length; i++) {
+          const m = appState.mallas[i];
+          const svgStr = generateCurveSVG(m.distZ, m.readings || {});
+          chartsFolder.file(`Curva_62_${sanitizeFileName(m.ident)}_${i + 1}.svg`, svgStr);
+
+          for (const ph of (m.photos || [])) {
+            const rec = await getPhotoFromDB(ph.photoId);
+            if (rec && rec.blob) photosFolder.file(ph.photoName, rec.blob);
+          }
+          for (const au of (m.audios || [])) {
+            const rec = await getPhotoFromDB(au.audioId);
+            if (rec && rec.blob) audiosFolder.file(au.audioName, rec.blob);
+          }
+        }
+
+        if (p.sig_inst_data && p.sig_inst_data.includes(',')) {
+          root.file(`Firma_Instalador_${sedeClean}.png`, p.sig_inst_data.split(',')[1], { base64: true });
+        }
+        if (p.sig_cli_presente && p.sig_cli_data && p.sig_cli_data.includes(',')) {
+          root.file(`Firma_Cliente_${sedeClean}.png`, p.sig_cli_data.split(',')[1], { base64: true });
+        }
+
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(zipBlob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `${rootName}.zip`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`✓ Paquete ${rootName}.zip descargado`);
+      } catch (err) {
+        console.error(err);
+        showToast('Error al exportar ZIP.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg> Exportar ZIP`;
+      }
+    }
+
+    let clearConfirmStep = false;
+    function clearAllDataConfirm() {
+      const btn = document.getElementById('btnConfirmClear');
+      if (!clearConfirmStep) {
+        clearConfirmStep = true;
+        btn.textContent = '¿Seguro? Presiona de nuevo para borrar TODO';
+        setTimeout(() => { clearConfirmStep = false; btn.textContent = 'Borrar todos los datos e iniciar nueva sede'; }, 4000);
+        return;
+      }
+      if (db) {
+        const tx = db.transaction(['state', 'photos'], 'readwrite');
+        tx.objectStore('state').clear(); tx.objectStore('photos').clear();
+      }
+      appState.mallas = [];
+      appState.project.nombre = '';
+      appState.project.direccion = '';
+      appState.project.fecha = new Date().toISOString().split('T')[0];
+      appState.project.cierre_obs = '';
+      appState.project.sig_inst_data = '';
+      appState.project.sig_cli_presente = false;
+      appState.project.sig_cli_nombre = '';
+      appState.project.sig_cli_cargo = '';
+      appState.project.sig_cli_data = '';
+
+      populateProjectFields();
+      clearSignature('sigInstaller', true);
+      clearSignature('sigClient', true);
+      persistState();
+      renderMallasList();
+      renderPrintableReport();
+      closeModal('modalBackup');
+      clearConfirmStep = false;
+      btn.textContent = 'Borrar todos los datos e iniciar nueva sede';
+      showToast('Base limpia. Lista para nueva sede.');
+    }
+
+    window.onload = loadInitialState;
+  </script>
+</body>
+</html>
