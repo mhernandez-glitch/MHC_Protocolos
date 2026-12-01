@@ -58,14 +58,12 @@
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
   <!-- Barra Superior Fija -->
-  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+  <header class="bg-[#0a132c] text-white sticky top-0 z-30 shadow-md">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <div class="bg-blue-600 p-2 rounded-xl font-extrabold text-sm tracking-tight shadow-inner">
-          MHC
-        </div>
-        <div>
-          <h1 class="text-sm sm:text-base font-bold leading-tight">PRO-MHC-08 • Verificación Inicial BT (RIC N° 19)</h1>
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="headerLogoBox" class="shrink-0 flex items-center"></div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold leading-tight truncate">PRO-MHC-08 • Verificación Inicial BT (RIC N° 19)</h1>
           <p class="text-[11px] text-slate-300 flex items-center gap-1.5">
             <span id="saveIndicator" class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
             <span id="saveStatusText">Autoguardado local listo</span>
@@ -88,16 +86,16 @@
     <nav class="bg-white text-slate-600 border-b border-slate-200 overflow-x-auto no-scrollbar">
       <div class="max-w-6xl mx-auto flex">
         <button type="button" onclick="switchTab('tabProyecto')" id="btn-tabProyecto" class="tab-active flex-1 min-w-[140px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
-          1. Sede & Equipos
+1. Sede & Equipos
         </button>
         <button type="button" onclick="switchTab('tabTableros')" id="btn-tabTableros" class="flex-1 min-w-[150px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
-          2. Tableros (<span id="countTableros">0</span>)
+2. Tableros (<span id="countTableros">0</span>)
         </button>
         <button type="button" onclick="switchTab('tabRIC19')" id="btn-tabRIC19" class="flex-1 min-w-[175px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
-          3. Mediciones BT (<span id="countRIC19">0</span>)
+3. Mediciones BT (<span id="countRIC19">0</span>)
         </button>
         <button type="button" onclick="switchTab('tabCierre')" id="btn-tabCierre" class="flex-1 min-w-[155px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap text-indigo-700">
-          4. Cierre & PDF
+4. Cierre & PDF
         </button>
       </div>
     </nav>
@@ -635,22 +633,22 @@
           <!-- Pestañas de los 6 Ensayos RIC 19 -->
           <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
             <button type="button" onclick="selectEsquemaTab('cont')" id="esq-tab-cont" class="esq-tab shrink-0 px-3 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-xs transition">
-              1. Continuidad PE
+1. Continuidad PE
             </button>
             <button type="button" onclick="selectEsquemaTab('aisl')" id="esq-tab-aisl" class="esq-tab shrink-0 px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-              2. Aislación Cond.
+2. Aislación Cond.
             </button>
             <button type="button" onclick="selectEsquemaTab('suelopared')" id="esq-tab-suelopared" class="esq-tab shrink-0 px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-              3. Suelo / Pared
+3. Suelo / Pared
             </button>
             <button type="button" onclick="selectEsquemaTab('bucle')" id="esq-tab-bucle" class="esq-tab shrink-0 px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-              4. Zline / Zs (PSC-PFC)
+4. Zline / Zs (PSC-PFC)
             </button>
             <button type="button" onclick="selectEsquemaTab('rcd')" id="esq-tab-rcd" class="esq-tab shrink-0 px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-              5. Disparo RCD
+5. Disparo RCD
             </button>
             <button type="button" onclick="selectEsquemaTab('polaridad')" id="esq-tab-polaridad" class="esq-tab shrink-0 px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-              6. Polaridad / Giro
+6. Polaridad / Giro
             </button>
           </div>
 
@@ -790,6 +788,18 @@
   </div>
 
   <script>
+    // Logo oficial MHC: 'dark' para cabecera azul oscura, 'light' para fondo blanco del reporte
+    function getMHCLogoIMG(variant = 'dark') {
+      const isDarkBg = variant === 'dark';
+      const src = isDarkBg ? 'Logo%20MHC%20SpA.jpg' : 'Logo%20MHC%20SpA%20Blanco.png';
+      return `<img src="${src}" alt="MHC Ingeniería Eléctrica SpA" class="h-10 w-auto object-contain rounded" />`;
+    }
+
+    function renderLogos() {
+      const headerBox = document.getElementById('headerLogoBox');
+      if (headerBox) headerBox.innerHTML = getMHCLogoIMG('dark');
+    }
+
     // =========================================================================
     // ESTADO GLOBAL Y BASE DE DATOS LOCAL (INDEXEDDB)
     // =========================================================================
@@ -847,6 +857,7 @@
     }
 
     async function loadInitialState() {
+      renderLogos();
       try {
         await initDB();
         const tx = db.transaction('state', 'readonly');
@@ -1617,7 +1628,6 @@
         ],
         svg: `
           <svg viewBox="0 0 460 210" class="w-full h-auto rounded-xl bg-white border border-slate-200 p-2">
-            <!-- Equipo Metrel -->
             <rect x="20" y="35" width="125" height="140" rx="14" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
             <rect x="34" y="50" width="97" height="44" rx="6" fill="#38bdf8" fill-opacity="0.2" stroke="#38bdf8" stroke-width="1.5"/>
             <text x="82" y="70" text-anchor="middle" fill="#e0f2fe" font-size="11" font-weight="bold">R LOW (≥200mA)</text>
@@ -1626,23 +1636,15 @@
             <text x="52" y="133" text-anchor="middle" fill="#cbd5e1" font-size="9" font-weight="bold">L / R+</text>
             <circle cx="112" cy="148" r="9" fill="#22c55e" stroke="#fff" stroke-width="1.5"/>
             <text x="112" y="133" text-anchor="middle" fill="#cbd5e1" font-size="9" font-weight="bold">PE / R-</text>
-
-            <!-- Barra PE Tablero -->
             <rect x="285" y="25" width="150" height="55" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
             <text x="360" y="45" text-anchor="middle" fill="#166534" font-size="11" font-weight="bold">BARRA TIERRA (PE)</text>
             <rect x="305" y="54" width="110" height="12" rx="3" fill="#eab308" stroke="#a16207"/>
-
-            <!-- Enchufe / Masa Metálica -->
             <rect x="285" y="125" width="150" height="62" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
             <text x="360" y="145" text-anchor="middle" fill="#1e293b" font-size="11" font-weight="bold">TOMA / MASA METÁLICA</text>
             <circle cx="360" cy="166" r="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
             <text x="360" y="170" text-anchor="middle" fill="#15803d" font-size="10" font-weight="bold">PE</text>
-
-            <!-- Conductor PE interno -->
             <path d="M 395 66 L 395 166 L 370 166" fill="none" stroke="#16a34a" stroke-width="3" stroke-dasharray="5,3"/>
             <text x="424" y="112" text-anchor="middle" fill="#15803d" font-size="9" font-weight="bold">Cond. PE</text>
-
-            <!-- Cables de prueba -->
             <path d="M 52 157 C 52 195, 220 195, 220 58 L 305 58" fill="none" stroke="#ef4444" stroke-width="2.5"/>
             <path d="M 112 157 C 112 180, 240 180, 350 166" fill="none" stroke="#22c55e" stroke-width="2.5"/>
           </svg>
@@ -1661,7 +1663,6 @@
         ],
         svg: `
           <svg viewBox="0 0 460 210" class="w-full h-auto rounded-xl bg-white border border-slate-200 p-2">
-            <!-- Equipo Metrel -->
             <rect x="20" y="35" width="125" height="140" rx="14" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
             <rect x="34" y="50" width="97" height="44" rx="6" fill="#f59e0b" fill-opacity="0.2" stroke="#f59e0b" stroke-width="1.5"/>
             <text x="82" y="70" text-anchor="middle" fill="#fef3c7" font-size="11" font-weight="bold">R ISO (500 V DC)</text>
@@ -1670,29 +1671,19 @@
             <text x="52" y="133" text-anchor="middle" fill="#cbd5e1" font-size="9" font-weight="bold">L (+)</text>
             <circle cx="112" cy="148" r="9" fill="#22c55e" stroke="#fff" stroke-width="1.5"/>
             <text x="112" y="133" text-anchor="middle" fill="#cbd5e1" font-size="9" font-weight="bold">PE (-)</text>
-
-            <!-- Interruptor Abierto -->
             <rect x="210" y="22" width="225" height="165" rx="12" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
             <text x="322" y="40" text-anchor="middle" fill="#334155" font-size="10" font-weight="bold">CIRCUITO DESENERGIZADO (MCB ABIERTO)</text>
-
-            <!-- Líneas L, N, PE -->
             <line x1="255" y1="68" x2="415" y2="68" stroke="#dc2626" stroke-width="3"/>
             <text x="423" y="71" fill="#dc2626" font-size="10" font-weight="bold">L</text>
             <line x1="255" y1="104" x2="415" y2="104" stroke="#2563eb" stroke-width="3"/>
             <text x="423" y="107" fill="#2563eb" font-size="10" font-weight="bold">N</text>
             <line x1="230" y1="150" x2="415" y2="150" stroke="#16a34a" stroke-width="3"/>
             <text x="423" y="153" fill="#16a34a" font-size="10" font-weight="bold">PE</text>
-
-            <!-- Interruptor abierto dibujo -->
             <line x1="225" y1="68" x2="252" y2="52" stroke="#0f172a" stroke-width="2.5"/>
             <line x1="225" y1="104" x2="252" y2="88" stroke="#0f172a" stroke-width="2.5"/>
-
-            <!-- Cargas desconectadas -->
             <rect x="345" y="58" width="55" height="56" rx="6" fill="#fee2e2" stroke="#ef4444" stroke-dasharray="3,2"/>
             <text x="372" y="83" text-anchor="middle" fill="#b91c1c" font-size="8" font-weight="bold">CARGAS</text>
             <text x="372" y="94" text-anchor="middle" fill="#b91c1c" font-size="8" font-weight="bold">FUERA</text>
-
-            <!-- Cables de prueba -->
             <path d="M 52 157 L 52 195 L 285 195 L 285 68" fill="none" stroke="#ef4444" stroke-width="2.5"/>
             <path d="M 112 157 L 112 180 L 265 180 L 265 150" fill="none" stroke="#22c55e" stroke-width="2.5"/>
           </svg>
@@ -1711,7 +1702,6 @@
         ],
         svg: `
           <svg viewBox="0 0 460 210" class="w-full h-auto rounded-xl bg-white border border-slate-200 p-2">
-            <!-- Equipo Metrel -->
             <rect x="20" y="35" width="125" height="140" rx="14" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
             <rect x="34" y="50" width="97" height="44" rx="6" fill="#818cf8" fill-opacity="0.2" stroke="#818cf8" stroke-width="1.5"/>
             <text x="82" y="70" text-anchor="middle" fill="#e0e7ff" font-size="10" font-weight="bold">Z / R SUELO-PARED</text>
@@ -1720,25 +1710,16 @@
             <text x="52" y="133" text-anchor="middle" fill="#cbd5e1" font-size="9" font-weight="bold">L (+)</text>
             <circle cx="112" cy="148" r="9" fill="#22c55e" stroke="#fff" stroke-width="1.5"/>
             <text x="112" y="133" text-anchor="middle" fill="#cbd5e1" font-size="9" font-weight="bold">PE (-)</text>
-
-            <!-- Barra PE -->
             <rect x="295" y="22" width="140" height="42" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
             <text x="365" y="47" text-anchor="middle" fill="#166534" font-size="11" font-weight="bold">BARRA PE TABLERO</text>
-
-            <!-- Suelo + Paño + Placa 250x250 + Peso -->
             <rect x="210" y="168" width="230" height="22" rx="4" fill="#cbd5e1" stroke="#64748b"/>
             <text x="325" y="183" text-anchor="middle" fill="#1e293b" font-size="10" font-weight="bold">SUPERFICIE SUELO / PARED</text>
-            <!-- Paño húmedo -->
             <rect x="250" y="159" width="150" height="8" rx="3" fill="#38bdf8"/>
-            <!-- Placa metálica 250x250 -->
             <rect x="255" y="149" width="140" height="10" rx="2" fill="#64748b" stroke="#0f172a"/>
             <text x="325" y="142" text-anchor="middle" fill="#0f172a" font-size="9" font-weight="bold">Placa 250×250 mm + Paño Húmedo</text>
-            <!-- Flecha de fuerza 75kg / 25kg -->
             <line x1="325" y1="90" x2="325" y2="126" stroke="#dc2626" stroke-width="3"/>
             <polygon points="325,131 319,121 331,121" fill="#dc2626"/>
             <text x="325" y="84" text-anchor="middle" fill="#b91c1c" font-size="10" font-weight="bold">F = 75 kg (Suelo) / 25 kg (Pared)</text>
-
-            <!-- Cables -->
             <path d="M 52 157 L 52 196 L 235 196 L 235 154 L 255 154" fill="none" stroke="#ef4444" stroke-width="2.5"/>
             <path d="M 112 157 L 112 175 L 185 175 L 185 43 L 295 43" fill="none" stroke="#22c55e" stroke-width="2.5"/>
           </svg>
@@ -1757,34 +1738,25 @@
         ],
         svg: `
           <svg viewBox="0 0 460 210" class="w-full h-auto rounded-xl bg-white border border-slate-200 p-2">
-            <!-- Equipo Metrel -->
             <rect x="20" y="30" width="130" height="150" rx="14" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
             <rect x="34" y="45" width="102" height="50" rx="6" fill="#f43f5e" fill-opacity="0.2" stroke="#f43f5e" stroke-width="1.5"/>
             <text x="85" y="64" text-anchor="middle" fill="#ffe4e6" font-size="10" font-weight="bold">Z LINE / Z LOOP</text>
             <text x="85" y="79" text-anchor="middle" fill="#34d399" font-size="9.5" font-weight="bold">Zs: 0.45Ω | PFC: 510A</text>
             <text x="85" y="91" text-anchor="middle" fill="#fde047" font-size="8.5" font-weight="bold">[NO-TRIP RCD]</text>
-
             <circle cx="48" cy="152" r="8" fill="#ef4444" stroke="#fff" stroke-width="1.5"/>
             <text x="48" y="138" text-anchor="middle" fill="#cbd5e1" font-size="9" font-weight="bold">L</text>
             <circle cx="85" cy="152" r="8" fill="#3b82f6" stroke="#fff" stroke-width="1.5"/>
             <text x="85" y="138" text-anchor="middle" fill="#cbd5e1" font-size="9" font-weight="bold">N</text>
             <circle cx="122" cy="152" r="8" fill="#22c55e" stroke="#fff" stroke-width="1.5"/>
             <text x="122" y="138" text-anchor="middle" fill="#cbd5e1" font-size="9" font-weight="bold">PE</text>
-
-            <!-- Toma / Punto de Prueba Energizado -->
             <rect x="265" y="30" width="170" height="150" rx="14" fill="#fff1f2" stroke="#e11d48" stroke-width="2"/>
             <text x="350" y="52" text-anchor="middle" fill="#9f1239" font-size="11" font-weight="bold">PUNTO ENERGIZADO (230V)</text>
-
             <circle cx="315" cy="105" r="14" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
             <text x="315" y="109" text-anchor="middle" fill="#b91c1c" font-size="11" font-weight="bold">L</text>
-
             <circle cx="385" cy="105" r="14" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
             <text x="385" y="109" text-anchor="middle" fill="#1d4ed8" font-size="11" font-weight="bold">N</text>
-
             <circle cx="350" cy="148" r="14" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
             <text x="350" y="152" text-anchor="middle" fill="#15803d" font-size="11" font-weight="bold">PE</text>
-
-            <!-- Cables L, N, PE -->
             <path d="M 48 160 L 48 192 L 220 192 L 220 105 L 301 105" fill="none" stroke="#ef4444" stroke-width="2.5"/>
             <path d="M 85 160 L 85 184 L 235 184 L 235 76 L 385 76 L 385 91" fill="none" stroke="#3b82f6" stroke-width="2.5"/>
             <path d="M 122 160 L 122 174 L 250 174 L 250 148 L 336 148" fill="none" stroke="#22c55e" stroke-width="2.5"/>
@@ -1804,37 +1776,27 @@
         ],
         svg: `
           <svg viewBox="0 0 460 210" class="w-full h-auto rounded-xl bg-white border border-slate-200 p-2">
-            <!-- Equipo Metrel -->
             <rect x="20" y="30" width="130" height="150" rx="14" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
             <rect x="34" y="45" width="102" height="50" rx="6" fill="#3b82f6" fill-opacity="0.2" stroke="#3b82f6" stroke-width="1.5"/>
             <text x="85" y="64" text-anchor="middle" fill="#dbeafe" font-size="10" font-weight="bold">RCD TEST (30mA)</text>
             <text x="85" y="79" text-anchor="middle" fill="#34d399" font-size="9.5" font-weight="bold">IΔ: 24.5 mA</text>
             <text x="85" y="91" text-anchor="middle" fill="#fde047" font-size="9.5" font-weight="bold">t: 18.4 ms</text>
-
             <circle cx="48" cy="152" r="8" fill="#ef4444" stroke="#fff" stroke-width="1.5"/>
             <circle cx="85" cy="152" r="8" fill="#3b82f6" stroke="#fff" stroke-width="1.5"/>
             <circle cx="122" cy="152" r="8" fill="#22c55e" stroke="#fff" stroke-width="1.5"/>
-
-            <!-- Protector Diferencial -->
             <rect x="215" y="35" width="90" height="110" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
             <text x="260" y="55" text-anchor="middle" fill="#1e3a8a" font-size="11" font-weight="bold">RCD 30mA</text>
             <circle cx="260" cy="86" r="16" fill="none" stroke="#1d4ed8" stroke-width="2"/>
             <text x="260" y="90" text-anchor="middle" fill="#1d4ed8" font-size="9" font-weight="bold">Toroide</text>
             <rect x="242" y="114" width="36" height="18" rx="4" fill="#2563eb"/>
             <text x="260" y="126" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold">ON/OFF</text>
-
-            <!-- Enchufe Aguas Abajo -->
             <rect x="345" y="55" width="95" height="90" rx="12" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
             <text x="392" y="74" text-anchor="middle" fill="#334155" font-size="9" font-weight="bold">AGUAS ABAJO</text>
             <text x="372" y="102" fill="#dc2626" font-size="10" font-weight="bold">L</text>
             <text x="405" y="102" fill="#2563eb" font-size="10" font-weight="bold">N</text>
             <text x="387" y="130" fill="#16a34a" font-size="10" font-weight="bold">PE</text>
-
-            <!-- Conexión RCD -> Enchufe -->
             <line x1="305" y1="75" x2="365" y2="98" stroke="#ef4444" stroke-width="2"/>
             <line x1="305" y1="98" x2="398" y2="98" stroke="#3b82f6" stroke-width="2"/>
-
-            <!-- Cables desde Metrel -->
             <path d="M 48 160 L 48 192 L 368 192 L 368 106" fill="none" stroke="#ef4444" stroke-width="2.2"/>
             <path d="M 85 160 L 85 182 L 408 182 L 408 106" fill="none" stroke="#3b82f6" stroke-width="2.2"/>
             <path d="M 122 160 L 122 170 L 392 170 L 392 134" fill="none" stroke="#22c55e" stroke-width="2.2"/>
@@ -1853,33 +1815,24 @@
         ],
         svg: `
           <svg viewBox="0 0 460 210" class="w-full h-auto rounded-xl bg-white border border-slate-200 p-2">
-            <!-- Equipo Metrel -->
             <rect x="20" y="30" width="130" height="150" rx="14" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
             <rect x="34" y="45" width="102" height="50" rx="6" fill="#14b8a6" fill-opacity="0.2" stroke="#14b8a6" stroke-width="1.5"/>
             <text x="85" y="64" text-anchor="middle" fill="#ccfbf1" font-size="10" font-weight="bold">PHASE SEQUENCE</text>
             <text x="85" y="81" text-anchor="middle" fill="#34d399" font-size="11" font-weight="bold">1 - 2 - 3  ↻ OK</text>
-
             <circle cx="48" cy="152" r="8" fill="#ef4444" stroke="#fff" stroke-width="1.5"/>
             <text x="48" y="138" text-anchor="middle" fill="#cbd5e1" font-size="9" font-weight="bold">L1</text>
             <circle cx="85" cy="152" r="8" fill="#eab308" stroke="#fff" stroke-width="1.5"/>
             <text x="85" y="138" text-anchor="middle" fill="#cbd5e1" font-size="9" font-weight="bold">L2</text>
             <circle cx="122" cy="152" r="8" fill="#3b82f6" stroke="#fff" stroke-width="1.5"/>
             <text x="122" y="138" text-anchor="middle" fill="#cbd5e1" font-size="9" font-weight="bold">L3</text>
-
-            <!-- Barras Trifásicas -->
             <rect x="240" y="28" width="195" height="154" rx="12" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
             <text x="337" y="48" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="bold">BARRAS / SALIDA TRIFÁSICA</text>
-
             <rect x="260" y="65" width="155" height="12" rx="3" fill="#dc2626"/>
             <text x="252" y="75" text-anchor="end" fill="#dc2626" font-size="10" font-weight="bold">R / L1</text>
-
             <rect x="260" y="102" width="155" height="12" rx="3" fill="#eab308"/>
             <text x="252" y="112" text-anchor="end" fill="#a16207" font-size="10" font-weight="bold">S / L2</text>
-
             <rect x="260" y="139" width="155" height="12" rx="3" fill="#2563eb"/>
             <text x="252" y="149" text-anchor="end" fill="#1d4ed8" font-size="10" font-weight="bold">T / L3</text>
-
-            <!-- Cables -->
             <path d="M 48 160 L 48 192 L 205 192 L 205 71 L 260 71" fill="none" stroke="#ef4444" stroke-width="2.5"/>
             <path d="M 85 160 L 85 182 L 218 182 L 218 108 L 260 108" fill="none" stroke="#eab308" stroke-width="2.5"/>
             <path d="M 122 160 L 122 172 L 230 172 L 230 145 L 260 145" fill="none" stroke="#3b82f6" stroke-width="2.5"/>
@@ -1944,7 +1897,6 @@
     function renderAllLists() {
       syncTableroSelects();
 
-      // 1. Render Tableros
       const contTb = document.getElementById('listaTableros');
       if (appState.tableros.length === 0) {
         contTb.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 bg-white rounded-2xl border border-dashed border-slate-300">Aún no hay tableros registrados en esta sede.</div>`;
@@ -1978,7 +1930,6 @@
         `}).join('');
       }
 
-      // 2. Render RIC 19
       const contR19 = document.getElementById('listaRIC19');
       if (appState.ric19.length === 0) {
         contR19.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 bg-white rounded-2xl border border-dashed border-slate-300">Aún no hay mediciones PRO-MHC-08 registradas.</div>`;
@@ -2213,11 +2164,13 @@
 
       area.innerHTML = `
         <!-- Encabezado Formal -->
-        <div class="flex flex-wrap items-start justify-between border-b-2 border-slate-900 pb-3 gap-2">
-          <div>
-            <p class="text-xs font-extrabold tracking-widest text-blue-700 uppercase">MHC Ingeniería Eléctrica SpA</p>
-            <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">INFORME PRELIMINAR • PRO-MHC-08 (VERIFICACIÓN INICIAL BT)</h3>
-            <p class="text-xs text-slate-600">Pliego Técnico Normativo RIC N° 19 • Levantamiento de Tableros y Ensayos en Baja Tensión</p>
+        <div class="flex flex-wrap items-center justify-between border-b-2 border-[#0a132c] pb-3 gap-3">
+          <div class="flex items-center gap-3">
+            ${getMHCLogoIMG('light')}
+            <div>
+              <h3 class="text-base sm:text-xl font-extrabold text-[#0a132c]">INFORME PRELIMINAR • PRO-MHC-08 (VERIFICACIÓN INICIAL BT)</h3>
+              <p class="text-xs text-slate-600">Pliego Técnico Normativo RIC N° 19 • Levantamiento de Tableros y Ensayos en Baja Tensión</p>
+            </div>
           </div>
           <div class="text-right text-xs">
             <p><strong>Fecha:</strong> ${p.fecha || '-'}</p>
@@ -2350,7 +2303,6 @@
 
         const wb = XLSX.utils.book_new();
 
-        // Hoja 1: Resumen Sede e Instrumento BT
         const wsResumenData = [
           ['MHC INGENIERÍA ELÉCTRICA SpA - PRO-MHC-08 VERIFICACIÓN INICIAL BT (RIC N° 19)'],
           ['Proyecto / Sede', p.nombre, 'Fecha Inspección', p.fecha],
@@ -2367,7 +2319,6 @@
         const wsResumen = XLSX.utils.aoa_to_sheet(wsResumenData);
         XLSX.utils.book_append_sheet(wb, wsResumen, '1_Datos_Sede');
 
-        // Hoja 2: Jerarquía de Tableros (Para Unifilar)
         const wsTablerosRows = appState.tableros.map((t, i) => ({
           'N°': i + 1,
           'Código Tablero': t.codigo,
@@ -2393,7 +2344,6 @@
         const wsTableros = XLSX.utils.json_to_sheet(wsTablerosRows.length ? wsTablerosRows : [{ 'Info': 'Sin tableros registrados' }]);
         XLSX.utils.book_append_sheet(wb, wsTableros, '2_Jerarquia_Tableros');
 
-        // Hoja 3: PRO-MHC-08 (Verificación Inicial RIC 19)
         const wsRic19Rows = appState.ric19.map((r, i) => ({
           'N°': i + 1,
           'Tablero': r.tablero,
@@ -2430,7 +2380,6 @@
 
         const excelBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
 
-        // Empaquetar en ZIP con JSZip
         const zip = new JSZip();
         const rootFolderName = `${sedeClean}_${fechaClean}_PRO_MHC_08`;
         const rootFolder = zip.folder(rootFolderName);
