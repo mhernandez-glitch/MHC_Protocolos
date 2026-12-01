@@ -96,13 +96,13 @@
   <nav class="w-full bg-white border-b border-slate-200 sticky top-0 z-20 no-print">
     <div class="w-full max-w-6xl mx-auto px-4 flex overflow-x-auto gap-2 py-2 text-sm font-medium">
       <button type="button" data-tab="tabAntecedentes" onclick="switchTab('tabAntecedentes')" class="tab-btn px-4 py-2 rounded-xl whitespace-nowrap bg-[#0a132c] text-white">
-        1. Antecedentes &amp; Cable MT
+1. Antecedentes &amp; Cable MT
       </button>
       <button type="button" data-tab="tabMediciones" onclick="switchTab('tabMediciones')" class="tab-btn px-4 py-2 rounded-xl whitespace-nowrap text-slate-600 hover:bg-slate-100">
-        2. Ensayo Hi-Pot CC (0–600 s) (<span id="countEnsayos">0</span>)
+2. Ensayo Hi-Pot CC (0–600 s) (<span id="countEnsayos">0</span>)
       </button>
       <button type="button" data-tab="tabCierre" onclick="switchTab('tabCierre')" class="tab-btn px-4 py-2 rounded-xl whitespace-nowrap text-slate-600 hover:bg-slate-100">
-        3. Cierre, Firmas &amp; PDF
+3. Cierre, Firmas &amp; PDF
       </button>
     </div>
   </nav>
@@ -481,8 +481,8 @@
 
     const appState = {
       gps: { lat: null, lon: null, accuracy: null, address: '', timestamp: '' },
-      phases: [], // [{ fase, tensionKv, limiteUa, rows: [{ t, kv, ua, limitUa, rGohm, estado, meterPhoto }], obs, photos, audios }]
-      currentRowPhotos: {}, // { [t]: { dataUrl, name } }
+      phases: [],
+      currentRowPhotos: {},
       currentPhotos: [],
       currentAudios: []
     };
@@ -522,24 +522,9 @@
     // Logo oficial MHC: 'dark' para cabecera azul oscura, 'light' para fondo blanco del reporte
     function getMHCLogoSVG(variant = 'dark') {
       const isDarkBg = variant === 'dark';
-      const titleFill = isDarkBg ? '#ffffff' : '#0a132c';
-      const subFill = isDarkBg ? '#cbd5e1' : '#334155';
-      const circuitStroke = isDarkBg ? '#38bdf8' : '#0284c7';
-      return `
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 236 48" class="h-9 w-auto">
-          <defs>
-            <linearGradient id="mhcBolt07_${variant}" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#22d3ee"/>
-              <stop offset="100%" stop-color="#2563eb"/>
-            </linearGradient>
-          </defs>
-          <path d="M6 12 H14 M6 24 H11 M6 36 H14" stroke="${circuitStroke}" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>
-          <circle cx="6" cy="12" r="1.8" fill="${circuitStroke}"/>
-          <circle cx="6" cy="36" r="1.8" fill="${circuitStroke}"/>
-          <polygon points="22,4 11,25 20,25 16,44 34,20 24,20" fill="url(#mhcBolt07_${variant})"/>
-          <text x="42" y="21" font-family="Inter, sans-serif" font-size="13.5" font-weight="800" letter-spacing="0.3" fill="${titleFill}">MHC INGENIERÍA</text>
-          <text x="42" y="36" font-family="Inter, sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.6" fill="${subFill}">ELÉCTRICA SpA</text>
-        </svg>`;
+      const src = isDarkBg ? 'Logo%20MHC%20SpA.jpg' : 'Logo%20MHC%20SpA%20Blanco.png';
+      const alt = 'MHC Ingeniería Eléctrica SpA';
+      return `<img src="${src}" alt="${alt}" class="h-10 w-auto object-contain rounded" />`;
     }
 
     function renderLogos() {
@@ -693,7 +678,6 @@
         if (uaRaw !== '' && !isNaN(parseFloat(uaRaw))) {
           anyMeasured = true;
           const ua = parseFloat(uaRaw);
-          // R (GΩ) = V (kV) / I (μA) -> kV / μA = 10^3 / 10^-6 = 10^9 Ω = GΩ
           const rGohm = ua > 0 ? (kv / ua) : null;
           rCell.textContent = rGohm !== null ? `${rGohm.toFixed(2)} GΩ` : '∞ GΩ';
           const isOk = ua < lim;
