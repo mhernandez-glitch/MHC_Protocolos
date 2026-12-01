@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MHC Ingeniería Eléctrica SpA | Portal de Protocolos en Terreno</title>
+  <!-- Tailwind CSS para diseño responsivo y táctil -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuente Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input, select, textarea {
+      font-size: 16px !important; /* Previene zoom automático en dispositivos móviles */
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Encabezado Corporativo Fijo -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="bg-blue-600 text-white font-extrabold text-base sm:text-lg px-3 py-2 rounded-xl tracking-tight shadow-inner">
+          MHC
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-lg font-extrabold leading-tight tracking-tight">
+            MHC Ingeniería Eléctrica SpA
+          </h1>
+          <p class="text-[11px] sm:text-xs text-slate-300">
+            Hub Central de Protocolos de Inspección, Medición y Verificación en Terreno
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="hidden md:inline-flex items-center gap-1.5 bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold px-3 py-2 rounded-xl">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          12 Protocolos Activos
+        </span>
+        <button type="button" onclick="toggleGuideModal(true)" class="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Guía GitHub Pages
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 space-y-5">
+
+    <!-- Panel de Búsqueda, Filtros y Preferencias de Apertura -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <!-- Barra de Búsqueda en Tiempo Real -->
+        <div class="relative flex-1">
+          <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+          </svg>
+          <input
+            type="search"
+            id="searchInput"
+            oninput="handleSearchInput(this.value)"
+            placeholder="Buscar por código (PRO-01, PRO-11, TE-1), nombre, norma o equipo (Wenner, AEMC, UT278A, Hi-Pot, RCD)..."
+            class="w-full pl-11 pr-10 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium text-slate-800"
+          />
+          <button
+            type="button"
+            id="clearSearchBtn"
+            onclick="clearSearch()"
+            class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 font-bold text-sm px-1.5 py-0.5 rounded-lg"
+            title="Limpiar búsqueda"
+          >
+            ✕
+          </button>
+        </div>
+
+        <!-- Selector de Modo de Apertura -->
+        <div class="flex items-center justify-between sm:justify-end gap-2 bg-slate-50 border border-slate-200 rounded-xl p-1.5 shrink-0">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 pl-2">Abrir en:</span>
+          <button
+            type="button"
+            id="modeDirectBtn"
+            onclick="setLaunchMode('direct')"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-slate-900 text-white shadow-xs"
+          >
+            Directo / Pestaña
+          </button>
+          <button
+            type="button"
+            id="modeViewerBtn"
+            onclick="setLaunchMode('viewer')"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:bg-slate-200"
+          >
+            Visor Integrado
+          </button>
+        </div>
+      </div>
+
+      <!-- Filtros por Categoría -->
+      <div class="flex flex-wrap items-center gap-2 pt-1 overflow-x-auto no-scrollbar" id="categoryFilters">
+        <button type="button" data-category="ALL" onclick="selectCategory('ALL')" class="cat-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-blue-600 text-white shadow-xs">
+          Todos (<span id="count-ALL">12</span>)
+        </button>
+        <button type="button" data-category="SPAT_RESISTIVIDAD" onclick="selectCategory('SPAT_RESISTIVIDAD')" class="cat-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+          Puesta a Tierra y Resistividad (PRO-01 a PRO-05)
+        </button>
+        <button type="button" data-category="AISLACION_BT_TE1" onclick="selectCategory('AISLACION_BT_TE1')" class="cat-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+          Aislación, Hi-Pot y Verificación BT (PRO-06 a PRO-08, TE-1)
+        </button>
+        <button type="button" data-category="TERMOGRAFIA_RED_FUGAS" onclick="selectCategory('TERMOGRAFIA_RED_FUGAS')" class="cat-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+          Termografía, Calidad de Red y Fugas (PRO-09 a PRO-11)
+        </button>
+      </div>
+    </section>
+
+    <!-- Sección Destacada: Frecuentes / Favoritos -->
+    <section id="favoritesSection" class="hidden space-y-3">
+      <div class="flex items-center justify-between px-1">
+        <h2 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+          <span class="text-amber-500 text-base">★</span>
+          Frecuentes / Favoritos en Terreno
+        </h2>
+        <span id="favoritesCountLabel" class="text-xs font-semibold text-slate-500"></span>
+      </div>
+      <div id="favoritesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- Catálogo General de Protocolos -->
+    <section class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+        <h2 id="catalogHeading" class="text-sm sm:text-base font-extrabold text-slate-900">
+          Catálogo de Protocolos Disponibles
+        </h2>
+        <p id="resultsSummary" class="text-xs font-semibold text-slate-500"></p>
+      </div>
+
+      <div id="protocolsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+
+      <!-- Estado Vacío ante Búsqueda Sin Coincidencias -->
+      <div id="emptyState" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center space-y-3">
+        <p class="text-sm font-bold text-slate-700">No se encontraron protocolos con ese filtro o palabra clave.</p>
+        <p class="text-xs text-slate-500">Prueba buscando por código (ej. <code>PRO-06</code>, <code>PRO-11</code>, <code>TE-1</code>) o restablece todos los filtros.</p>
+        <button type="button" onclick="resetFilters()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition">
+          Mostrar todos los protocolos
+        </button>
+      </div>
+    </section>
+
+    <!-- Sección de Ayuda Rápida para GitHub y GitHub Pages -->
+    <section id="githubGuideSection" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700">Despliegue en Repositorio</span>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Guía Rápida: Publicar este Hub como <code>index.html</code> en GitHub Pages</h2>
+        </div>
+        <span class="text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full">
+          Rutas Relativas Raíz (./)
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-1.5">
+          <div class="font-extrabold text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-blue-600 text-white text-xs flex items-center justify-center font-extrabold">1</span>
+            Subir como <code>index.html</code>
+          </div>
+          <p class="text-slate-600 text-xs leading-relaxed">
+            Guarda este archivo exactamente con el nombre <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-bold text-slate-900">index.html</code> en la <strong>misma carpeta raíz</strong> donde ya están subidos tus 12 protocolos HTML.
+          </p>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-1.5">
+          <div class="font-extrabold text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-blue-600 text-white text-xs flex items-center justify-center font-extrabold">2</span>
+            Activar GitHub Pages
+          </div>
+          <p class="text-slate-600 text-xs leading-relaxed">
+            En tu repositorio de GitHub ve a <strong>Settings &rarr; Pages</strong>. En <em>Build and deployment &rarr; Source</em> selecciona <strong>Deploy from a branch</strong>, elige la rama <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-bold text-slate-900">main</code> y carpeta <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-bold text-slate-900">/ (root)</code>, luego guarda.
+          </p>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-1.5">
+          <div class="font-extrabold text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-blue-600 text-white text-xs flex items-center justify-center font-extrabold">3</span>
+            Acceso en Terreno (Móvil / Tablet)
+          </div>
+          <p class="text-slate-600 text-xs leading-relaxed">
+            Espera 1 a 2 minutos a que se publique la URL de GitHub Pages. Ábrela en tu tablet o celular, marca tus protocolos frecuentes con ★ y cada protocolo conservará su propio almacenamiento local.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Pie de Página -->
+  <footer class="bg-slate-900 text-slate-300 text-xs py-4 px-4 border-t border-slate-800">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+      <p class="font-semibold text-white">MHC Ingeniería Eléctrica SpA • Sistema de Protocolos de Terreno</p>
+      <p class="text-slate-400">Compatible con despliegue estático en GitHub Pages • Rutas relativas limpias</p>
+    </div>
+  </footer>
+
+  <!-- Visor Integrado Modal (Opcional para abrir protocolos sin salir del Hub) -->
+  <div id="viewerModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 hidden flex flex-col">
+    <div class="bg-slate-900 text-white px-3 sm:px-5 py-3 flex items-center justify-between gap-2 border-b border-slate-800">
+      <div class="min-w-0">
+        <p id="viewerTitle" class="text-xs sm:text-sm font-extrabold truncate">Visor de Protocolo</p>
+        <p id="viewerFileSubtitle" class="text-[11px] text-slate-400 truncate"></p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <a id="viewerExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3 py-2 rounded-xl border border-slate-700 transition">
+          Abrir en pestaña nueva ↗
+        </a>
+        <button type="button" onclick="closeViewerModal()" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold px-3 py-2 rounded-xl transition">
+          Cerrar ✕
+        </button>
+      </div>
+    </div>
+    <div class="flex-1 bg-slate-200 relative">
+      <iframe id="viewerIframe" src="" title="Visor de Protocolo MHC" class="w-full h-full border-0 bg-white"></iframe>
+    </div>
+  </div>
+
+  <!-- Modal de Ayuda Rápida GitHub Pages -->
+  <div id="guideModal" class="fixed inset-0 bg-slate-900/65 z-40 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-extrabold text-slate-900 text-base">Publicación en GitHub Pages</h3>
+        <button type="button" onclick="toggleGuideModal(false)" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
+      </div>
+      <ol class="list-decimal list-inside space-y-2.5 text-xs sm:text-sm text-slate-700">
+        <li>Sube este archivo como <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold text-slate-900">index.html</code> en la raíz del repositorio junto con los archivos <code class="bg-slate-100 px-1.5 py-0.5 rounded">mhc_terreno_te_1.html</code> y <code class="bg-slate-100 px-1.5 py-0.5 rounded">pro_mhc_01_...</code> hasta <code class="bg-slate-100 px-1.5 py-0.5 rounded">pro_mhc_11_...</code>.</li>
+        <li>Asegúrate de respetar exactamente las mayúsculas y minúsculas de los nombres de archivo en Linux/GitHub Pages.</li>
+        <li>Activa <strong>GitHub Pages</strong> en <strong>Settings &rarr; Pages</strong> apuntando a la rama <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold">main</code> y carpeta <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold">/ (root)</code>.</li>
+      </ol>
+      <div class="pt-2 flex justify-end">
+        <button type="button" onclick="toggleGuideModal(false)" class="bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl transition">
+          Entendido
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de Confirmación -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-2xl shadow-xl border border-slate-700"></div>
+
+  <script>
+    // =========================================================================
+    // CATÁLOGO OFICIAL DE PROTOCOLOS DEL REPOSITORIO GITHUB
+    // =========================================================================
+    const PROTOCOLS = [
+      {
+        id: 'pro_01',
+        code: 'PRO-MHC-01',
+        title: 'SPAT 62% Caída de Potencial',
+        file: 'pro_mhc_01_spat62.html',
+        category: 'SPAT_RESISTIVIDAD',
+        categoryLabel: 'Puesta a Tierra y Resistividad',
+        summary: 'Medición de resistencia de puesta a tierra mediante método de caída de potencial al 62% con electrodos auxiliares.',
+        tags: ['spat', '62%', 'caida de potencial', 'tierra', 'electrodo', 'pro-01', 'pro-mhc-01']
+      },
+      {
+        id: 'pro_02',
+        code: 'PRO-MHC-02',
+        title: 'Resistividad Wenner',
+        file: 'pro_mhc_02_resistividad_de_terreno_wenner.html',
+        category: 'SPAT_RESISTIVIDAD',
+        categoryLabel: 'Puesta a Tierra y Resistividad',
+        summary: 'Determinación de resistividad aparente del suelo en estratos mediante arreglo tetraelectródico equidistante Wenner.',
+        tags: ['resistividad', 'wenner', 'suelo', 'terreno', 'pro-02', 'pro-mhc-02']
+      },
+      {
+        id: 'pro_03',
+        code: 'PRO-MHC-03',
+        title: 'Resistividad Schlumberger',
+        file: 'pro_mhc_03_resistividad_de_terreno_schlumberger.html',
+        category: 'SPAT_RESISTIVIDAD',
+        categoryLabel: 'Puesta a Tierra y Resistividad',
+        summary: 'Sondeo eléctrico vertical de resistividad de terreno con configuración asimétrica/simétrica de electrodos Schlumberger.',
+        tags: ['resistividad', 'schlumberger', 'suelo', 'terreno', 'pro-03', 'pro-mhc-03']
+      },
+      {
+        id: 'pro_04',
+        code: 'PRO-MHC-04',
+        title: 'SPAT Doble Tenaza / AEMC 6471',
+        file: 'pro_mhc_04_spat_doble_tenaza.html',
+        category: 'SPAT_RESISTIVIDAD',
+        categoryLabel: 'Puesta a Tierra y Resistividad',
+        summary: 'Medición sin desconexión de mallas o sistemas de puesta a tierra mediante método de doble pinza / AEMC 6471.',
+        tags: ['spat', 'doble tenaza', 'aemc', '6471', 'pinza', 'tierra', 'pro-04', 'pro-mhc-04']
+      },
+      {
+        id: 'pro_05',
+        code: 'PRO-MHC-05',
+        title: 'SPAT Tenaza Simple / UT278A',
+        file: 'pro_mhc_05_spat_tenaza_simple.html',
+        category: 'SPAT_RESISTIVIDAD',
+        categoryLabel: 'Puesta a Tierra y Resistividad',
+        summary: 'Comprobación rápida de lazo y resistencia de puesta a tierra en derivaciones o bajadas con tenaza simple UT278A.',
+        tags: ['spat', 'tenaza simple', 'ut278a', 'pinza', 'tierra', 'pro-05', 'pro-mhc-05']
+      },
+      {
+        id: 'pro_06',
+        code: 'PRO-MHC-06',
+        title: 'Prueba de Aislación BT',
+        file: 'pro_mhc_06_prueba_de_aislacion_bt.html',
+        category: 'AISLACION_BT_TE1',
+        categoryLabel: 'Aislación, Hi-Pot y Verificación BT',
+        summary: 'Ensayo de resistencia de aislación en conductores, alimentadores y circuitos de baja tensión con megóhmetro.',
+        tags: ['aislacion', 'megohmetro', 'bt', 'baja tension', 'rc', 'pro-06', 'pro-mhc-06']
+      },
+      {
+        id: 'pro_07',
+        code: 'PRO-MHC-07',
+        title: 'Prueba Hi-Pot CC',
+        file: 'pro_mhc_07_prueba_hi_pot_cc.html',
+        category: 'AISLACION_BT_TE1',
+        categoryLabel: 'Aislación, Hi-Pot y Verificación BT',
+        summary: 'Prueba dieléctrica de rigidez con corriente continua (Hi-Pot DC) y registro de corrientes de fuga en aislamiento.',
+        tags: ['hi-pot', 'hipot', 'cc', 'dc', 'dielectrica', 'pro-07', 'pro-mhc-07']
+      },
+      {
+        id: 'pro_08',
+        code: 'PRO-MHC-08',
+        title: 'Verificación Inicial BT RIC N° 19',
+        file: 'pro_mhc_08_verificacion_inicial_bt_ric_n_19.html',
+        category: 'AISLACION_BT_TE1',
+        categoryLabel: 'Aislación, Hi-Pot y Verificación BT',
+        summary: 'Verificación inicial y pruebas reglamentarias de instalaciones de consumo en baja tensión conforme al Pliego RIC N° 19.',
+        tags: ['verificacion inicial', 'ric 19', 'ric n 19', 'bt', 'sec', 'pro-08', 'pro-mhc-08']
+      },
+      {
+        id: 'mhc_te1',
+        code: 'TE-1 / TERRENO',
+        title: 'Terreno / Declaración TE-1',
+        file: 'mhc_terreno_te_1.html',
+        category: 'AISLACION_BT_TE1',
+        categoryLabel: 'Aislación, Hi-Pot y Verificación BT',
+        summary: 'Levantamiento y registro de antecedentes de inspección en terreno asociados a declaración eléctrica TE-1 ante la SEC.',
+        tags: ['te-1', 'te1', 'terreno', 'declaracion', 'sec', 'tramite']
+      },
+      {
+        id: 'pro_09',
+        code: 'PRO-MHC-09',
+        title: 'Termografía BT / MT',
+        file: 'pro_mhc_09_termografia_bt_mt.html',
+        category: 'TERMOGRAFIA_RED_FUGAS',
+        categoryLabel: 'Termografía, Calidad de Red y Fugas',
+        summary: 'Inspección termográfica infrarroja de tableros, conexiones, barras y equipos en baja y media tensión (BT / MT).',
+        tags: ['termografia', 'infrarroja', 'bt', 'mt', 'temperatura', 'hot spot', 'pro-09', 'pro-mhc-09']
+      },
+      {
+        id: 'pro_10',
+        code: 'PRO-MHC-10',
+        title: 'Instalación Analizador de Redes / Custodia',
+        file: 'pro_mhc_10_instalacion_de_analizador_de_redes.html',
+        category: 'TERMOGRAFIA_RED_FUGAS',
+        categoryLabel: 'Termografía, Calidad de Red y Fugas',
+        summary: 'Instalación, verificación de conexiones y cadena de custodia de analizador de calidad de energía y redes eléctricas.',
+        tags: ['analizador de redes', 'calidad de energia', 'custodia', 'armonicos', 'pro-10', 'pro-mhc-10']
+      },
+      {
+        id: 'pro_11',
+        code: 'PRO-MHC-11',
+        title: 'Medición de Corrientes de Fuga',
+        file: 'pro_mhc_11_medicion_de_corrientes_de_fuga.html',
+        category: 'TERMOGRAFIA_RED_FUGAS',
+        categoryLabel: 'Termografía, Calidad de Red y Fugas',
+        summary: 'Medición de corrientes de fuga a tierra mediante pinza miliamperimétrica de alta resolución y evaluación frente a RCD.',
+        tags: ['corrientes de fuga', 'fuga', 'rcd', 'diferencial', 'pinza', 'pro-11', 'pro-mhc-11']
+      }
+    ];
+
+    // =========================================================================
+    // ESTADO PERSISTENTE EN LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_FAVS_KEY = 'MHC_HUB_FAVORITES_V1';
+    const STORAGE_MODE_KEY = 'MHC_HUB_LAUNCH_MODE_V1';
+
+    let state = {
+      searchQuery: '',
+      category: 'ALL',
+      favorites: loadFavorites(),
+      launchMode: loadLaunchMode()
+    };
+
+    function loadFavorites() {
+      try {
+        const raw = localStorage.getItem(STORAGE_FAVS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        return [];
+      }
+    }
+
+    function saveFavorites() {
+      try {
+        localStorage.setItem(STORAGE_FAVS_KEY, JSON.stringify(state.favorites));
+      } catch (err) {
+        console.warn('No se pudieron guardar los favoritos en localStorage:', err);
+      }
+    }
+
+    function loadLaunchMode() {
+      try {
+        const saved = localStorage.getItem(STORAGE_MODE_KEY);
+        return saved === 'viewer' ? 'viewer' : 'direct';
+      } catch (err) {
+        return 'direct';
+      }
+    }
+
+    function saveLaunchMode() {
+      try {
+        localStorage.setItem(STORAGE_MODE_KEY, state.launchMode);
+      } catch (err) {
+        console.warn('No se pudo guardar el modo de apertura:', err);
+      }
+    }
+
+    // =========================================================================
+    // FILTRADO, BÚSQUEDA Y RENDERIZADO
+    // =========================================================================
+    function handleSearchInput(val) {
+      state.searchQuery = val.trim().toLowerCase();
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', state.searchQuery.length === 0);
+      }
+      renderAll();
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('searchInput');
+      if (input) {
+        input.value = '';
+        input.focus();
+      }
+      handleSearchInput('');
+    }
+
+    function selectCategory(cat) {
+      state.category = cat;
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        const isActive = btn.getAttribute('data-category') === cat;
+        if (isActive) {
+          btn.className = 'cat-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-blue-600 text-white shadow-xs';
+        } else {
+          btn.className = 'cat-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-slate-100 text-slate-700 hover:bg-slate-200';
+        }
+      });
+      renderAll();
+    }
+
+    function resetFilters() {
+      state.category = 'ALL';
+      state.searchQuery = '';
+      const input = document.getElementById('searchInput');
+      if (input) input.value = '';
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (clearBtn) clearBtn.classList.add('hidden');
+      selectCategory('ALL');
+    }
+
+    function setLaunchMode(mode) {
+      state.launchMode = mode === 'viewer' ? 'viewer' : 'direct';
+      saveLaunchMode();
+      syncLaunchModeButtons();
+      renderAll();
+      showToast(
+        state.launchMode === 'viewer'
+          ? 'Modo Visor Integrado activado (abre dentro de esta ventana)'
+          : 'Modo Apertura Directa activado (./archivo.html)'
+      );
+    }
+
+    function syncLaunchModeButtons() {
+      const directBtn = document.getElementById('modeDirectBtn');
+      const viewerBtn = document.getElementById('modeViewerBtn');
+      if (!directBtn || !viewerBtn) return;
+
+      if (state.launchMode === 'direct') {
+        directBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-slate-900 text-white shadow-xs';
+        viewerBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:bg-slate-200';
+      } else {
+        viewerBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-blue-600 text-white shadow-xs';
+        directBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:bg-slate-200';
+      }
+    }
+
+    function toggleFavorite(protocolId, event) {
+      if (event) event.stopPropagation();
+      const idx = state.favorites.indexOf(protocolId);
+      let added = false;
+      if (idx === -1) {
+        state.favorites.push(protocolId);
+        added = true;
+      } else {
+        state.favorites.splice(idx, 1);
+      }
+      saveFavorites();
+      renderAll();
+      const item = PROTOCOLS.find(p => p.id === protocolId);
+      if (item) {
+        showToast(added ? `★ "${item.code}" agregado a Frecuentes` : `"${item.code}" quitado de Frecuentes`);
+      }
+    }
+
+    function matchesFilter(protocol) {
+      const catMatch = state.category === 'ALL' || protocol.category === state.category;
+      if (!catMatch) return false;
+
+      if (!state.searchQuery) return true;
+      const haystack = [
+        protocol.code,
+        protocol.title,
+        protocol.file,
+        protocol.categoryLabel,
+        protocol.summary,
+        ...(protocol.tags || [])
+      ].join(' ').toLowerCase();
+
+      return haystack.includes(state.searchQuery);
+    }
+
+    function getCategoryBadgeClass(category) {
+      switch (category) {
+        case 'SPAT_RESISTIVIDAD':
+          return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+        case 'AISLACION_BT_TE1':
+          return 'bg-blue-50 text-blue-800 border-blue-200';
+        case 'TERMOGRAFIA_RED_FUGAS':
+          return 'bg-amber-50 text-amber-800 border-amber-200';
+        default:
+          return 'bg-slate-100 text-slate-700 border-slate-200';
+      }
+    }
+
+    function buildProtocolCard(protocol, isFavSection = false) {
+      const relativeHref = `./${protocol.file}`;
+      const isFav = state.favorites.includes(protocol.id);
+      const badgeClass = getCategoryBadgeClass(protocol.category);
+
+      const primaryActionHtml = state.launchMode === 'viewer'
+        ? `<button type="button" onclick="openInViewer('${protocol.id}')" class="flex-1 bg-blue-600 hover:bg-blue-700 active:scale-98 text-white text-xs sm:text-sm font-bold py-2.5 px-4 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5">
+             <span>Abrir en Visor</span>
+             <span aria-hidden="true">&rarr;</span>
+           </button>
+           <a href="${relativeHref}" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-2.5 px-3 rounded-xl transition flex items-center justify-center" title="Abrir ruta directa ./${protocol.file}">
+             ↗
+           </a>`
+        : `<a href="${relativeHref}" class="flex-1 bg-slate-900 hover:bg-blue-700 active:scale-98 text-white text-xs sm:text-sm font-bold py-2.5 px-4 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5">
+             <span>Abrir Protocolo</span>
+             <span aria-hidden="true">&rarr;</span>
+           </a>
+           <button type="button" onclick="openInViewer('${protocol.id}')" class="bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 text-xs font-bold py-2.5 px-3 rounded-xl transition flex items-center justify-center" title="Abrir en visor integrado">
+             Visor
+           </button>`;
+
+      return `
+        <article class="bg-white rounded-2xl shadow-sm border ${isFav ? 'border-amber-300/90' : 'border-slate-200'} hover:border-blue-300 hover:shadow-md transition p-4 sm:p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="bg-slate-900 text-white text-[11px] font-extrabold px-2.5 py-1 rounded-lg tracking-wide">
+                  ${protocol.code}
+                </span>
+                <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg border ${badgeClass}">
+                  ${protocol.categoryLabel}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onclick="toggleFavorite('${protocol.id}', event)"
+                aria-label="${isFav ? 'Quitar de favoritos' : 'Marcar como favorito'}"
+                title="${isFav ? 'Quitar de favoritos' : 'Marcar como favorito'}"
+                class="w-9 h-9 rounded-xl border flex items-center justify-center text-lg transition shrink-0 ${isFav ? 'bg-amber-50 border-amber-300 text-amber-500' : 'bg-slate-50 border-slate-200 text-slate-400 hover:text-amber-500 hover:border-amber-200'}"
+              >
+                ${isFav ? '★' : '☆'}
+              </button>
+            </div>
+
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900 leading-snug">
+                ${protocol.title}
+              </h3>
+              <p class="text-[11px] font-mono text-slate-500 mt-0.5 truncate" title="${relativeHref}">
+                ${relativeHref}
+              </p>
+            </div>
+
+            <p class="text-xs text-slate-600 leading-relaxed">
+              ${protocol.summary}
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+            ${primaryActionHtml}
+          </div>
+        </article>
+      `;
+    }
+
+    function renderAll() {
+      const filtered = PROTOCOLS.filter(matchesFilter);
+      const favProtocols = PROTOCOLS.filter(p => state.favorites.includes(p.id) && matchesFilter(p));
+
+      const favSection = document.getElementById('favoritesSection');
+      const favGrid = document.getElementById('favoritesGrid');
+      const favCountLabel = document.getElementById('favoritesCountLabel');
+
+      if (favProtocols.length > 0) {
+        favSection.classList.remove('hidden');
+        favCountLabel.textContent = `${favProtocols.length} protocolo${favProtocols.length > 1 ? 's' : ''}`;
+        favGrid.innerHTML = favProtocols.map(p => buildProtocolCard(p, true)).join('');
+      } else {
+        favSection.classList.add('hidden');
+        favGrid.innerHTML = '';
+      }
+
+      const grid = document.getElementById('protocolsGrid');
+      const emptyState = document.getElementById('emptyState');
+      const summary = document.getElementById('resultsSummary');
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        summary.textContent = '0 resultados';
+      } else {
+        emptyState.classList.add('hidden');
+        grid.innerHTML = filtered.map(p => buildProtocolCard(p, false)).join('');
+        summary.textContent = `Mostrando ${filtered.length} de ${PROTOCOLS.length} protocolos`;
+      }
+    }
+
+    // =========================================================================
+    // VISOR INTEGRADO, MODAL DE AYUDA Y TOAST
+    // =========================================================================
+    function openInViewer(protocolId) {
+      const protocol = PROTOCOLS.find(p => p.id === protocolId);
+      if (!protocol) return;
+
+      const relativeHref = `./${protocol.file}`;
+      document.getElementById('viewerTitle').textContent = `${protocol.code} • ${protocol.title}`;
+      document.getElementById('viewerFileSubtitle').textContent = `Ruta relativa: ${relativeHref}`;
+      const extLink = document.getElementById('viewerExternalLink');
+      extLink.href = relativeHref;
+
+      const iframe = document.getElementById('viewerIframe');
+      iframe.src = relativeHref;
+
+      document.getElementById('viewerModal').classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeViewerModal() {
+      const modal = document.getElementById('viewerModal');
+      const iframe = document.getElementById('viewerIframe');
+      modal.classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+      if (iframe) iframe.src = '';
+    }
+
+    function toggleGuideModal(show) {
+      const modal = document.getElementById('guideModal');
+      if (!modal) return;
+      modal.classList.toggle('hidden', !show);
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncLaunchModeButtons();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
