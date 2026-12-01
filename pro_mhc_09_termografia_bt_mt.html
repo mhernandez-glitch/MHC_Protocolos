@@ -37,6 +37,10 @@
       cursor: crosshair;
     }
     @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
       body { background: #ffffff !important; }
       header, nav, #tabProyecto, #tabTermografia, #cierreControls, #toast, #modalBackup {
         display: none !important;
@@ -60,10 +64,21 @@
   <!-- Barra Superior Fija -->
   <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <div class="bg-blue-600 p-2 rounded-xl font-extrabold text-sm tracking-tight shadow-inner">
-          MHC
+      <div class="flex items-center gap-3">
+        <!-- Logo Corporativo MHC Ingeniería -->
+        <div class="bg-white text-slate-900 px-2.5 py-1.5 rounded-xl shadow-inner flex items-center gap-2 border border-slate-200">
+          <svg class="w-6 h-6 shrink-0" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo MHC Ingeniería">
+            <rect x="2" y="2" width="32" height="32" rx="8" fill="#0f172a"/>
+            <path d="M8 24V12L14.5 19.5L21 12V24" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="26.5" cy="14" r="3" fill="#f59e0b"/>
+            <path d="M24.5 24H28.5" stroke="#34d399" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+          <div class="leading-none pr-0.5">
+            <span class="block text-xs font-extrabold tracking-tight text-slate-900">MHC</span>
+            <span class="block text-[9px] font-bold uppercase tracking-wider text-blue-700">Ingeniería</span>
+          </div>
         </div>
+
         <div>
           <h1 class="text-sm sm:text-base font-bold leading-tight">PRO-MHC-09 • Inspección y Análisis Termográfico (BT / MT)</h1>
           <p class="text-[11px] text-slate-300 flex items-center gap-1.5">
@@ -673,6 +688,30 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function renderMhcLogo(variant = 'light') {
+      const isDarkText = variant === 'light';
+      const boxClass = isDarkText
+        ? 'bg-slate-900 text-white border-slate-800'
+        : 'bg-slate-50 text-slate-900 border-slate-300';
+      const titleColor = isDarkText ? 'text-white' : 'text-slate-900';
+      const subColor = isDarkText ? 'text-sky-300' : 'text-blue-700';
+
+      return `
+        <div class="inline-flex items-center gap-2.5 px-3 py-2 rounded-xl border ${boxClass}">
+          <svg class="w-8 h-8 shrink-0" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo MHC Ingeniería">
+            <rect x="2" y="2" width="32" height="32" rx="8" fill="#0f172a"/>
+            <path d="M8 24V12L14.5 19.5L21 12V24" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="26.5" cy="14" r="3" fill="#f59e0b"/>
+            <path d="M24.5 24H28.5" stroke="#34d399" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+          <div class="text-left leading-tight">
+            <span class="block text-sm font-extrabold tracking-tight ${titleColor}">MHC INGENIERÍA</span>
+            <span class="block text-[10px] font-bold uppercase tracking-wider ${subColor}">Ingeniería Eléctrica SpA</span>
+          </div>
+        </div>
+      `;
     }
 
     function initDB() {
@@ -1585,11 +1624,13 @@
         }).join('');
 
       area.innerHTML = `
-        <div class="flex flex-wrap items-start justify-between border-b-2 border-slate-900 pb-3 gap-2">
-          <div>
-            <p class="text-xs font-extrabold tracking-widest text-blue-700 uppercase">MHC Ingeniería Eléctrica SpA</p>
-            <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">INFORME PRELIMINAR • PRO-MHC-09 (INSPECCIÓN TERMOGRÁFICA BT / MT)</h3>
-            <p class="text-xs text-slate-600">Pliego Técnico Normativo RIC N° 19 • Estándares IEEE / IEC</p>
+        <div class="flex flex-wrap items-start justify-between border-b-2 border-slate-900 pb-3 gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            ${renderMhcLogo('dark')}
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">INFORME PRELIMINAR • PRO-MHC-09 (INSPECCIÓN TERMOGRÁFICA BT / MT)</h3>
+              <p class="text-xs text-slate-600">Pliego Técnico Normativo RIC N° 19 • Estándares IEEE / IEC</p>
+            </div>
           </div>
           <div class="text-right text-xs">
             <p><strong>Fecha:</strong> ${escapeHtml(p.fecha || '-')}</p>
