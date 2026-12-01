@@ -63,15 +63,13 @@
 
   <!-- Barra Superior Fija -->
   <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
-    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-3">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
         <!-- Logo MHC Ingeniería Eléctrica SpA (Banner Superior) -->
-        <div class="bg-white px-2.5 py-1.5 rounded-xl shadow-inner flex items-center justify-center border border-slate-200 shrink-0">
-          <img src="./Logo MHC SpA.jpg" alt="MHC Ingeniería Eléctrica SpA" class="h-9 w-auto object-contain" />
-        </div>
+        <img src="./Logo MHC SpA.jpg" alt="MHC Ingeniería Eléctrica SpA" class="h-10 w-auto object-contain shrink-0" />
 
-        <div>
-          <h1 class="text-sm sm:text-base font-bold leading-tight">PRO-MHC-10 • Instalación de Analizador de Redes y Acta de Custodia</h1>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold leading-tight truncate">PRO-MHC-10 • Instalación de Analizador de Redes y Acta de Custodia</h1>
           <p class="text-[11px] text-slate-300 flex items-center gap-1.5">
             <span id="saveIndicator" class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
             <span id="saveStatusText">Autoguardado local listo</span>
@@ -79,7 +77,7 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 shrink-0">
         <button type="button" onclick="openModal('modalBackup')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700 transition">
           Gestión / Limpiar
         </button>
@@ -714,9 +712,6 @@
   </div>
 
   <script>
-    // =========================================================================
-    // ESTADO GLOBAL Y BASE DE DATOS LOCAL (INDEXEDDB)
-    // =========================================================================
     const DB_NAME = 'MHC_PRO10_ANALISIS_RED_DB_v1';
     const DB_VERSION = 1;
     let db = null;
@@ -902,9 +897,6 @@
       tx.objectStore('media').delete(mediaId);
     }
 
-    // =========================================================================
-    // NAVEGACIÓN, MODALES Y UTILIDADES DE FORMULARIO
-    // =========================================================================
     function switchTab(tabId) {
       ['tabSetup', 'tabMontaje', 'tabCustodia'].forEach(id => {
         const el = document.getElementById(id);
@@ -1015,9 +1007,6 @@
       return d.toLocaleDateString('es-CL') + ' ' + d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
     }
 
-    // =========================================================================
-    // PESTAÑA 1 & 3: CARGA Y GUARDADO DE CAMPOS DEL PROYECTO
-    // =========================================================================
     function populateProjectFields() {
       const p = appState.project;
       document.getElementById('proj_nombre').value = p.nombre || '';
@@ -1171,9 +1160,6 @@
       showToast('Texto estándar de custodia restaurado');
     }
 
-    // =========================================================================
-    // PESTAÑA 2: EVIDENCIA FOTOGRÁFICA ESTRUCTURADA Y NOTAS DE VOZ
-    // =========================================================================
     const CATEGORY_LABELS = {
       cat_conexion: '1_Conexionado_Barras_Rogowski',
       cat_pantalla: '2_Pantalla_Analizador_Encendido',
@@ -1315,9 +1301,6 @@
       if (badgePhotos) badgePhotos.textContent = totalPhotos;
     }
 
-    // =========================================================================
-    // GRABACIÓN DE NOTAS DE VOZ MÚLTIPLES (MEDIARECORDER + INDEXEDDB)
-    // =========================================================================
     let activeRecorder = null;
     let audioChunks = [];
 
@@ -1420,9 +1403,6 @@
       showToast('Nota de voz eliminada');
     }
 
-    // =========================================================================
-    // LIENZOS DE FIRMA TÁCTIL / STYLUS Y ACTA IMPRIMIBLE PDF
-    // =========================================================================
     function toggleClienteSignature(skipSave) {
       const checked = document.getElementById('sig_cli_presente').checked;
       document.getElementById('sigClientBox').classList.toggle('hidden', !checked);
@@ -1555,12 +1535,10 @@
       }
 
       area.innerHTML = `
-        <!-- Encabezado Corporativo Formal con Logo Blanco MHC -->
+        <!-- Encabezado Corporativo Formal con Logo MHC -->
         <div class="flex flex-wrap items-start justify-between border-b-2 border-slate-900 pb-3 gap-3">
           <div class="flex flex-wrap items-center gap-3">
-            <div class="bg-slate-900 px-3 py-2 rounded-xl flex items-center justify-center shrink-0">
-              <img src="./Logo MHC SpA Blanco.png" alt="MHC Ingeniería Eléctrica SpA" class="h-10 w-auto object-contain" />
-            </div>
+            <img src="./Logo MHC SpA.jpg" alt="MHC Ingeniería Eléctrica SpA" class="h-10 w-auto object-contain shrink-0" />
             <div>
               <h3 class="text-base sm:text-lg font-extrabold text-slate-900">PRO-MHC-10 • ACTA DE INSTALACIÓN DE ANALIZADOR DE REDES Y CUSTODIA</h3>
               <p class="text-[11px] text-slate-600">Pliegos Técnicos Normativos RIC N° 02, RIC N° 03, RIC N° 06 y RIC N° 19 (SEC)</p>
@@ -1573,7 +1551,6 @@
           </div>
         </div>
 
-        <!-- 1. Antecedentes Generales -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
           <p><strong>Proyecto / Obra:</strong> ${p.nombre || 'No especificado'}</p>
           <p><strong>Cliente / Mandante:</strong> ${p.cliente || 'No especificado'}</p>
@@ -1582,7 +1559,6 @@
           <p class="sm:col-span-2"><strong>Responsable Técnico MHC:</strong> ${p.responsable || '-'}</p>
         </div>
 
-        <!-- 2. Instrumento y Setup de Adquisición -->
         <div>
           <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">1. Instrumento de Medición y Configuración de Adquisición (Setup)</h4>
           <table class="w-full text-[11px] border-collapse">
@@ -1619,7 +1595,6 @@
           </table>
         </div>
 
-        <!-- 3. Lectura Preliminar In Situ y Checklist de Resguardo -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
             <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">2. Lectura Preliminar In Situ (Verificación Inicial)</h4>
@@ -1673,7 +1648,6 @@
         </div>
         ` : ''}
 
-        <!-- 4. Cláusula de Entrega en Custodia y Responsabilidad -->
         <div class="border-2 border-slate-800 rounded-xl p-3.5 bg-amber-50/40 space-y-1.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-900">4. Acta de Entrega en Custodia y Responsabilidad del Equipamiento</h4>
@@ -1685,7 +1659,6 @@
           <p class="text-xs text-slate-900 leading-relaxed text-justify">${p.cust_clausula_texto || ''}</p>
         </div>
 
-        <!-- 5. Respaldo Fotográfico del Montaje -->
         ${photoCards.length > 0 ? `
         <div>
           <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">5. Respaldo Fotográfico del Montaje y Resguardo (${photoCards.length} fotos)</h4>
@@ -1695,7 +1668,6 @@
         </div>
         ` : ''}
 
-        <!-- 6. Validación y Firmas de Responsabilidad -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4">
           <div class="text-center border-t border-slate-400 pt-2">
             <p class="text-[10px] font-bold uppercase text-slate-500 mb-1">Entrega Conforme • Responsable Técnico MHC</p>
@@ -1726,9 +1698,6 @@
       });
     }
 
-    // =========================================================================
-    // LIMPIAR BASE LOCAL PARA NUEVA INSTALACIÓN
-    // =========================================================================
     let clearConfirmStep = false;
     async function clearAllDataConfirm() {
       const btn = document.getElementById('btnConfirmClear');
@@ -1795,9 +1764,6 @@
       showToast('Base limpia. Lista para nueva instalación.');
     }
 
-    // =========================================================================
-    // EXPORTACIÓN CONSOLIDADA EN .ZIP (EXCEL MULTIPESTAÑA + FOTOS + AUDIOS + FIRMAS)
-    // =========================================================================
     async function exportPackageZIP() {
       const btn = document.getElementById('btnExportZip');
       btn.disabled = true;
@@ -1927,7 +1893,6 @@
       }
     }
 
-    // Iniciar aplicación al cargar ventana
     window.onload = loadInitialState;
   </script>
 </body>
