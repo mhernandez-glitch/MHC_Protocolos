@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MHC Ingeniería | PRO-MHC-03 Resistividad de Terreno (Schlumberger)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+    .tab-active {
+      border-bottom: 3px solid #4f46e5;
+      color: #4338ca;
+      background-color: #eef2ff;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .sig-canvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+    @media print {
+      body { background: #ffffff !important; }
+      header, nav, #tabProyecto, #tabMediciones, #cierreControls, #toast, #modalBackup {
+        display: none !important;
+      }
+      #tabCierre {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #printReportArea {
+        display: block !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Barra Superior Fija -->
+  <header class="bg-[#0a132c] text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <!-- Logo Oficial MHC Ingeniería Eléctrica SpA -->
+        <div class="shrink-0">
+          <svg class="h-10 sm:h-11 w-auto" viewBox="0 0 265 82" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="mhcBoltGradDark" x1="20" y1="8" x2="62" y2="74" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#22d3ee"/>
+                <stop offset="55%" stop-color="#0ea5e9"/>
+                <stop offset="100%" stop-color="#1d4ed8"/>
+              </linearGradient>
+            </defs>
+            <g stroke="#0ea5e9" stroke-width="1.6" stroke-linecap="round">
+              <path d="M35 20L26 11H21"/><circle cx="19" cy="11" r="2"/>
+              <path d="M31 28H15"/><circle cx="12.5" cy="28" r="2"/>
+              <path d="M28 36H11"/><circle cx="8.5" cy="36" r="2"/>
+              <path d="M26 44H15L10 49H7"/><circle cx="5" cy="49" r="2"/>
+              <path d="M33 53H22L16 59H11"/><circle cx="8.5" cy="59" r="2"/>
+              <path d="M35 61L26 70H21"/><circle cx="19" cy="70" r="2"/>
+            </g>
+            <g stroke="#0ea5e9" stroke-width="1.6" stroke-linecap="round">
+              <path d="M51 20L60 11H65"/><circle cx="67" cy="11" r="2"/>
+              <path d="M55 28H71"/><circle cx="73.5" cy="28" r="2"/>
+              <path d="M58 36H75"/><circle cx="77.5" cy="36" r="2"/>
+              <path d="M56 44H69L74 49H77"/><circle cx="79" cy="49" r="2"/>
+              <path d="M51 53H63L69 59H74"/><circle cx="76.5" cy="59" r="2"/>
+              <path d="M49 61L58 70H63"/><circle cx="65" cy="70" r="2"/>
+            </g>
+            <path d="M49 6L23 44H41L34 76L63 36H45L49 6Z" fill="url(#mhcBoltGradDark)"/>
+            <text x="64" y="45" fill="#ffffff" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="31" letter-spacing="1">MHC</text>
+            <text x="65" y="59" fill="#e2e8f0" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="9.2" letter-spacing="1.8">INGENIERÍA ELÉCTRICA</text>
+            <text x="65" y="71" fill="#e2e8f0" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="9.2" letter-spacing="1.8">SPA</text>
+          </svg>
+        </div>
+        <div class="border-l border-slate-700 pl-3">
+          <h1 class="text-xs sm:text-sm font-bold leading-tight text-indigo-300">PRO-MHC-03 • Resistividad Schlumberger</h1>
+          <p class="text-[11px] text-slate-300 flex items-center gap-1.5">
+            <span id="saveIndicator" class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="saveStatusText">Autoguardado local listo</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="requestGPSLocation(true)" id="btnGpsStatus" title="Actualizar ubicación GPS" class="bg-slate-800 hover:bg-slate-700 text-indigo-300 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700 transition flex items-center gap-1.5 max-w-[240px] sm:max-w-xs">
+          <span>📍</span>
+          <span id="gpsStatusText" class="truncate">GPS Listo</span>
+        </button>
+        <button onclick="openModal('modalBackup')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700 transition">
+          Gestión / Limpiar
+        </button>
+        <button onclick="exportPackageZIP()" id="btnExportZip" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold shadow transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+          Exportar ZIP
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegación por Pestañas -->
+    <nav class="bg-white text-slate-600 border-b border-slate-200 overflow-x-auto no-scrollbar">
+      <div class="max-w-6xl mx-auto flex">
+        <button onclick="switchTab('tabProyecto')" id="btn-tabProyecto" class="tab-active flex-1 min-w-[140px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
+          1. Obra & Suelo
+        </button>
+        <button onclick="switchTab('tabMediciones')" id="btn-tabMediciones" class="flex-1 min-w-[185px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
+          2. Sondajes Schlumberger (<span id="countLineas">0</span>)
+        </button>
+        <button onclick="switchTab('tabCierre')" id="btn-tabCierre" class="flex-1 min-w-[145px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap text-indigo-700">
+          3. Cierre & PDF
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Contenedor Principal -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 pb-24">
+
+    <!-- =========================================================
+         PESTAÑA 1: ANTECEDENTES DE OBRA, SUELO E INSTRUMENTO
+         ========================================================= -->
+    <section id="tabProyecto" class="space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Antecedentes de la Obra y Caracterización Geotécnica</h2>
+            <p class="text-xs text-slate-500">Protocolo PRO-MHC-03 • Método de Schlumberger 4 Electrodos (RIC N° 06 SEC / IEEE Std 81 / IEC 60364-6).</p>
+          </div>
+          <label class="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold py-1.5 px-3 cursor-pointer text-xs">
+            🖼️ <span id="lbl_custom_logo">Logo MHC (SVG activo)</span>
+            <input type="file" id="inp_custom_logo" accept="image/*" onchange="onCustomLogoUpload(event)" class="hidden" />
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Proyecto / Obra *</label>
+            <input type="text" id="proj_nombre" oninput="saveProjectData()" placeholder="Ej: Subestación / Planta / Sitio..." class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Cliente / Mandante *</label>
+            <select id="proj_cliente_sel" onchange="onClienteSelectChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none">
+              <option value="Bureau Veritas">Bureau Veritas</option>
+              <option value="Cesmec">Cesmec</option>
+              <option value="Otro">Otro (Escribir manualmente)</option>
+            </select>
+            <input type="text" id="proj_cliente" oninput="saveProjectData()" value="Bureau Veritas" placeholder="Nombre del mandante" class="hidden mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Ubicación / Dirección</label>
+            <input type="text" id="proj_direccion" oninput="saveProjectData()" placeholder="Ej: Ruta 5 Norte Km..., Comuna" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Fecha Medición</label>
+            <input type="date" id="proj_fecha" oninput="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tipo de Terreno</label>
+            <select id="proj_tipo_terreno" onchange="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none">
+              <option value="Estabilizado (Base Granular / Piedra)">Estabilizado (Base Granular / Piedra)</option>
+              <option value="Rocoso">Rocoso</option>
+              <option value="Pedregoso">Pedregoso</option>
+              <option value="Arenoso">Arenoso</option>
+              <option value="Arcilla">Arcilla</option>
+              <option value="Lecho de río">Lecho de río</option>
+              <option value="Tierra Vegetal">Tierra Vegetal</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Condición de Suelo</label>
+            <select id="proj_cond_suelo" onchange="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none">
+              <option value="Compactado / Seco">Compactado / Seco</option>
+              <option value="Compactado / Húmedo">Compactado / Húmedo</option>
+              <option value="Suelto / Seco">Suelto / Seco</option>
+              <option value="Suelto / Húmedo">Suelto / Húmedo</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-3.5 pt-3.5 border-t border-slate-100">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Temp. (°C)</label>
+            <input type="number" step="0.1" id="proj_temp" oninput="saveProjectData()" placeholder="22" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Humedad Rel. (%)</label>
+            <input type="number" step="1" id="proj_hum" oninput="saveProjectData()" placeholder="50" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Condición Climática</label>
+            <select id="proj_clima" onchange="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none">
+              <option value="Soleado">Soleado</option>
+              <option value="Nublado">Nublado</option>
+              <option value="Neblina">Neblina</option>
+              <option value="Llovizna">Llovizna</option>
+              <option value="Lluvia">Lluvia</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Personal Responsable</label>
+            <select id="proj_responsable_sel" onchange="onResponsableSelectChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none">
+              <option value="Manuel Hernández Cárcamo — Ingeniero Electricista">Manuel Hernández Cárcamo — Ingeniero Electricista</option>
+              <option value="Manuel Hernández Cárcamo — Jefe de Proyecto MHC">Manuel Hernández Cárcamo — Jefe de Proyecto MHC</option>
+              <option value="Otro">Otro responsable...</option>
+            </select>
+            <input type="text" id="proj_responsable" oninput="saveProjectData()" value="Manuel Hernández Cárcamo — Ingeniero Electricista" placeholder="Nombre y cargo" class="hidden mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Telurómetro 4 Polos AEMC 6471 y Checklist de Entorno -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-3">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-700">Telurómetro 4 Polos (H - S - ES - E)</span>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Marca / Modelo</label>
+            <input type="text" id="inst_modelo" oninput="saveProjectData()" value="Telurómetro AEMC 6471" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 outline-none font-semibold" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">N° de Serie</label>
+              <input type="text" id="inst_serie" oninput="saveProjectData()" value="189387QFDV" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Ente Certificador</label>
+              <input type="text" id="inst_ente" oninput="saveProjectData()" value="CIDE USACH (CCE 455-2025)" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha Certificación</label>
+              <input type="date" id="inst_fecha" oninput="saveProjectData()" value="2025-06-18" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-3">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-amber-700">Verificación de Entorno y Simetría Schlumberger (IEEE 81)</span>
+          <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+            <input type="checkbox" id="chk_recta" onchange="saveProjectData()" checked class="mt-0.5 w-4 h-4 accent-indigo-600 rounded" />
+            <span><strong>Trayectoria rectilínea libre de interferencias:</strong> Sin cañerías metálicas, armaduras masivas ni mallas enterradas paralelas.</span>
+          </label>
+          <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+            <input type="checkbox" id="chk_simetria" onchange="saveProjectData()" checked class="mt-0.5 w-4 h-4 accent-indigo-600 rounded" />
+            <span><strong>Simetría respecto al centro:</strong> Electrodos interiores S y ES fijos a ±A/2 del centro; exteriores H y E expandidos simétricamente a distancia <em>d</em> (total 2d).</span>
+          </label>
+          <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+            <input type="checkbox" id="chk_puente" onchange="saveProjectData()" checked class="mt-0.5 w-4 h-4 accent-indigo-600 rounded" />
+            <span><strong>Configuración 4 Bornes Activa:</strong> Puente ES–E retirado; cables Rojo (H), Azul (S), Negro (ES) y Verde (E) hincados perpendicularmente.</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         PESTAÑA 2: REGISTRO DE SONDAJES SCHLUMBERGER Y CURVA
+         ========================================================= -->
+    <section id="tabMediciones" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Sondaje Eléctrico Vertical (SEV) — Método de Schlumberger</h2>
+            <p class="text-xs text-slate-500">Define la separación fija <strong>A (m)</strong> entre electrodos de potencial (S–ES) e ingresa <strong>RS-ES (Ω)</strong> por cada expansión <strong>d</strong>. Se calcula $\rho_S = 2\pi \cdot \frac{d^2 - A^2/4}{A} \cdot R_{S-ES}$.</p>
+          </div>
+          <button type="button" onclick="resetLineaForm()" class="text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-xl">Limpiar campos</button>
+        </div>
+
+        <form onsubmit="addLineaSchlumberger(event)" class="space-y-4">
+          <!-- Identificación, Separación A (m) y Foto General del Tendido -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Identificación Línea / Perfil *</label>
+              <input type="text" id="s_ident" required placeholder="Ej: Línea 01 (Norte-Sur)" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Azimut / Orientación (Opcional)</label>
+              <input type="text" id="s_azimut" placeholder="Ej: 0° N-S / Eje Mayor" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+            </div>
+            <div class="bg-indigo-50 p-2.5 rounded-xl border border-indigo-200">
+              <label class="block text-xs font-extrabold text-indigo-950 mb-1">Separación Fija Potencial A (m) *</label>
+              <div class="flex items-center gap-1.5">
+                <input type="number" min="0.1" step="0.1" id="s_A_base" value="0.6" oninput="enforceNonNegative(this); applyGlobalA(); recalcSchlumbergerLive();" class="w-full rounded-lg border-2 border-indigo-400 px-2.5 py-1.5 bg-white outline-none font-black text-indigo-950" />
+                <span class="text-[11px] font-bold text-indigo-800 whitespace-nowrap">±A/2=<span id="lbl_half_A">0.30</span>m</span>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-indigo-900 mb-1">Foto Panorámica Tendido / Centro *</label>
+              <label class="flex items-center justify-center gap-1.5 w-full rounded-xl border-2 border-dashed border-indigo-500 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 font-bold py-2.5 px-3 cursor-pointer text-xs">
+                📷 <span id="lbl_foto_tendido">Foto Panorámica Tendido *</span>
+                <input type="file" id="foto_tendido" accept="image/*" capture="environment" multiple onchange="onMultiPhotoSelect('foto_tendido', 'lbl_foto_tendido', 'Foto Panorámica Tendido *')" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Tabla de 13 Distancias Schlumberger (A editable por fila si se requiere abrir potencial en d grandes) + Gráfico en Vivo -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div class="lg:col-span-7 bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden">
+              <div class="bg-slate-800 text-white px-3.5 py-2 flex flex-wrap items-center justify-between gap-1 text-xs font-bold">
+                <span>Tabla Schlumberger (A editable por fila • Foto obligatoria por lectura)</span>
+                <span class="text-indigo-300">ρS = 2π·[(d² - A²/4)/A]·RS-ES</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs border-collapse">
+                  <thead>
+                    <tr class="bg-slate-200 text-slate-700 font-bold">
+                      <th class="py-2 px-1 text-center">A (m)</th>
+                      <th class="py-2 px-1 text-center">d (m)</th>
+                      <th class="py-2 px-1 text-center">Total (2d)</th>
+                      <th class="py-2 px-1 text-center">RS-ES (Ω)</th>
+                      <th class="py-2 px-1 text-right">ρS (Ω·m)</th>
+                      <th class="py-2 px-1 text-center">Foto *</th>
+                      <th class="py-2 px-1 text-center">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody id="schlumbergerInputRows" class="divide-y divide-slate-200 bg-white">
+                    <!-- Generado dinámicamente para d = 1,2,4,6,8,10,12,14,16,18,20,25,30 -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Gráfico Geoeléctrico en Tiempo Real + Indicadores -->
+            <div class="lg:col-span-5 space-y-3">
+              <div class="bg-slate-900 text-white rounded-2xl p-3.5 shadow-inner space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-indigo-400">Perfil Geoeléctrico Aparente (ρS vs d)</span>
+                  <span id="live_schlum_stats" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">
+                    Ingresa lecturas RS-ES (Ω)
+                  </span>
+                </div>
+                <div id="liveSchlumbergerChart" class="bg-white rounded-xl p-2 text-slate-900">
+                  <!-- SVG dinámico -->
+                </div>
+                <p id="live_schlum_detail" class="text-[11px] text-slate-300 leading-snug">
+                  Condición geométrica Schlumberger: <strong>d &gt; A/2</strong> (recomendado <strong>d ≥ 2.5·A</strong>). Si en distancias grandes <em>d</em> la señal baja, puedes aumentar <strong>A</strong> directamente en esa fila.
+                </p>
+              </div>
+
+              <!-- Tarjeta de Indicadores Rápidos -->
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-2.5">
+                  <span class="block text-[10px] font-bold text-indigo-800 uppercase">ρS Mínima</span>
+                  <span id="stat_rho_min" class="text-sm sm:text-base font-black text-slate-900">- Ω·m</span>
+                </div>
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
+                  <span class="block text-[10px] font-bold text-emerald-800 uppercase">ρS Promedio</span>
+                  <span id="stat_rho_avg" class="text-sm sm:text-base font-black text-emerald-800">- Ω·m</span>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+                  <span class="block text-[10px] font-bold text-amber-800 uppercase">ρS Máxima</span>
+                  <span id="stat_rho_max" class="text-sm sm:text-base font-black text-slate-900">- Ω·m</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Observaciones de Terreno y Notas de Voz -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-slate-100">
+            <div class="md:col-span-4">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Tendencia Estratificada de esta Línea</label>
+              <select id="s_estrato" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none text-xs sm:text-sm font-semibold">
+                <option value="Suelo descendente (Mayor humedad en profundidad)">Descendente (Capa sup. alta / Prof. conductiva)</option>
+                <option value="Suelo ascendente (Roca/estrato resistivo profundo)">Ascendente (Capa sup. baja / Prof. rocosa)</option>
+                <option value="Suelo homogéneo (Resistividad uniforme)">Homogéneo (Resistividad estable en profundidad)</option>
+                <option value="Multicapa (3 o más estratos diferenciados)">Multicapa (3 o más estratos diferenciados)</option>
+              </select>
+            </div>
+            <div class="md:col-span-8">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Observaciones de Línea / Notas de Voz</label>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input type="text" id="s_obs" placeholder="Ej: Electrodos S-ES fijos a A=0.6m; en d=20m se amplió A=2.0m para mayor señal..." class="w-full sm:flex-1 min-w-0 rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+                <button type="button" id="btn_audio_schlum" onclick="toggleAudioRecord('schlum')" class="shrink-0 justify-center bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs flex items-center gap-1.5 transition">
+                  🎙️ <span id="lbl_audio_schlum">Nota Voz</span>
+                </button>
+              </div>
+              <div id="preview_audio_schlum" class="mt-1.5 hidden"></div>
+            </div>
+          </div>
+
+          <div class="pt-1">
+            <button type="submit" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold px-6 py-3 rounded-xl shadow transition">
+              + Guardar Sondaje Schlumberger y Gráfico
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Lista de Líneas Guardadas -->
+      <div id="listaLineas" class="space-y-3"></div>
+    </section>
+
+    <!-- =========================================================
+         PESTAÑA 3: CIERRE, FIRMAS TÁCTILES/STYLUS Y REPORTE PDF
+         ========================================================= -->
+    <section id="tabCierre" class="hidden space-y-4">
+      <div id="cierreControls" class="space-y-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Análisis Técnico y Cierre PRO-MHC-03</h2>
+            <p class="text-xs text-slate-500">Describe el comportamiento estratificado del suelo, firma con lápiz o dedo y genera el PDF con las curvas Schlumberger.</p>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Comportamiento Estratificado del Suelo (RIC N° 06 / IEEE 81)</label>
+              <textarea id="cierre_estrato" rows="2" oninput="saveProjectData(); renderPrintableReport();" placeholder="Ej: El perfil geoeléctrico Schlumberger evidencia un estrato superficial de mayor resistividad y una capa profunda conductiva..." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none text-sm"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Observaciones de Terreno</label>
+              <textarea id="cierre_obs" rows="2" oninput="saveProjectData(); renderPrintableReport();" placeholder="Ej: Expansiones simétricas H y E libres de estructuras metálicas enterradas..." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none text-sm"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel de Firmas -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-700">Medición Efectuada Por (Instalador / Responsable)</span>
+              <button type="button" onclick="clearSignature('sigInstaller')" class="text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg">Limpiar firma</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input type="text" id="sig_inst_nombre" oninput="saveProjectData(); renderPrintableReport();" value="Manuel Hernández Cárcamo" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs font-semibold outline-none" />
+              <input type="text" id="sig_inst_cargo" oninput="saveProjectData(); renderPrintableReport();" value="Ingeniero Electricista • MHC Ingeniería" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs outline-none" />
+            </div>
+            <div class="border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 overflow-hidden relative">
+              <canvas id="sigInstaller" class="sig-canvas w-full h-40 block"></canvas>
+              <span class="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400 font-semibold">Firme aquí con lápiz o dedo</span>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <input type="checkbox" id="sig_cli_presente" onchange="toggleClienteSignature()" class="w-4 h-4 accent-indigo-600 rounded" />
+                <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">V°B° Cliente / Mandante Presente (Opcional)</span>
+              </label>
+              <button type="button" id="btnClearCliSig" onclick="clearSignature('sigClient')" class="hidden text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg">Limpiar firma</button>
+            </div>
+            <div id="sigClientDisabledMsg" class="py-12 px-4 text-center rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-500">
+              Si el inspector del mandante está en terreno y desea firmar, activa la casilla superior.
+            </div>
+            <div id="sigClientBox" class="hidden space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input type="text" id="sig_cli_nombre" oninput="saveProjectData(); renderPrintableReport();" placeholder="Nombre representante mandante" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs font-semibold outline-none" />
+                <input type="text" id="sig_cli_cargo" oninput="saveProjectData(); renderPrintableReport();" placeholder="Cargo / Empresa (Ej: Inspector BV)" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs outline-none" />
+              </div>
+              <div class="border-2 border-dashed border-emerald-300 rounded-xl bg-slate-50 overflow-hidden relative">
+                <canvas id="sigClient" class="sig-canvas w-full h-40 block"></canvas>
+                <span class="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400 font-semibold">Firma recepción mandante</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-md">
+          <div>
+            <p class="text-sm font-bold">Reporte Preliminar PRO-MHC-03 (Con Curvas Geoeléctricas Schlumberger)</p>
+            <p class="text-xs text-slate-300">Incluye logo corporativo MHC, tabla de 13 distancias (A, d, RS-ES, ρS), gráficos y firmas.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="renderPrintableReport(); showToast('Vista preliminar actualizada');" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition">
+              🔄 Actualizar Vista Previa
+            </button>
+            <button type="button" onclick="downloadStandaloneReportHTML()" class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition">
+              📥 Descargar Reporte (Imprimir/PDF)
+            </button>
+            <button type="button" onclick="triggerPrintPDF()" class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-bold px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow transition flex items-center gap-1.5">
+              📄 Imprimir / Guardar PDF
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vista Preliminar Imprimible -->
+      <div id="printReportArea" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 text-slate-900 space-y-5"></div>
+    </section>
+
+  </main>
+
+  <!-- Toast Flotante -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-2xl shadow-xl border border-slate-700 transition-all"></div>
+
+  <!-- Modal Gestión / Limpiar -->
+  <div id="modalBackup" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-slate-900">Gestión de Datos Locales (PRO-MHC-03)</h3>
+        <button onclick="closeModal('modalBackup')" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Los sondajes Schlumberger, curvas, audios y fotografías georreferenciadas se guardan localmente en <strong>IndexedDB</strong> para operar 100% offline.
+      </p>
+      <div class="flex flex-col gap-2 pt-2">
+        <button onclick="clearAllDataConfirm()" id="btnConfirmClear" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm transition">
+          Borrar todos los datos e iniciar nueva obra
+        </button>
+        <button onclick="closeModal('modalBackup')" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs sm:text-sm transition">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ESTADO GLOBAL, INDEXEDDB Y DISTANCIAS SCHLUMBERGER ESTÁNDAR
+    // =========================================================================
+    const DB_NAME = 'MHC_PRO03_SCHLUMBERGER_DB_v1';
+    const DB_VERSION = 1;
+    let db = null;
+
+    const SCHLUMBERGER_DISTANCES = [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 25, 30];
+
+    let appState = {
+      project: {
+        nombre: '',
+        cliente: 'Bureau Veritas',
+        direccion: '',
+        fecha: new Date().toISOString().split('T')[0],
+        tipo_terreno: 'Estabilizado (Base Granular / Piedra)',
+        cond_suelo: 'Compactado / Seco',
+        responsable: 'Manuel Hernández Cárcamo — Ingeniero Electricista',
+        temp: '',
+        hum: '',
+        clima: 'Soleado',
+        inst_modelo: 'Telurómetro AEMC 6471',
+        inst_serie: '189387QFDV',
+        inst_ente: 'CIDE USACH (CCE 455-2025)',
+        inst_fecha: '2025-06-18',
+        chk_recta: true,
+        chk_simetria: true,
+        chk_puente: true,
+        customLogoData: '',
+        cierre_estrato: '',
+        cierre_obs: '',
+        sig_inst_nombre: 'Manuel Hernández Cárcamo',
+        sig_inst_cargo: 'Ingeniero Electricista • MHC Ingeniería',
+        sig_inst_data: '',
+        sig_cli_presente: false,
+        sig_cli_nombre: '',
+        sig_cli_cargo: '',
+        sig_cli_data: ''
+      },
+      lineas: []
+    };
+
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains('state')) database.createObjectStore('state', { keyPath: 'id' });
+          if (!database.objectStoreNames.contains('photos')) database.createObjectStore('photos', { keyPath: 'id' });
+        };
+        req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function loadInitialState() {
+      buildSchlumbergerInputRows();
+      try {
+        await initDB();
+        const tx = db.transaction('state', 'readonly');
+        const req = tx.objectStore('state').get('main');
+        req.onsuccess = () => {
+          if (req.result && req.result.data) {
+            appState = {
+              ...appState,
+              ...req.result.data,
+              project: { ...appState.project, ...(req.result.data.project || {}) }
+            };
+          }
+          populateProjectFields();
+          initSignaturePads();
+          recalcSchlumbergerLive();
+          renderLineasList();
+          renderPrintableReport();
+          updateCounters();
+          requestGPSLocation(false);
+        };
+      } catch (err) {
+        console.error(err);
+        populateProjectFields();
+        initSignaturePads();
+        recalcSchlumbergerLive();
+        renderLineasList();
+        renderPrintableReport();
+        updateCounters();
+      }
+    }
+
+    function persistState() {
+      updateCounters();
+      if (!db) return;
+      const ind = document.getElementById('saveIndicator');
+      const txt = document.getElementById('saveStatusText');
+      if (ind) ind.className = 'inline-block w-2 h-2 rounded-full bg-amber-400';
+      if (txt) txt.textContent = 'Guardando...';
+
+      const tx = db.transaction('state', 'readwrite');
+      tx.objectStore('state').put({ id: 'main', data: appState });
+      tx.oncomplete = () => {
+        if (ind) ind.className = 'inline-block w-2 h-2 rounded-full bg-emerald-400';
+        if (txt) txt.textContent = 'Guardado ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      };
+    }
+
+    function savePhotoToDB(photoId, blob, photoName) {
+      return new Promise((resolve, reject) => {
+        if (!db) return resolve(null);
+        const tx = db.transaction('photos', 'readwrite');
+        tx.objectStore('photos').put({ id: photoId, blob, photoName });
+        tx.oncomplete = () => resolve(photoId);
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function getPhotoFromDB(photoId) {
+      return new Promise((resolve) => {
+        if (!db || !photoId) return resolve(null);
+        const tx = db.transaction('photos', 'readonly');
+        const req = tx.objectStore('photos').get(photoId);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    function deletePhotoFromDB(photoId) {
+      if (!db || !photoId) return;
+      const tx = db.transaction('photos', 'readwrite');
+      tx.objectStore('photos').delete(photoId);
+    }
+
+    // =========================================================================
+    // NAVEGACIÓN, UTILIDADES Y LOGO MHC
+    // =========================================================================
+    function switchTab(tabId) {
+      ['tabProyecto', 'tabMediciones', 'tabCierre'].forEach(id => {
+        const el = document.getElementById(id);
+        const btn = document.getElementById('btn-' + id);
+        if (el) el.classList.add('hidden');
+        if (btn) btn.classList.remove('tab-active');
+      });
+      const activeEl = document.getElementById(tabId);
+      const activeBtn = document.getElementById('btn-' + tabId);
+      if (activeEl) activeEl.classList.remove('hidden');
+      if (activeBtn) activeBtn.classList.add('tab-active');
+
+      if (tabId === 'tabMediciones') recalcSchlumbergerLive();
+      if (tabId === 'tabCierre') {
+        resizeSignatureCanvases();
+        renderPrintableReport();
+      }
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 3400);
+    }
+
+    function sanitizeFileName(str) {
+      return (str || 'Item')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9_-]/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^_|_$/g, '');
+    }
+
+    function enforceNonNegative(el) {
+      if (el && el.value !== '' && parseFloat(el.value) < 0) el.value = '0';
+    }
+
+    function onClienteSelectChange() {
+      const sel = document.getElementById('proj_cliente_sel');
+      const inp = document.getElementById('proj_cliente');
+      if (sel.value === 'Otro') {
+        inp.value = ''; inp.classList.remove('hidden'); inp.focus();
+      } else {
+        inp.value = sel.value; inp.classList.add('hidden');
+      }
+      saveProjectData();
+    }
+
+    function onResponsableSelectChange() {
+      const sel = document.getElementById('proj_responsable_sel');
+      const inp = document.getElementById('proj_responsable');
+      if (sel.value === 'Otro') {
+        inp.value = ''; inp.classList.remove('hidden'); inp.focus();
+      } else {
+        inp.value = sel.value; inp.classList.add('hidden');
+      }
+      saveProjectData();
+    }
+
+    function onCustomLogoUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        appState.project.customLogoData = e.target.result;
+        document.getElementById('lbl_custom_logo').textContent = '✓ Logo cargado';
+        saveProjectData();
+        renderPrintableReport();
+        showToast('Logo corporativo actualizado');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function getMHCLogoHTML() {
+      if (appState.project.customLogoData) {
+        return `<img src="${appState.project.customLogoData}" alt="Logo MHC" class="h-14 w-auto object-contain" />`;
+      }
+      return `
+        <svg class="h-12 w-auto" viewBox="0 0 265 82" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="mhcBoltGradLight" x1="20" y1="8" x2="62" y2="74" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#0ea5e9"/>
+              <stop offset="60%" stop-color="#1d4ed8"/>
+              <stop offset="100%" stop-color="#0a132c"/>
+            </linearGradient>
+          </defs>
+          <g stroke="#0284c7" stroke-width="1.6" stroke-linecap="round">
+            <path d="M35 20L26 11H21"/><circle cx="19" cy="11" r="2"/>
+            <path d="M31 28H15"/><circle cx="12.5" cy="28" r="2"/>
+            <path d="M28 36H11"/><circle cx="8.5" cy="36" r="2"/>
+            <path d="M26 44H15L10 49H7"/><circle cx="5" cy="49" r="2"/>
+            <path d="M33 53H22L16 59H11"/><circle cx="8.5" cy="59" r="2"/>
+            <path d="M35 61L26 70H21"/><circle cx="19" cy="70" r="2"/>
+          </g>
+          <g stroke="#0284c7" stroke-width="1.6" stroke-linecap="round">
+            <path d="M51 20L60 11H65"/><circle cx="67" cy="11" r="2"/>
+            <path d="M55 28H71"/><circle cx="73.5" cy="28" r="2"/>
+            <path d="M58 36H75"/><circle cx="77.5" cy="36" r="2"/>
+            <path d="M56 44H69L74 49H77"/><circle cx="79" cy="49" r="2"/>
+            <path d="M51 53H63L69 59H74"/><circle cx="76.5" cy="59" r="2"/>
+            <path d="M49 61L58 70H63"/><circle cx="65" cy="70" r="2"/>
+          </g>
+          <path d="M49 6L23 44H41L34 76L63 36H45L49 6Z" fill="url(#mhcBoltGradLight)"/>
+          <text x="64" y="45" fill="#0a132c" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="31" letter-spacing="1">MHC</text>
+          <text x="65" y="59" fill="#334155" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="9.2" letter-spacing="1.8">INGENIERÍA ELÉCTRICA</text>
+          <text x="65" y="71" fill="#334155" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="9.2" letter-spacing="1.8">SPA</text>
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // GPS FORMATO DECIMAL CHILE + ESTAMPADO DE FOTOS Y NOTAS DE VOZ
+    // =========================================================================
+    let lastKnownGPS = null;
+
+    async function fetchApproxAddress(lat, lon) {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3500);
+        const resp = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`,
+          { signal: controller.signal, headers: { 'Accept-Language': 'es' } }
+        );
+        clearTimeout(timer);
+        if (!resp.ok) return '';
+        const data = await resp.json();
+        const addr = data.address || {};
+        const calle = addr.road || addr.pedestrian || addr.suburb || '';
+        const num = addr.house_number ? ` ${addr.house_number}` : '';
+        const comuna = addr.city_district || addr.town || addr.city || addr.municipality || '';
+        return [calle + num, comuna].filter(Boolean).join(', ') || (data.display_name ? data.display_name.split(',').slice(0, 3).join(',') : '');
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function requestGPSLocation(manualClick) {
+      return new Promise((resolve) => {
+        const btn = document.getElementById('btnGpsStatus');
+        const txt = document.getElementById('gpsStatusText');
+        if (!navigator.geolocation) {
+          if (txt) txt.textContent = 'Sin GPS';
+          return resolve(null);
+        }
+        if (txt) txt.textContent = 'Buscando GPS...';
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            const latNum = pos.coords.latitude;
+            const lonNum = pos.coords.longitude;
+            const dec = `${latNum.toFixed(6)}, ${lonNum.toFixed(6)}`;
+            const acc = Math.round(pos.coords.accuracy || 0);
+
+            lastKnownGPS = {
+              lat: latNum.toFixed(6),
+              lon: lonNum.toFixed(6),
+              dec: dec,
+              acc: acc,
+              approxAddress: (lastKnownGPS && lastKnownGPS.approxAddress) ? lastKnownGPS.approxAddress : ''
+            };
+
+            if (txt) txt.textContent = dec;
+            if (btn) btn.className = 'bg-indigo-950 hover:bg-indigo-900 text-indigo-300 px-3 py-2 rounded-xl text-xs font-semibold border border-indigo-700 transition flex items-center gap-1.5 max-w-[240px] sm:max-w-xs';
+
+            const approx = await fetchApproxAddress(latNum, lonNum);
+            if (approx) {
+              lastKnownGPS.approxAddress = approx;
+              if (txt) txt.textContent = `${dec} • ${approx}`;
+            }
+
+            if (manualClick) showToast(`✓ GPS: ${dec} (${approx || 'Coordenadas fijadas'} ±${acc}m)`);
+            resolve(lastKnownGPS);
+          },
+          () => {
+            if (txt) txt.textContent = lastKnownGPS ? lastKnownGPS.dec : 'GPS no disponible';
+            if (manualClick) showToast('No se pudo obtener ubicación GPS.');
+            resolve(lastKnownGPS);
+          },
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+        );
+      });
+    }
+
+    const pendingPhotoFiles = {};
+
+    function onMultiPhotoSelect(inputId, labelId, defaultText) {
+      const inp = document.getElementById(inputId);
+      const lbl = document.getElementById(labelId);
+      if (!pendingPhotoFiles[inputId]) pendingPhotoFiles[inputId] = [];
+      if (inp && inp.files && inp.files.length > 0) {
+        pendingPhotoFiles[inputId].push(...Array.from(inp.files));
+        inp.value = '';
+      }
+      const count = pendingPhotoFiles[inputId].length;
+      if (lbl) lbl.textContent = count > 0 ? `✓ ${count} foto${count > 1 ? 's' : ''} lista${count > 1 ? 's' : ''}` : (defaultText || 'Fotos');
+    }
+
+    function clearPendingPhoto(inputId, labelId, defaultText) {
+      pendingPhotoFiles[inputId] = [];
+      const inp = document.getElementById(inputId);
+      const lbl = document.getElementById(labelId);
+      if (inp) inp.value = '';
+      if (lbl) lbl.textContent = defaultText || 'Fotos';
+    }
+
+    function compressAndStampImageFile(file, stageLabel, gpsObj) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1400;
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+
+            const barH = Math.max(66, Math.round(h * 0.095));
+            ctx.fillStyle = 'rgba(10, 19, 44, 0.88)';
+            ctx.fillRect(0, h - barH, w, barH);
+
+            const fontSize = Math.max(12, Math.round(barH * 0.23));
+            const obraNombre = (appState.project.nombre || '').trim() || 'Obra / Proyecto Sin Nombre';
+            const dirManual = (appState.project.direccion || '').trim();
+            const dirMostrar = (gpsObj && gpsObj.approxAddress) ? gpsObj.approxAddress : (dirManual || 'Dirección aproximada no disponible');
+            const nowStr = new Date().toLocaleString('es-CL', {
+              year: 'numeric', month: '2-digit', day: '2-digit',
+              hour: '2-digit', minute: '2-digit', second: '2-digit'
+            });
+            const gpsStr = gpsObj ? `Coordenadas: ${gpsObj.dec}` : 'Coordenadas: Sin señal satelital';
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `bold ${fontSize}px Inter, Arial, sans-serif`;
+            ctx.fillText(`Obra: ${obraNombre}  |  ${stageLabel}`, 14, h - barH + Math.round(barH * 0.29));
+
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = `600 ${Math.max(11, fontSize - 1)}px Inter, Arial, sans-serif`;
+            ctx.fillText(`Dir. Aprox.: ${dirMostrar}  |  ${nowStr}`, 14, h - barH + Math.round(barH * 0.61));
+
+            ctx.fillStyle = '#a5b4fc';
+            ctx.font = `bold ${Math.max(11, fontSize - 1)}px Inter, Arial, sans-serif`;
+            ctx.fillText(`📍 ${gpsStr}  •  MHC Ingeniería (PRO-MHC-03 Schlumberger)`, 14, h - barH + Math.round(barH * 0.90));
+
+            canvas.toBlob((blob) => resolve(blob || file), 'image/jpeg', 0.86);
+          };
+          img.onerror = () => resolve(file);
+          img.src = e.target.result;
+        };
+        reader.onerror = () => resolve(file);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function processOptionalPhotos(inputId, baseFileName, stageLabel, gpsObj) {
+      const files = pendingPhotoFiles[inputId] || [];
+      if (files.length === 0) return [];
+      const savedList = [];
+      for (let i = 0; i < files.length; i++) {
+        const photoId = 'PH_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 10000);
+        const suffix = files.length > 1 ? `_${i + 1}` : '';
+        const photoName = `${baseFileName}${suffix}.jpg`;
+        const blob = await compressAndStampImageFile(files[i], stageLabel || baseFileName, gpsObj);
+        await savePhotoToDB(photoId, blob, photoName);
+        savedList.push({ photoId, photoName });
+      }
+      pendingPhotoFiles[inputId] = [];
+      return savedList;
+    }
+
+    const pendingAudioLists = {};
+    let activeRecorder = null;
+    let activeAudioKey = null;
+    let audioChunks = [];
+
+    function renderPendingAudios(key) {
+      const list = pendingAudioLists[key] || [];
+      const btn = document.getElementById('btn_audio_' + key);
+      const lbl = document.getElementById('lbl_audio_' + key);
+      const prev = document.getElementById('preview_audio_' + key);
+      if (btn) {
+        btn.classList.remove('bg-rose-600', 'animate-pulse', 'bg-emerald-700', 'bg-slate-800', 'hover:bg-slate-700');
+        if (list.length > 0) {
+          btn.classList.add('bg-emerald-700', 'hover:bg-emerald-600');
+          if (lbl) lbl.textContent = `✓ ${list.length} Audio${list.length > 1 ? 's' : ''}`;
+        } else {
+          btn.classList.add('bg-slate-800', 'hover:bg-slate-700');
+          if (lbl) lbl.textContent = 'Nota Voz';
+        }
+      }
+      if (!prev) return;
+      if (list.length === 0) { prev.innerHTML = ''; prev.classList.add('hidden'); return; }
+      prev.innerHTML = list.map((item, idx) => `
+        <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200 mt-1">
+          <span class="text-[11px] font-bold text-slate-600 px-1">#${idx + 1}</span>
+          <audio controls src="${item.url}" class="h-8 flex-1"></audio>
+          <button type="button" onclick="removePendingAudioItem('${key}', ${idx})" class="text-xs font-bold text-rose-600 px-2">✕</button>
+        </div>
+      `).join('');
+      prev.classList.remove('hidden');
+    }
+
+    function removePendingAudioItem(key, idx) {
+      if (!pendingAudioLists[key]) return;
+      const removed = pendingAudioLists[key].splice(idx, 1);
+      if (removed[0]?.url) URL.revokeObjectURL(removed[0].url);
+      renderPendingAudios(key);
+    }
+
+    async function toggleAudioRecord(key) {
+      if (activeRecorder && activeRecorder.state === 'recording') {
+        const stoppingKey = activeAudioKey;
+        activeRecorder.stop();
+        if (stoppingKey === key) return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Tu navegador no soporta grabación de micrófono aquí.');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
+        const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+
+        audioChunks = []; activeRecorder = recorder; activeAudioKey = key;
+        const btn = document.getElementById('btn_audio_' + key);
+        const lbl = document.getElementById('lbl_audio_' + key);
+        if (btn) {
+          btn.classList.remove('bg-slate-800', 'hover:bg-slate-700', 'bg-emerald-700', 'hover:bg-emerald-600');
+          btn.classList.add('bg-rose-600', 'animate-pulse');
+        }
+        if (lbl) lbl.textContent = 'Detener...';
+
+        recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
+        recorder.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          const finalType = recorder.mimeType || 'audio/webm';
+          const ext = finalType.includes('mp4') ? 'm4a' : 'webm';
+          const blob = new Blob(audioChunks, { type: finalType });
+          const url = URL.createObjectURL(blob);
+          if (!pendingAudioLists[key]) pendingAudioLists[key] = [];
+          pendingAudioLists[key].push({ blob, ext, url });
+          activeRecorder = null; activeAudioKey = null;
+          renderPendingAudios(key);
+          showToast(`Nota de voz #${pendingAudioLists[key].length} agregada`);
+        };
+        recorder.start();
+      } catch (err) {
+        console.error(err);
+        showToast('Permiso de micrófono denegado o no disponible.');
+      }
+    }
+
+    function clearPendingAudio(key) {
+      (pendingAudioLists[key] || []).forEach(item => { if (item.url) URL.revokeObjectURL(item.url); });
+      pendingAudioLists[key] = [];
+      renderPendingAudios(key);
+    }
+
+    async function processPendingAudios(key, baseFileName) {
+      const list = pendingAudioLists[key] || [];
+      if (list.length === 0) return [];
+      const savedList = [];
+      for (let i = 0; i < list.length; i++) {
+        const audioId = 'AUD_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 10000);
+        const suffix = list.length > 1 ? `_${i + 1}` : '';
+        const audioName = `${baseFileName}${suffix}.${list[i].ext}`;
+        await savePhotoToDB(audioId, list[i].blob, audioName);
+        savedList.push({ audioId, audioName });
+      }
+      clearPendingAudio(key);
+      return savedList;
+    }
+
+    async function playStoredAudio(audioId, containerId) {
+      const rec = await getPhotoFromDB(audioId);
+      const box = document.getElementById(containerId);
+      if (!rec || !rec.blob || !box) { showToast('Audio no encontrado'); return; }
+      const url = URL.createObjectURL(rec.blob);
+      box.innerHTML = `<audio controls autoplay src="${url}" class="h-8 w-full mt-1"></audio>`;
+      box.classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // PESTAÑA 1: POBLAR Y GUARDAR ANTECEDENTES
+    // =========================================================================
+    function populateProjectFields() {
+      const p = appState.project;
+      document.getElementById('proj_nombre').value = p.nombre || '';
+
+      const cliSel = document.getElementById('proj_cliente_sel');
+      const cliInp = document.getElementById('proj_cliente');
+      if (p.cliente === 'Bureau Veritas' || p.cliente === 'Cesmec') {
+        cliSel.value = p.cliente; cliInp.value = p.cliente; cliInp.classList.add('hidden');
+      } else {
+        cliSel.value = 'Otro'; cliInp.value = p.cliente || ''; cliInp.classList.remove('hidden');
+      }
+
+      document.getElementById('proj_direccion').value = p.direccion || '';
+      document.getElementById('proj_fecha').value = p.fecha || new Date().toISOString().split('T')[0];
+      document.getElementById('proj_tipo_terreno').value = p.tipo_terreno || 'Estabilizado (Base Granular / Piedra)';
+      document.getElementById('proj_cond_suelo').value = p.cond_suelo || 'Compactado / Seco';
+
+      const respSel = document.getElementById('proj_responsable_sel');
+      const respInp = document.getElementById('proj_responsable');
+      const respVal = p.responsable || 'Manuel Hernández Cárcamo — Ingeniero Electricista';
+      if ([...respSel.options].some(o => o.value === respVal && o.value !== 'Otro')) {
+        respSel.value = respVal; respInp.value = respVal; respInp.classList.add('hidden');
+      } else {
+        respSel.value = 'Otro'; respInp.value = respVal; respInp.classList.remove('hidden');
+      }
+
+      document.getElementById('proj_temp').value = p.temp || '';
+      document.getElementById('proj_hum').value = p.hum || '';
+      document.getElementById('proj_clima').value = p.clima || 'Soleado';
+
+      document.getElementById('inst_modelo').value = p.inst_modelo || 'Telurómetro AEMC 6471';
+      document.getElementById('inst_serie').value = p.inst_serie || '189387QFDV';
+      document.getElementById('inst_ente').value = p.inst_ente || 'CIDE USACH (CCE 455-2025)';
+      document.getElementById('inst_fecha').value = p.inst_fecha || '2025-06-18';
+
+      document.getElementById('chk_recta').checked = p.chk_recta !== false;
+      document.getElementById('chk_simetria').checked = p.chk_simetria !== false;
+      document.getElementById('chk_puente').checked = p.chk_puente !== false;
+
+      if (p.customLogoData) document.getElementById('lbl_custom_logo').textContent = '✓ Logo cargado';
+
+      document.getElementById('cierre_estrato').value = p.cierre_estrato || '';
+      document.getElementById('cierre_obs').value = p.cierre_obs || '';
+      document.getElementById('sig_inst_nombre').value = p.sig_inst_nombre || 'Manuel Hernández Cárcamo';
+      document.getElementById('sig_inst_cargo').value = p.sig_inst_cargo || 'Ingeniero Electricista • MHC Ingeniería';
+      document.getElementById('sig_cli_presente').checked = !!p.sig_cli_presente;
+      document.getElementById('sig_cli_nombre').value = p.sig_cli_nombre || '';
+      document.getElementById('sig_cli_cargo').value = p.sig_cli_cargo || '';
+      toggleClienteSignature(true);
+    }
+
+    function saveProjectData() {
+      appState.project = {
+        ...appState.project,
+        nombre: document.getElementById('proj_nombre').value.trim(),
+        cliente: document.getElementById('proj_cliente').value.trim(),
+        direccion: document.getElementById('proj_direccion').value.trim(),
+        fecha: document.getElementById('proj_fecha').value,
+        tipo_terreno: document.getElementById('proj_tipo_terreno').value,
+        cond_suelo: document.getElementById('proj_cond_suelo').value,
+        responsable: document.getElementById('proj_responsable').value.trim(),
+        temp: document.getElementById('proj_temp').value,
+        hum: document.getElementById('proj_hum').value,
+        clima: document.getElementById('proj_clima').value,
+        inst_modelo: document.getElementById('inst_modelo').value.trim(),
+        inst_serie: document.getElementById('inst_serie').value.trim(),
+        inst_ente: document.getElementById('inst_ente').value.trim(),
+        inst_fecha: document.getElementById('inst_fecha').value,
+        chk_recta: document.getElementById('chk_recta').checked,
+        chk_simetria: document.getElementById('chk_simetria').checked,
+        chk_puente: document.getElementById('chk_puente').checked,
+        cierre_estrato: document.getElementById('cierre_estrato').value,
+        cierre_obs: document.getElementById('cierre_obs').value,
+        sig_inst_nombre: document.getElementById('sig_inst_nombre').value.trim(),
+        sig_inst_cargo: document.getElementById('sig_inst_cargo').value.trim(),
+        sig_cli_presente: document.getElementById('sig_cli_presente').checked,
+        sig_cli_nombre: document.getElementById('sig_cli_nombre').value.trim(),
+        sig_cli_cargo: document.getElementById('sig_cli_cargo').value.trim()
+      };
+      persistState();
+    }
+
+    // =========================================================================
+    // TABLA DE 13 DISTANCIAS SCHLUMBERGER: ρS = 2·π·[(d² - A²/4)/A]·RS-ES
+    // =========================================================================
+    function buildSchlumbergerInputRows() {
+      const tbody = document.getElementById('schlumbergerInputRows');
+      if (!tbody) return;
+      tbody.innerHTML = SCHLUMBERGER_DISTANCES.map((d) => `
+        <tr id="s_row_${d}" class="hover:bg-indigo-50/50 transition-colors">
+          <td class="py-1.5 px-1 text-center">
+            <input type="number" min="0.1" step="0.1" id="s_A_${d}" value="0.6" oninput="enforceNonNegative(this); recalcSchlumbergerLive();" class="w-14 sm:w-16 rounded-lg border border-indigo-200 px-1.5 py-1 text-center font-bold bg-indigo-50/60 focus:bg-white outline-none text-xs text-indigo-950" />
+          </td>
+          <td class="py-1.5 px-1 text-center font-extrabold text-slate-900 whitespace-nowrap">${d} m</td>
+          <td class="py-1.5 px-1 text-center text-[11px] text-slate-500 whitespace-nowrap">${d * 2} m</td>
+          <td class="py-1.5 px-1 text-center">
+            <input type="number" min="0" step="0.001" id="s_r_${d}" oninput="enforceNonNegative(this); recalcSchlumbergerLive();" placeholder="Ω" class="w-20 sm:w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-center font-bold bg-slate-50 focus:bg-white outline-none text-xs" />
+          </td>
+          <td class="py-1.5 px-1 text-right font-extrabold text-indigo-800 whitespace-nowrap" id="s_rho_${d}">-</td>
+          <td class="py-1.5 px-1 text-center">
+            <label id="btn_foto_s_${d}" class="inline-flex items-center justify-center gap-1 rounded-lg border border-dashed border-slate-300 bg-slate-100 hover:bg-indigo-100 text-slate-700 font-bold py-1.5 px-2 cursor-pointer text-[11px] whitespace-nowrap transition">
+              📷 <span id="lbl_foto_s_${d}">Foto d=${d}m</span>
+              <input type="file" id="foto_s_${d}" accept="image/*" capture="environment" multiple onchange="onSchlumbergerRowPhotoSelect(${d})" class="hidden" />
+            </label>
+          </td>
+          <td class="py-1.5 px-1 text-center">
+            <select id="s_st_${d}" class="rounded-lg border border-slate-300 px-1 py-1 bg-white text-[11px] font-bold outline-none">
+              <option value="Ok">Ok</option>
+              <option value="Revisar">Revisar</option>
+            </select>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function applyGlobalA() {
+      const baseInp = document.getElementById('s_A_base');
+      const halfLbl = document.getElementById('lbl_half_A');
+      const aVal = baseInp ? parseFloat(baseInp.value) : 0.6;
+      if (!isNaN(aVal) && aVal > 0) {
+        if (halfLbl) halfLbl.textContent = (aVal / 2).toFixed(2);
+        SCHLUMBERGER_DISTANCES.forEach(d => {
+          const rowA = document.getElementById(`s_A_${d}`);
+          if (rowA) rowA.value = aVal;
+        });
+      }
+    }
+
+    function onSchlumbergerRowPhotoSelect(d) {
+      onMultiPhotoSelect(`foto_s_${d}`, `lbl_foto_s_${d}`, `Foto d=${d}m`);
+      recalcSchlumbergerLive();
+    }
+
+    function calcSchlumbergerRho(d, A, rVal) {
+      if (A <= 0 || d <= A / 2) return null;
+      const factor = (d * d - (A * A) / 4) / A;
+      return 2 * Math.PI * factor * rVal;
+    }
+
+    function readCurrentSchlumbergerPoints() {
+      const pts = [];
+      SCHLUMBERGER_DISTANCES.forEach((d, idx) => {
+        const inpR = document.getElementById(`s_r_${d}`);
+        const inpA = document.getElementById(`s_A_${d}`);
+        const stEl = document.getElementById(`s_st_${d}`);
+        const rawR = inpR ? inpR.value.trim() : '';
+        const aVal = inpA ? parseFloat(inpA.value) : 0.6;
+        if (rawR !== '' && !isNaN(parseFloat(rawR)) && !isNaN(aVal) && aVal > 0) {
+          const rVal = parseFloat(rawR);
+          const rhoRaw = calcSchlumbergerRho(d, aVal, rVal);
+          if (rhoRaw !== null) {
+            pts.push({
+              num: idx + 1,
+              A: aVal,
+              d,
+              totalSpan: d * 2,
+              r: rVal,
+              rho: Number(rhoRaw.toFixed(2)),
+              estado: stEl ? stEl.value : 'Ok'
+            });
+          }
+        }
+      });
+      return pts;
+    }
+
+    function generateSchlumbergerCurveSVG(points) {
+      const W = 520, H = 225;
+      const padL = 54, padR = 20, padT = 18, padB = 34;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const maxD = 30;
+      const maxRho = points.length ? Math.max(...points.map(p => p.rho), 10) : 100;
+      const yMax = Math.ceil((maxRho * 1.2) / 10) * 10;
+
+      const xPos = (d) => padL + (d / maxD) * plotW;
+      const yPos = (rho) => padT + plotH - (rho / yMax) * plotH;
+
+      let gridLines = '';
+      for (let i = 0; i <= 4; i++) {
+        const v = (yMax * i) / 4;
+        const y = yPos(v);
+        gridLines += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+        gridLines += `<text x="${padL - 6}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="#64748b" font-family="Inter, Arial, sans-serif">${v.toFixed(0)}</text>`;
+      }
+
+      let xTicks = '';
+      [1, 4, 8, 12, 16, 20, 25, 30].forEach(d => {
+        const x = xPos(d);
+        xTicks += `<line x1="${x.toFixed(1)}" y1="${padT + plotH}" x2="${x.toFixed(1)}" y2="${padT + plotH + 4}" stroke="#94a3b8" stroke-width="1"/>`;
+        xTicks += `<text x="${x.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="9" fill="#475569" font-family="Inter, Arial, sans-serif">${d}m</text>`;
+      });
+
+      let polyline = '';
+      let circles = '';
+      if (points.length >= 2) {
+        const coords = points.map(p => `${xPos(p.d).toFixed(1)},${yPos(p.rho).toFixed(1)}`).join(' ');
+        polyline = `<polyline fill="none" stroke="#4f46e5" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${coords}"/>`;
+      }
+      points.forEach(p => {
+        const cx = xPos(p.d).toFixed(1);
+        const cy = yPos(p.rho).toFixed(1);
+        const isWarn = p.estado === 'Revisar';
+        circles += `<circle cx="${cx}" cy="${cy}" r="4.2" fill="${isWarn ? '#f59e0b' : '#4f46e5'}" stroke="#ffffff" stroke-width="1.5"/>`;
+        circles += `<text x="${cx}" y="${(parseFloat(cy) - 8).toFixed(1)}" text-anchor="middle" font-size="8.8" font-weight="bold" fill="#0f172a" font-family="Inter, Arial, sans-serif">${p.rho.toFixed(1)}</text>`;
+      });
+
+      return `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto block" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff" rx="8"/>
+          ${gridLines}
+          <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#64748b" stroke-width="1.2"/>
+          <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#64748b" stroke-width="1.2"/>
+          <text x="13" y="${padT + plotH / 2}" transform="rotate(-90 13 ${padT + plotH / 2})" text-anchor="middle" font-size="9" font-weight="bold" fill="#334155" font-family="Inter, Arial, sans-serif">Resistividad ρS (Ω·m)</text>
+          <text x="${padL + plotW / 2}" y="${H - 1}" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#475569" font-family="Inter, Arial, sans-serif">Semidistancia al electrodo exterior d (metros)</text>
+          ${xTicks}
+          ${polyline}
+          ${circles}
+        </svg>
+      `;
+    }
+
+    function recalcSchlumbergerLive() {
+      SCHLUMBERGER_DISTANCES.forEach(d => {
+        const inpR = document.getElementById(`s_r_${d}`);
+        const inpA = document.getElementById(`s_A_${d}`);
+        const out = document.getElementById(`s_rho_${d}`);
+        const row = document.getElementById(`s_row_${d}`);
+        const btn = document.getElementById(`btn_foto_s_${d}`);
+        if (!inpR || !out) return;
+
+        const valR = inpR.value.trim();
+        const aVal = inpA ? parseFloat(inpA.value) : 0.6;
+        const hasVal = valR !== '' && !isNaN(parseFloat(valR));
+        const hasPhoto = (pendingPhotoFiles[`foto_s_${d}`] || []).length > 0;
+
+        if (hasVal) {
+          if (isNaN(aVal) || aVal <= 0 || d <= aVal / 2) {
+            out.textContent = 'Error d≤A/2';
+            out.className = 'py-1.5 px-1 text-right font-extrabold text-rose-600 whitespace-nowrap';
+            if (row) row.className = 'bg-rose-50 transition-colors';
+            return;
+          }
+          const rho = calcSchlumbergerRho(d, aVal, parseFloat(valR));
+          out.textContent = `${rho.toFixed(2)} Ω·m`;
+          out.className = 'py-1.5 px-1 text-right font-extrabold text-indigo-800 whitespace-nowrap';
+
+          if (hasPhoto) {
+            if (row) row.className = 'bg-emerald-50/40 transition-colors';
+            if (btn) btn.className = 'inline-flex items-center justify-center gap-1 rounded-lg border border-emerald-500 bg-emerald-100 text-emerald-900 font-extrabold py-1.5 px-2 cursor-pointer text-[11px] whitespace-nowrap transition';
+          } else {
+            if (row) row.className = 'bg-amber-50/70 transition-colors';
+            if (btn) btn.className = 'inline-flex items-center justify-center gap-1 rounded-lg border-2 border-dashed border-rose-500 bg-rose-50 hover:bg-rose-100 text-rose-800 font-extrabold py-1.5 px-2 cursor-pointer text-[11px] whitespace-nowrap transition';
+          }
+        } else {
+          out.textContent = '-';
+          out.className = 'py-1.5 px-1 text-right font-extrabold text-indigo-800 whitespace-nowrap';
+          if (row) row.className = 'hover:bg-indigo-50/50 transition-colors';
+          if (btn) {
+            btn.className = hasPhoto
+              ? 'inline-flex items-center justify-center gap-1 rounded-lg border border-indigo-500 bg-indigo-100 text-indigo-900 font-bold py-1.5 px-2 cursor-pointer text-[11px] whitespace-nowrap transition'
+              : 'inline-flex items-center justify-center gap-1 rounded-lg border border-dashed border-slate-300 bg-slate-100 hover:bg-indigo-100 text-slate-700 font-bold py-1.5 px-2 cursor-pointer text-[11px] whitespace-nowrap transition';
+          }
+        }
+      });
+
+      const pts = readCurrentSchlumbergerPoints();
+      document.getElementById('liveSchlumbergerChart').innerHTML = generateSchlumbergerCurveSVG(pts);
+
+      const badge = document.getElementById('live_schlum_stats');
+      const minEl = document.getElementById('stat_rho_min');
+      const avgEl = document.getElementById('stat_rho_avg');
+      const maxEl = document.getElementById('stat_rho_max');
+
+      if (pts.length === 0) {
+        badge.textContent = 'Ingresa lecturas RS-ES (Ω)';
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300';
+        minEl.textContent = '- Ω·m';
+        avgEl.textContent = '- Ω·m';
+        maxEl.textContent = '- Ω·m';
+        return;
+      }
+
+      const rhos = pts.map(p => p.rho);
+      const minV = Math.min(...rhos);
+      const maxV = Math.max(...rhos);
+      const avgV = rhos.reduce((a, b) => a + b, 0) / rhos.length;
+
+      badge.textContent = `✓ ${pts.length} de 13 distancias registradas`;
+      badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-600 text-white';
+      minEl.textContent = `${minV.toFixed(1)} Ω·m`;
+      avgEl.textContent = `${avgV.toFixed(1)} Ω·m`;
+      maxEl.textContent = `${maxV.toFixed(1)} Ω·m`;
+    }
+
+    // =========================================================================
+    // GUARDAR / ELIMINAR LÍNEAS DE SONDAJE SCHLUMBERGER
+    // =========================================================================
+    async function addLineaSchlumberger(e) {
+      e.preventDefault();
+      const ident = document.getElementById('s_ident').value.trim();
+      const azimut = document.getElementById('s_azimut').value.trim();
+      const aBase = parseFloat(document.getElementById('s_A_base').value) || 0.6;
+      const points = readCurrentSchlumbergerPoints();
+
+      if (!ident) {
+        showToast('Ingresa la identificación de la línea de medición.');
+        return;
+      }
+
+      // Verificar si hay algún valor escrito donde d <= A/2
+      for (const d of SCHLUMBERGER_DISTANCES) {
+        const rawR = document.getElementById(`s_r_${d}`).value.trim();
+        const aVal = parseFloat(document.getElementById(`s_A_${d}`).value);
+        if (rawR !== '' && (isNaN(aVal) || aVal <= 0 || d <= aVal / 2)) {
+          showToast(`Error geométrico en d=${d}m: la distancia d debe ser mayor a A/2 (${(aVal / 2).toFixed(2)}m).`);
+          return;
+        }
+      }
+
+      if (points.length === 0) {
+        showToast('Ingresa al menos una lectura RS-ES (Ω) en la tabla Schlumberger.');
+        return;
+      }
+      if (!pendingPhotoFiles['foto_tendido'] || pendingPhotoFiles['foto_tendido'].length === 0) {
+        showToast('Falta evidencia obligatoria: Foto Panorámica del Tendido / Centro.');
+        return;
+      }
+
+      // Validar foto obligatoria en cada distancia medida
+      const missingPhotosD = points
+        .filter(pt => !pendingPhotoFiles[`foto_s_${pt.d}`] || pendingPhotoFiles[`foto_s_${pt.d}`].length === 0)
+        .map(pt => `d=${pt.d}m`);
+
+      if (missingPhotosD.length > 0) {
+        showToast(`Falta foto obligatoria en: ${missingPhotosD.join(', ')}. Toma la foto antes de guardar.`);
+        const firstMissing = points.find(pt => !pendingPhotoFiles[`foto_s_${pt.d}`] || pendingPhotoFiles[`foto_s_${pt.d}`].length === 0);
+        if (firstMissing) {
+          const rowEl = document.getElementById(`s_row_${firstMissing.d}`);
+          if (rowEl) rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        return;
+      }
+
+      const gpsNow = await requestGPSLocation(false);
+      const rhos = points.map(p => p.rho);
+      const rhoMin = Number(Math.min(...rhos).toFixed(2));
+      const rhoMax = Number(Math.max(...rhos).toFixed(2));
+      const rhoAvg = Number((rhos.reduce((a, b) => a + b, 0) / rhos.length).toFixed(2));
+
+      const estrato = document.getElementById('s_estrato').value;
+      const obs = document.getElementById('s_obs').value.trim();
+
+      const sede = sanitizeFileName(appState.project.nombre || 'Obra');
+      const lClean = sanitizeFileName(ident);
+      const idx = appState.lineas.length + 1;
+
+      const pTendido = await processOptionalPhotos('foto_tendido', `${sede}_PRO03_${lClean}_00_Panoramica_Tendido_${idx}`, `${ident} • Panorámica Tendido Schlumberger (A=${aBase}m)`, gpsNow);
+      const photoList = [...pTendido];
+
+      for (const pt of points) {
+        const dPadded = String(pt.d).padStart(2, '0');
+        const stepPhotos = await processOptionalPhotos(
+          `foto_s_${pt.d}`,
+          `${sede}_PRO03_${lClean}_d${dPadded}m_A${String(pt.A).replace('.', 'p')}m_R${String(pt.r).replace('.', 'p')}ohm_${idx}`,
+          `${ident} • d=${pt.d}m (2d=${pt.totalSpan}m) | A=${pt.A}m | R=${pt.r}Ω | ρS=${pt.rho}Ω·m`,
+          gpsNow
+        );
+        pt.photos = stepPhotos;
+        pt.photoName = stepPhotos.map(p => p.photoName).join(', ');
+        photoList.push(...stepPhotos);
+      }
+
+      const audioList = await processPendingAudios('schlum', `${sede}_AUDIO_PRO03_${lClean}_${idx}`);
+
+      appState.lineas.push({
+        id: 'schlum_' + Date.now(),
+        ident, azimut, aBase, points,
+        rhoMin, rhoAvg, rhoMax,
+        estrato, obs,
+        gps: gpsNow ? `${gpsNow.dec}${gpsNow.approxAddress ? ' • ' + gpsNow.approxAddress : ''}` : 'Sin GPS',
+        audios: audioList,
+        audioName: audioList.map(a => a.audioName).join(', '),
+        photos: photoList,
+        photoName: photoList.map(p => p.photoName).join(', ')
+      });
+
+      persistState();
+      renderLineasList();
+      resetLineaForm();
+      showToast(`Sondaje Schlumberger ${ident} (${points.length} distancias y ${photoList.length} fotos) guardado`);
+    }
+
+    function resetLineaForm() {
+      document.getElementById('s_ident').value = '';
+      document.getElementById('s_azimut').value = '';
+      document.getElementById('s_A_base').value = '0.6';
+      applyGlobalA();
+      SCHLUMBERGER_DISTANCES.forEach(d => {
+        const inp = document.getElementById(`s_r_${d}`);
+        const stEl = document.getElementById(`s_st_${d}`);
+        if (inp) inp.value = '';
+        if (stEl) stEl.value = 'Ok';
+        clearPendingPhoto(`foto_s_${d}`, `lbl_foto_s_${d}`, `Foto d=${d}m`);
+      });
+      document.getElementById('s_obs').value = '';
+      clearPendingAudio('schlum');
+      clearPendingPhoto('foto_tendido', 'lbl_foto_tendido', 'Foto Panorámica Tendido *');
+      recalcSchlumbergerLive();
+    }
+
+    function deleteLinea(index) {
+      const l = appState.lineas[index];
+      (l.photos || []).forEach(p => deletePhotoFromDB(p.photoId));
+      (l.audios || []).forEach(a => deletePhotoFromDB(a.audioId));
+      appState.lineas.splice(index, 1);
+      persistState();
+      renderLineasList();
+      showToast('Línea Schlumberger eliminada');
+    }
+
+    function updateCounters() {
+      const el = document.getElementById('countLineas');
+      if (el) el.textContent = appState.lineas.length;
+    }
+
+    function renderLineasList() {
+      const cont = document.getElementById('listaLineas');
+      if (!cont) return;
+      if (appState.lineas.length === 0) {
+        cont.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 bg-white rounded-2xl border border-dashed border-slate-300">Aún no hay sondajes Schlumberger guardados.</div>`;
+        return;
+      }
+      cont.innerHTML = appState.lineas.map((l, idx) => {
+        const svgHtml = generateSchlumbergerCurveSVG(l.points || []);
+        const aValues = [...new Set((l.points || []).map(p => p.A))].join('m / ') + 'm';
+        return `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="bg-slate-900 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-lg">${l.ident}</span>
+                <span class="text-xs font-bold bg-indigo-50 text-indigo-800 px-2.5 py-0.5 rounded-lg">A = ${aValues}</span>
+                ${l.azimut ? `<span class="text-xs font-semibold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-lg">${l.azimut}</span>` : ''}
+                <span class="bg-indigo-700 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-lg">ρS Prom: ${l.rhoAvg} Ω·m</span>
+                <span class="text-xs font-semibold bg-emerald-50 text-emerald-800 px-2.5 py-0.5 rounded-lg">Mín: ${l.rhoMin} / Máx: ${l.rhoMax} Ω·m</span>
+              </div>
+              <button onclick="deleteLinea(${idx})" class="self-end sm:self-center text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-xl">Eliminar</button>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+              <div class="lg:col-span-5 text-xs text-slate-700 space-y-1">
+                <p><strong>Puntos medidos:</strong> ${(l.points || []).length} de 13 distancias (d máx = ${Math.max(...(l.points || []).map(p => p.d), 0)} m)</p>
+                <p><strong>Comportamiento:</strong> ${l.estrato}</p>
+                ${l.gps ? `<p class="text-[11px] font-semibold text-blue-700">📍 Coordenadas: ${l.gps}</p>` : ''}
+                ${l.obs ? `<p class="text-slate-500 italic">"${l.obs}"</p>` : ''}
+                ${(l.audios || []).length ? `<div class="flex flex-wrap gap-1.5">${l.audios.map((a, aIdx) => `<button type="button" onclick="playStoredAudio('${a.audioId}', 'aud_sch_${l.id}')" class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">🎙️ Audio #${aIdx + 1}</button>`).join('')}</div><div id="aud_sch_${l.id}" class="hidden"></div>` : ''}
+                ${(l.photos || []).length ? `<p class="text-[11px] text-emerald-700 font-semibold">📷 ${(l.photos || []).length} fotos georreferenciadas adjuntas</p>` : ''}
+              </div>
+              <div class="lg:col-span-7 border border-slate-200 rounded-xl p-1.5 bg-slate-50">
+                ${svgHtml}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // FIRMAS TÁCTILES / STYLUS Y REPORTE PRELIMINAR CON CURVAS SCHLUMBERGER
+    // =========================================================================
+    function toggleClienteSignature(skipSave) {
+      const checked = document.getElementById('sig_cli_presente').checked;
+      document.getElementById('sigClientBox').classList.toggle('hidden', !checked);
+      document.getElementById('btnClearCliSig').classList.toggle('hidden', !checked);
+      document.getElementById('sigClientDisabledMsg').classList.toggle('hidden', checked);
+      if (checked) setTimeout(() => resizeSingleCanvas('sigClient', appState.project.sig_cli_data), 30);
+      if (!skipSave) { saveProjectData(); renderPrintableReport(); }
+    }
+
+    function initSignaturePads() {
+      setupSignatureCanvas('sigInstaller', 'sig_inst_data');
+      setupSignatureCanvas('sigClient', 'sig_cli_data');
+    }
+
+    function setupSignatureCanvas(canvasId, stateKey) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let drawing = false;
+      const getCoords = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - rect.left, y: clientY - rect.top };
+      };
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); drawing = true;
+        const { x, y } = getCoords(e);
+        ctx.beginPath(); ctx.moveTo(x, y);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!drawing) return;
+        e.preventDefault();
+        const { x, y } = getCoords(e);
+        ctx.lineWidth = e.pointerType === 'pen' ? 2.2 : 2.6;
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0f172a';
+        ctx.lineTo(x, y); ctx.stroke();
+      });
+      window.addEventListener('pointerup', () => {
+        if (!drawing) return;
+        drawing = false;
+        appState.project[stateKey] = canvas.toDataURL('image/png');
+        persistState(); renderPrintableReport();
+      });
+    }
+
+    function resizeSingleCanvas(canvasId, savedDataUrl) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas || canvas.offsetWidth === 0) return;
+      const ratio = Math.max(window.devicePixelRatio || 1, 1);
+      const w = canvas.offsetWidth, h = canvas.offsetHeight;
+      canvas.width = w * ratio; canvas.height = h * ratio;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(ratio, ratio);
+      if (savedDataUrl) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, w, h);
+        img.src = savedDataUrl;
+      }
+    }
+
+    function resizeSignatureCanvases() {
+      resizeSingleCanvas('sigInstaller', appState.project.sig_inst_data);
+      if (appState.project.sig_cli_presente) resizeSingleCanvas('sigClient', appState.project.sig_cli_data);
+    }
+
+    function clearSignature(canvasId, skipSave) {
+      const canvas = document.getElementById(canvasId);
+      if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+      const key = canvasId === 'sigInstaller' ? 'sig_inst_data' : 'sig_cli_data';
+      appState.project[key] = '';
+      if (!skipSave) { persistState(); renderPrintableReport(); }
+    }
+
+    function renderPrintableReport() {
+      const area = document.getElementById('printReportArea');
+      if (!area) return;
+      const p = appState.project;
+
+      const tablasHtml = appState.lineas.length === 0
+        ? `<p class="text-xs text-slate-400 italic border border-slate-200 rounded-xl p-3 text-center">Sin sondajes Schlumberger registrados.</p>`
+        : appState.lineas.map((l) => {
+          const rows = SCHLUMBERGER_DISTANCES.map((d, idx) => {
+            const pt = (l.points || []).find(item => item.d === d);
+            return `
+              <tr>
+                <td class="border border-slate-300 px-1.5 py-1 text-center">${idx + 1}</td>
+                <td class="border border-slate-300 px-1.5 py-1 text-center">${pt ? pt.A + ' m' : (l.aBase || '0.6') + ' m'}</td>
+                <td class="border border-slate-300 px-1.5 py-1 text-center font-bold">${d} m</td>
+                <td class="border border-slate-300 px-1.5 py-1 text-center">${pt ? pt.r + ' Ω' : '-'}</td>
+                <td class="border border-slate-300 px-1.5 py-1 text-center font-bold text-indigo-900 bg-indigo-50/60">${pt ? pt.rho.toFixed(2) + ' Ω·m' : '-'}</td>
+                <td class="border border-slate-300 px-1.5 py-1 text-center font-semibold ${pt ? (pt.estado === 'Ok' ? 'text-emerald-700' : 'text-amber-700') : 'text-slate-400'}">${pt ? pt.estado : '-'}</td>
+              </tr>
+            `;
+          }).join('');
+
+          return `
+            <div class="border border-slate-300 rounded-xl p-3 space-y-2 break-inside-avoid">
+              <div class="flex flex-wrap items-center justify-between text-xs border-b border-slate-200 pb-1.5">
+                <strong>${l.ident} ${l.azimut ? `(${l.azimut})` : ''}</strong>
+                <span>ρS Mín: <strong>${l.rhoMin} Ω·m</strong> | Prom: <strong>${l.rhoAvg} Ω·m</strong> | Máx: <strong>${l.rhoMax} Ω·m</strong></span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                <div class="md:col-span-6 overflow-x-auto">
+                  <table class="w-full text-[10px] border-collapse">
+                    <thead>
+                      <tr class="bg-slate-100">
+                        <th class="border border-slate-300 px-1 py-1">N°</th>
+                        <th class="border border-slate-300 px-1 py-1">A (m)</th>
+                        <th class="border border-slate-300 px-1 py-1">Dist. d</th>
+                        <th class="border border-slate-300 px-1 py-1">RS-ES (Ω)</th>
+                        <th class="border border-slate-300 px-1 py-1">ρS (Ω·m)</th>
+                        <th class="border border-slate-300 px-1 py-1">Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                  </table>
+                </div>
+                <div class="md:col-span-6 space-y-1">
+                  ${generateSchlumbergerCurveSVG(l.points || [])}
+                  <p class="text-[10px] text-slate-600"><strong>Fórmula:</strong> ρS = 2π · [(d² − A²/4) / A] · RS-ES &nbsp;|&nbsp; <strong>Tendencia:</strong> ${l.estrato}</p>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+      area.innerHTML = `
+        <!-- Encabezado con Logo -->
+        <div class="flex flex-wrap items-center justify-between border-b-2 border-slate-900 pb-3 gap-3">
+          <div>${getMHCLogoHTML()}</div>
+          <div class="text-center flex-1 min-w-[220px]">
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900">RESISTIVIDAD DE TERRENO — MÉTODO DE SCHLUMBERGER</h3>
+            <p class="text-xs text-slate-600 font-semibold">PRO-MHC-03 • Caracterización Geoeléctrica (RIC N° 06 SEC / IEEE Std 81 / IEC 60364-6)</p>
+          </div>
+          <div class="text-right text-xs">
+            <p><strong>Fecha:</strong> ${p.fecha || '-'}</p>
+            <p><strong>Terreno:</strong> ${p.tipo_terreno || '-'}</p>
+            <p><strong>Suelo / Clima:</strong> ${p.cond_suelo || '-'} • ${p.clima || '-'}</p>
+          </div>
+        </div>
+
+        <!-- Antecedentes e Instrumento -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <p><strong>Proyecto / Obra:</strong> ${p.nombre || 'No especificado'}</p>
+          <p><strong>Cliente / Mandante:</strong> ${p.cliente || 'No especificado'}</p>
+          <p><strong>Ubicación / Dirección:</strong> ${p.direccion || 'No especificada'}</p>
+          <p><strong>Temp. / Humedad Rel.:</strong> ${p.temp ? p.temp + '°C' : '-'} / ${p.hum ? p.hum + '%' : '-'}</p>
+          <p><strong>Instrumento:</strong> ${p.inst_modelo || '-'} (S/N: ${p.inst_serie || '-'})</p>
+          <p><strong>Certificación / Resp.:</strong> ${p.inst_ente || '-'} • ${p.responsable || '-'}</p>
+        </div>
+
+        <!-- Tablas y Curvas por Línea -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">1. Tabla de Registro de Mediciones (Configuración de Schlumberger) y Curvas Aparentes</h4>
+          ${tablasHtml}
+        </div>
+
+        <!-- Análisis Técnico -->
+        <div class="text-xs space-y-1.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <p><strong>Comportamiento Estratificado del Suelo:</strong> ${p.cierre_estrato || 'Sin análisis adicional registrado.'}</p>
+          ${p.cierre_obs ? `<p><strong>Observaciones de Terreno:</strong> ${p.cierre_obs}</p>` : ''}
+        </div>
+
+        <!-- Firmas -->
+        <div class="grid ${p.sig_cli_presente ? 'grid-cols-2' : 'grid-cols-1 max-w-sm mx-auto'} gap-6 pt-4">
+          <div class="text-center border-t border-slate-400 pt-2">
+            <div class="h-24 flex items-center justify-center">
+              ${p.sig_inst_data ? `<img src="${p.sig_inst_data}" alt="Firma Instalador" class="max-h-24 object-contain" />` : '<span class="text-[11px] text-slate-400 italic">[Sin firma digital]</span>'}
+            </div>
+            <p class="text-xs font-bold text-slate-900">${p.sig_inst_nombre || 'Manuel Hernández Cárcamo'}</p>
+            <p class="text-[11px] text-slate-600">${p.sig_inst_cargo || 'Medición Efectuada Por • MHC Ingeniería'}</p>
+          </div>
+          ${p.sig_cli_presente ? `
+          <div class="text-center border-t border-slate-400 pt-2">
+            <div class="h-24 flex items-center justify-center">
+              ${p.sig_cli_data ? `<img src="${p.sig_cli_data}" alt="Firma Cliente" class="max-h-24 object-contain" />` : '<span class="text-[11px] text-slate-400 italic">[Sin firma cliente]</span>'}
+            </div>
+            <p class="text-xs font-bold text-slate-900">${p.sig_cli_nombre || 'Representante Mandante'}</p>
+            <p class="text-[11px] text-slate-600">${p.sig_cli_cargo || p.cliente || 'V°B° Cliente / Mandante'}</p>
+          </div>` : ''}
+        </div>
+      `;
+    }
+
+    function triggerPrintPDF() {
+      renderPrintableReport();
+      showToast('Abriendo diálogo de impresión / Guardar como PDF...');
+      setTimeout(() => {
+        try { window.print(); }
+        catch (err) { showToast('Si el visor bloquea impresión, usa "Descargar Reporte (Imprimir/PDF)".'); }
+      }, 200);
+    }
+
+    function downloadStandaloneReportHTML() {
+      renderPrintableReport();
+      const p = appState.project;
+      const sedeClean = sanitizeFileName(p.nombre || 'Obra_MHC');
+      const fechaClean = p.fecha || new Date().toISOString().split('T')[0];
+      const reportHtml = document.getElementById('printReportArea').innerHTML;
+      const scriptOpen = '<' + 'script src="https://cdn.tailwindcss.com"><' + '/script>';
+
+      const fullDoc = `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>PRO-MHC-03_Schlumberger_${sedeClean}_${fechaClean}</title>
+  ${scriptOpen}
+  <style>
+    body { font-family: Arial, sans-serif; padding: 24px; color: #0f172a; }
+    @media print { .no-print { display: none !important; } body { padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="no-print mb-4 p-3 bg-slate-900 text-white rounded-xl flex items-center justify-between">
+    <span class="text-sm font-bold">Reporte PRO-MHC-03 (Schlumberger) listo para guardar como PDF</span>
+    <button onclick="window.print()" class="bg-indigo-600 px-4 py-2 rounded-lg text-xs font-bold">🖨️ Imprimir / Guardar PDF</button>
+  </div>
+  <div class="space-y-5">${reportHtml}</div>
+</body>
+</html>`;
+
+      const blob = new Blob([fullDoc], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `Reporte_PRO-MHC-03_${sedeClean}_${fechaClean}.html`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('✓ Reporte descargado. Ábrelo y presiona Imprimir / Guardar PDF.');
+    }
+
+    // =========================================================================
+    // EXPORTACIÓN .ZIP (EXCEL + FOTOS + AUDIOS + CURVAS SVG + FIRMAS)
+    // =========================================================================
+    async function exportPackageZIP() {
+      const btn = document.getElementById('btnExportZip');
+      btn.disabled = true; btn.textContent = 'Generando ZIP...';
+      try {
+        const p = appState.project;
+        const sedeClean = sanitizeFileName(p.nombre || 'Obra_MHC');
+        const fechaClean = p.fecha || new Date().toISOString().split('T')[0];
+        const wb = XLSX.utils.book_new();
+
+        const wsInfo = XLSX.utils.aoa_to_sheet([
+          ['MHC INGENIERÍA ELÉCTRICA SpA — PRO-MHC-03 RESISTIVIDAD DE TERRENO (MÉTODO DE SCHLUMBERGER)'],
+          ['Proyecto / Obra', p.nombre, 'Fecha Medición', p.fecha],
+          ['Cliente / Mandante', p.cliente, 'Temperatura (°C)', p.temp],
+          ['Ubicación / Dirección', p.direccion, 'Humedad Relativa (%)', p.hum],
+          ['Tipo de Terreno', p.tipo_terreno, 'Condición de Suelo', p.cond_suelo],
+          ['Condición Climática', p.clima, 'Responsable Técnico', p.responsable],
+          ['Instrumento', `${p.inst_modelo} (S/N: ${p.inst_serie})`, 'Certificación', `${p.inst_ente} (${p.inst_fecha})`],
+          ['Comportamiento Estratificado', p.cierre_estrato, 'Observaciones', p.cierre_obs]
+        ]);
+        XLSX.utils.book_append_sheet(wb, wsInfo, '1_Antecedentes_PRO03');
+
+        const detailRows = [];
+        appState.lineas.forEach((l) => {
+          SCHLUMBERGER_DISTANCES.forEach((d, idx) => {
+            const pt = (l.points || []).find(item => item.d === d);
+            detailRows.push({
+              'Línea / Perfil': l.ident,
+              'Azimut / Orientación': l.azimut || '',
+              'N°': idx + 1,
+              'Separación Potencial A (m)': pt ? pt.A : (l.aBase || 0.6),
+              'Distancia d (m)': d,
+              'Largo Total Tendido 2d (m)': d * 2,
+              'RS-ES (Ω)': pt ? pt.r : '',
+              'ρS = 2π·[(d² - A²/4)/A]·RS-ES (Ω·m)': pt ? pt.rho : '',
+              'Estado / Validación': pt ? pt.estado : '',
+              'Foto Respaldo Distancia d': pt ? (pt.photoName || 'Sin foto') : '',
+              'Tendencia Estratificada': l.estrato,
+              'Coordenadas GPS': l.gps || 'Sin GPS',
+              'Observaciones': l.obs || '',
+              'Foto Panorámica Línea': l.photoName || 'Sin foto',
+              'Notas de Voz': l.audioName || 'Sin audio'
+            });
+          });
+        });
+        const wsMediciones = XLSX.utils.json_to_sheet(detailRows.length ? detailRows : [{ 'Info': 'Sin sondajes Schlumberger registrados' }]);
+        XLSX.utils.book_append_sheet(wb, wsMediciones, '2_Sondajes_Schlumberger');
+
+        const excelBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+
+        const zip = new JSZip();
+        const rootName = `${sedeClean}_${fechaClean}_PRO-MHC-03_Schlumberger`;
+        const root = zip.folder(rootName);
+        const photosFolder = root.folder('Fotos');
+        const audiosFolder = root.folder('Audios');
+        const chartsFolder = root.folder('Graficos_Curvas');
+
+        root.file(`PRO-MHC-03_Schlumberger_${sedeClean}_${fechaClean}.xlsx`, excelBuffer);
+
+        for (let i = 0; i < appState.lineas.length; i++) {
+          const l = appState.lineas[i];
+          const svgStr = generateSchlumbergerCurveSVG(l.points || []);
+          chartsFolder.file(`Curva_Schlumberger_${sanitizeFileName(l.ident)}_${i + 1}.svg`, svgStr);
+
+          for (const ph of (l.photos || [])) {
+            const rec = await getPhotoFromDB(ph.photoId);
+            if (rec && rec.blob) photosFolder.file(ph.photoName, rec.blob);
+          }
+          for (const au of (l.audios || [])) {
+            const rec = await getPhotoFromDB(au.audioId);
+            if (rec && rec.blob) audiosFolder.file(au.audioName, rec.blob);
+          }
+        }
+
+        if (p.sig_inst_data && p.sig_inst_data.includes(',')) {
+          root.file(`Firma_Instalador_${sedeClean}.png`, p.sig_inst_data.split(',')[1], { base64: true });
+        }
+        if (p.sig_cli_presente && p.sig_cli_data && p.sig_cli_data.includes(',')) {
+          root.file(`Firma_Cliente_${sedeClean}.png`, p.sig_cli_data.split(',')[1], { base64: true });
+        }
+
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(zipBlob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `${rootName}.zip`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`✓ Paquete ${rootName}.zip descargado`);
+      } catch (err) {
+        console.error(err);
+        showToast('Error al exportar ZIP.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg> Exportar ZIP`;
+      }
+    }
+
+    let clearConfirmStep = false;
+    function clearAllDataConfirm() {
+      const btn = document.getElementById('btnConfirmClear');
+      if (!clearConfirmStep) {
+        clearConfirmStep = true;
+        btn.textContent = '¿Seguro? Presiona de nuevo para borrar TODO';
+        setTimeout(() => { clearConfirmStep = false; btn.textContent = 'Borrar todos los datos e iniciar nueva obra'; }, 4000);
+        return;
+      }
+      if (db) {
+        const tx = db.transaction(['state', 'photos'], 'readwrite');
+        tx.objectStore('state').clear(); tx.objectStore('photos').clear();
+      }
+      appState.lineas = [];
+      appState.project.nombre = '';
+      appState.project.direccion = '';
+      appState.project.fecha = new Date().toISOString().split('T')[0];
+      appState.project.cierre_estrato = '';
+      appState.project.cierre_obs = '';
+      appState.project.sig_inst_data = '';
+      appState.project.sig_cli_presente = false;
+      appState.project.sig_cli_nombre = '';
+      appState.project.sig_cli_cargo = '';
+      appState.project.sig_cli_data = '';
+
+      populateProjectFields();
+      clearSignature('sigInstaller', true);
+      clearSignature('sigClient', true);
+      persistState();
+      renderLineasList();
+      renderPrintableReport();
+      closeModal('modalBackup');
+      clearConfirmStep = false;
+      btn.textContent = 'Borrar todos los datos e iniciar nueva obra';
+      showToast('Base limpia. Lista para nueva obra.');
+    }
+
+    window.onload = loadInitialState;
+  </script>
+</body>
+</html>
