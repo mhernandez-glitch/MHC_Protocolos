@@ -37,6 +37,10 @@
       cursor: crosshair;
     }
     @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
       body { background: #ffffff !important; }
       header, nav, #tabProyecto, #tabMediciones, #cierreControls, #toast, #modalBackup {
         display: none !important;
@@ -60,12 +64,11 @@
   <!-- Barra Superior Fija -->
   <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <div class="bg-blue-600 p-2 rounded-xl font-extrabold text-sm tracking-tight shadow-inner">
-          MHC
-        </div>
-        <div>
-          <h1 class="text-sm sm:text-base font-bold leading-tight">PRO-MHC-11 • Medición de Corrientes de Fuga</h1>
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Logo MHC Ingeniería Eléctrica SpA (Banner Superior) -->
+        <img src="./Logo MHC SpA.jpg" alt="MHC Ingeniería Eléctrica SpA" class="h-10 w-auto object-contain shrink-0" />
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold leading-tight truncate">PRO-MHC-11 • Medición de Corrientes de Fuga</h1>
           <p class="text-[11px] text-slate-300 flex items-center gap-1.5">
             <span id="saveIndicator" class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
             <span id="saveStatusText">Autoguardado local listo</span>
@@ -73,11 +76,11 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <button onclick="openModal('modalBackup')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700 transition">
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="openModal('modalBackup')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700 transition">
           Gestión / Limpiar
         </button>
-        <button onclick="exportPackageZIP()" id="btnExportZip" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold shadow transition flex items-center gap-1.5">
+        <button type="button" onclick="exportPackageZIP()" id="btnExportZip" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold shadow transition flex items-center gap-1.5">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
           Exportar ZIP
         </button>
@@ -87,14 +90,14 @@
     <!-- Navegación por Pestañas -->
     <nav class="bg-white text-slate-600 border-b border-slate-200 overflow-x-auto no-scrollbar">
       <div class="max-w-6xl mx-auto flex">
-        <button onclick="switchTab('tabProyecto')" id="btn-tabProyecto" class="tab-active flex-1 min-w-[155px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
-          1. Proyecto & Pinza Fugas
+        <button type="button" onclick="switchTab('tabProyecto')" id="btn-tabProyecto" class="tab-active flex-1 min-w-[155px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
+1. Proyecto & Pinza Fugas
         </button>
-        <button onclick="switchTab('tabMediciones')" id="btn-tabMediciones" class="flex-1 min-w-[175px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
-          2. Mediciones Fuga (<span id="countMediciones">0</span>)
+        <button type="button" onclick="switchTab('tabMediciones')" id="btn-tabMediciones" class="flex-1 min-w-[175px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
+2. Mediciones Fuga (<span id="countMediciones">0</span>)
         </button>
-        <button onclick="switchTab('tabCierre')" id="btn-tabCierre" class="flex-1 min-w-[155px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap text-indigo-700">
-          3. Cierre & PDF
+        <button type="button" onclick="switchTab('tabCierre')" id="btn-tabCierre" class="flex-1 min-w-[155px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap text-indigo-700">
+3. Cierre & PDF
         </button>
       </div>
     </nav>
@@ -520,7 +523,7 @@
     <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 class="font-bold text-slate-900">Gestión de Datos Locales</h3>
-        <button onclick="closeModal('modalBackup')" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
+        <button type="button" onclick="closeModal('modalBackup')" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
       </div>
       <p class="text-xs text-slate-600 leading-relaxed">
         Todos los registros, fotografías y audios se guardan automáticamente en la memoria interna de este navegador (<strong>IndexedDB</strong>) para funcionar sin conexión.
@@ -529,10 +532,10 @@
         <strong>Recomendación:</strong> Antes de iniciar una nueva sede, presiona <em>Exportar ZIP</em> para descargar el Excel con todas las fotos y audios respaldados.
       </div>
       <div class="flex flex-col gap-2 pt-2">
-        <button onclick="clearAllDataConfirm()" id="btnConfirmClear" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm transition">
+        <button type="button" onclick="clearAllDataConfirm()" id="btnConfirmClear" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm transition">
           Borrar todos los datos e iniciar nueva sede
         </button>
-        <button onclick="closeModal('modalBackup')" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs sm:text-sm transition">
+        <button type="button" onclick="closeModal('modalBackup')" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs sm:text-sm transition">
           Cerrar
         </button>
       </div>
@@ -540,9 +543,6 @@
   </div>
 
   <script>
-    // =========================================================================
-    // ESTADO GLOBAL Y BASE DE DATOS LOCAL (INDEXEDDB)
-    // =========================================================================
     const DB_NAME = 'MHC_PRO11_FUGAS_DB_v1';
     const DB_VERSION = 1;
     let db = null;
@@ -651,7 +651,7 @@
         const tx = db.transaction('photos', 'readwrite');
         tx.objectStore('photos').put({ id: photoId, blob, photoName });
         tx.oncomplete = () => resolve(photoId);
-        tx.onerror = (e) => reject(e.target.error);
+        req.onerror = (e) => reject(e.target.error);
       });
     }
 
@@ -671,9 +671,6 @@
       tx.objectStore('photos').delete(photoId);
     }
 
-    // =========================================================================
-    // NAVEGACIÓN, MODALES Y UTILIDADES
-    // =========================================================================
     function switchTab(tabId) {
       ['tabProyecto', 'tabMediciones', 'tabCierre'].forEach(id => {
         const el = document.getElementById(id);
@@ -804,9 +801,6 @@
         .replace(/^_|_$/g, '');
     }
 
-    // =========================================================================
-    // FOTOS Y NOTAS DE VOZ MÚLTIPLES
-    // =========================================================================
     const pendingPhotoFiles = {};
 
     function onMultiPhotoSelect(inputId, labelId, defaultText) {
@@ -1024,9 +1018,6 @@
       box.classList.remove('hidden');
     }
 
-    // =========================================================================
-    // PESTAÑA 1: GUARDAR Y CARGAR DATOS DE PROYECTO
-    // =========================================================================
     function populateProjectFields() {
       const p = appState.project;
       document.getElementById('proj_nombre').value = p.nombre || '';
@@ -1112,13 +1103,9 @@
       persistState();
     }
 
-    // =========================================================================
-    // PESTAÑA 2: EVALUACIÓN EN VIVO Y REGISTRO DE MEDICIONES DE FUGA
-    // =========================================================================
     function onCriterioChange() {
       const c = document.getElementById('mf_criterio_tipo').value;
       const limInp = document.getElementById('mf_limite_ma');
-      // Criterio operacional ajustado al 50% de la corriente diferencial nominal (IΔn)
       const mapLimits = {
         'RCD_10': '5.0',
         'RCD_30': '15.0',
@@ -1283,15 +1270,12 @@
               ${audioList.length ? `<div class="flex flex-wrap gap-1.5">${audioList.map((a, aIdx) => `<button type="button" onclick="playStoredAudio('${a.audioId}', 'aud_box_${m.id}')" class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">🎙️ Audio #${aIdx + 1} (${a.audioName})</button>`).join('')}</div><div id="aud_box_${m.id}" class="hidden"></div>` : ''}
               ${photoNames.length ? `<p class="text-[11px] text-emerald-700 font-semibold">📷 ${photoNames.length} foto(s): ${photoNames.join(' • ')}</p>` : ''}
             </div>
-            <button onclick="deleteMedicion(${idx})" class="self-end sm:self-center text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-3 py-2 rounded-xl">Eliminar</button>
+            <button type="button" onclick="deleteMedicion(${idx})" class="self-end sm:self-center text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-3 py-2 rounded-xl">Eliminar</button>
           </div>
         `;
       }).join('');
     }
 
-    // =========================================================================
-    // LIMPIAR BASE LOCAL PARA NUEVA SEDE
-    // =========================================================================
     let clearConfirmStep = false;
     function clearAllDataConfirm() {
       const btn = document.getElementById('btnConfirmClear');
@@ -1338,9 +1322,6 @@
       showToast('Base limpia. Lista para nueva inspección.');
     }
 
-    // =========================================================================
-    // FIRMAS TÁCTILES / STYLUS Y REPORTE PRELIMINAR PDF
-    // =========================================================================
     function toggleClienteSignature(skipSave) {
       const checked = document.getElementById('sig_cli_presente').checked;
       document.getElementById('sigClientBox').classList.toggle('hidden', !checked);
@@ -1469,12 +1450,14 @@
         `).join('');
 
       area.innerHTML = `
-        <!-- Encabezado Formal -->
-        <div class="flex flex-wrap items-start justify-between border-b-2 border-slate-900 pb-3 gap-2">
-          <div>
-            <p class="text-xs font-extrabold tracking-widest text-blue-700 uppercase">MHC Ingeniería Eléctrica SpA</p>
-            <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">INFORME PRELIMINAR • PRO-MHC-11 (MEDICIÓN DE CORRIENTES DE FUGA)</h3>
-            <p class="text-xs text-slate-600">Pliegos Técnicos Normativos RIC N° 04 y RIC N° 19 (SEC) • Normas IEC 61557-13 / IEC 60364-6</p>
+        <!-- Encabezado Formal con Logo MHC -->
+        <div class="flex flex-wrap items-start justify-between border-b-2 border-slate-900 pb-3 gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <img src="./Logo MHC SpA.jpg" alt="MHC Ingeniería Eléctrica SpA" class="h-10 w-auto object-contain shrink-0" />
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">INFORME PRELIMINAR • PRO-MHC-11 (MEDICIÓN DE CORRIENTES DE FUGA)</h3>
+              <p class="text-[11px] text-slate-600">Pliegos Técnicos Normativos RIC N° 04 y RIC N° 19 (SEC) • Normas IEC 61557-13 / IEC 60364-6</p>
+            </div>
           </div>
           <div class="text-right text-xs">
             <p><strong>Fecha:</strong> ${p.fecha || '-'}</p>
@@ -1547,9 +1530,6 @@
       }, 150);
     }
 
-    // =========================================================================
-    // EXPORTACIÓN CONSOLIDADA EN .ZIP (EXCEL + FOTOS + AUDIOS + FIRMAS)
-    // =========================================================================
     async function exportPackageZIP() {
       const btn = document.getElementById('btnExportZip');
       btn.disabled = true;
@@ -1565,7 +1545,6 @@
 
         const wb = XLSX.utils.book_new();
 
-        // Hoja 1: Datos Proyecto y Pinza de Fugas
         const wsResumenData = [
           ['MHC INGENIERÍA ELÉCTRICA SpA - PRO-MHC-11 MEDICIÓN DE CORRIENTES DE FUGA (RIC N° 04 / RIC N° 19)'],
           ['Proyecto / Obra', p.nombre, 'Fecha Inspección', p.fecha],
@@ -1582,7 +1561,6 @@
         const wsResumen = XLSX.utils.aoa_to_sheet(wsResumenData);
         XLSX.utils.book_append_sheet(wb, wsResumen, '1_Datos_Proyecto_Pinza');
 
-        // Hoja 2: Registro de Mediciones de Corriente de Fuga
         const wsMedicionesRows = appState.mediciones.map((m, i) => ({
           'N°': i + 1,
           'Identificación del Tablero': m.tablero,
@@ -1602,7 +1580,6 @@
 
         const excelBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
 
-        // Empaquetar en ZIP
         const zip = new JSZip();
         const rootFolderName = `${sedeClean}_${fechaClean}_PRO_MHC_11`;
         const rootFolder = zip.folder(rootFolderName);
