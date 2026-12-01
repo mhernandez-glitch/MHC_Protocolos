@@ -27,24 +27,22 @@
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
-  <!-- Encabezado Corporativo Fijo -->
-  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md border-b border-slate-800">
+  <!-- Encabezado Corporativo Fijo (Logo MHC Azul) -->
+  <header class="bg-[#0a1122] text-white sticky top-0 z-30 shadow-md border-b border-slate-800">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="bg-blue-600 text-white font-extrabold text-base sm:text-lg px-3 py-2 rounded-xl tracking-tight shadow-inner">
-          MHC
-        </div>
-        <div>
-          <h1 class="text-sm sm:text-lg font-extrabold leading-tight tracking-tight">
+      <div class="flex items-center gap-3 min-w-0">
+        <img src="./Logo MHC SpA.jpg" alt="MHC Ingeniería Eléctrica SpA" class="h-10 w-auto object-contain shrink-0 border-0 bg-transparent" />
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-lg font-extrabold leading-tight tracking-tight truncate">
             MHC Ingeniería Eléctrica SpA
           </h1>
-          <p class="text-[11px] sm:text-xs text-slate-300">
+          <p class="text-[11px] sm:text-xs text-slate-300 truncate">
             Hub Central de Protocolos de Inspección, Medición y Verificación en Terreno
           </p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 shrink-0">
         <span class="hidden md:inline-flex items-center gap-1.5 bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold px-3 py-2 rounded-xl">
           <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
           12 Protocolos Activos
@@ -569,137 +567,4 @@
              <span>Abrir Protocolo</span>
              <span aria-hidden="true">&rarr;</span>
            </a>
-           <button type="button" onclick="openInViewer('${protocol.id}')" class="bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 text-xs font-bold py-2.5 px-3 rounded-xl transition flex items-center justify-center" title="Abrir en visor integrado">
-             Visor
-           </button>`;
-
-      return `
-        <article class="bg-white rounded-2xl shadow-sm border ${isFav ? 'border-amber-300/90' : 'border-slate-200'} hover:border-blue-300 hover:shadow-md transition p-4 sm:p-5 flex flex-col justify-between gap-4">
-          <div class="space-y-2.5">
-            <div class="flex items-start justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="bg-slate-900 text-white text-[11px] font-extrabold px-2.5 py-1 rounded-lg tracking-wide">
-                  ${protocol.code}
-                </span>
-                <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg border ${badgeClass}">
-                  ${protocol.categoryLabel}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onclick="toggleFavorite('${protocol.id}', event)"
-                aria-label="${isFav ? 'Quitar de favoritos' : 'Marcar como favorito'}"
-                title="${isFav ? 'Quitar de favoritos' : 'Marcar como favorito'}"
-                class="w-9 h-9 rounded-xl border flex items-center justify-center text-lg transition shrink-0 ${isFav ? 'bg-amber-50 border-amber-300 text-amber-500' : 'bg-slate-50 border-slate-200 text-slate-400 hover:text-amber-500 hover:border-amber-200'}"
-              >
-                ${isFav ? '★' : '☆'}
-              </button>
-            </div>
-
-            <div>
-              <h3 class="text-base font-extrabold text-slate-900 leading-snug">
-                ${protocol.title}
-              </h3>
-              <p class="text-[11px] font-mono text-slate-500 mt-0.5 truncate" title="${relativeHref}">
-                ${relativeHref}
-              </p>
-            </div>
-
-            <p class="text-xs text-slate-600 leading-relaxed">
-              ${protocol.summary}
-            </p>
-          </div>
-
-          <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
-            ${primaryActionHtml}
-          </div>
-        </article>
-      `;
-    }
-
-    function renderAll() {
-      const filtered = PROTOCOLS.filter(matchesFilter);
-      const favProtocols = PROTOCOLS.filter(p => state.favorites.includes(p.id) && matchesFilter(p));
-
-      const favSection = document.getElementById('favoritesSection');
-      const favGrid = document.getElementById('favoritesGrid');
-      const favCountLabel = document.getElementById('favoritesCountLabel');
-
-      if (favProtocols.length > 0) {
-        favSection.classList.remove('hidden');
-        favCountLabel.textContent = `${favProtocols.length} protocolo${favProtocols.length > 1 ? 's' : ''}`;
-        favGrid.innerHTML = favProtocols.map(p => buildProtocolCard(p, true)).join('');
-      } else {
-        favSection.classList.add('hidden');
-        favGrid.innerHTML = '';
-      }
-
-      const grid = document.getElementById('protocolsGrid');
-      const emptyState = document.getElementById('emptyState');
-      const summary = document.getElementById('resultsSummary');
-
-      if (filtered.length === 0) {
-        grid.innerHTML = '';
-        emptyState.classList.remove('hidden');
-        summary.textContent = '0 resultados';
-      } else {
-        emptyState.classList.add('hidden');
-        grid.innerHTML = filtered.map(p => buildProtocolCard(p, false)).join('');
-        summary.textContent = `Mostrando ${filtered.length} de ${PROTOCOLS.length} protocolos`;
-      }
-    }
-
-    // =========================================================================
-    // VISOR INTEGRADO, MODAL DE AYUDA Y TOAST
-    // =========================================================================
-    function openInViewer(protocolId) {
-      const protocol = PROTOCOLS.find(p => p.id === protocolId);
-      if (!protocol) return;
-
-      const relativeHref = `./${protocol.file}`;
-      document.getElementById('viewerTitle').textContent = `${protocol.code} • ${protocol.title}`;
-      document.getElementById('viewerFileSubtitle').textContent = `Ruta relativa: ${relativeHref}`;
-      const extLink = document.getElementById('viewerExternalLink');
-      extLink.href = relativeHref;
-
-      const iframe = document.getElementById('viewerIframe');
-      iframe.src = relativeHref;
-
-      document.getElementById('viewerModal').classList.remove('hidden');
-      document.body.classList.add('overflow-hidden');
-    }
-
-    function closeViewerModal() {
-      const modal = document.getElementById('viewerModal');
-      const iframe = document.getElementById('viewerIframe');
-      modal.classList.add('hidden');
-      document.body.classList.remove('overflow-hidden');
-      if (iframe) iframe.src = '';
-    }
-
-    function toggleGuideModal(show) {
-      const modal = document.getElementById('guideModal');
-      if (!modal) return;
-      modal.classList.toggle('hidden', !show);
-    }
-
-    let toastTimer = null;
-    function showToast(message) {
-      const toast = document.getElementById('toast');
-      if (!toast) return;
-      toast.textContent = message;
-      toast.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toast.classList.add('hidden');
-      }, 2800);
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-      syncLaunchModeButtons();
-      renderAll();
-    });
-  </script>
-</body>
-</html>
+           <button type="button" onclick="openInViewer('${protocol.id}')" class="bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text
