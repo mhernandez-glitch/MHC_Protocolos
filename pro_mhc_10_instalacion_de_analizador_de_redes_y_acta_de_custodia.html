@@ -1,0 +1,1952 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MHC Ingeniería | PRO-MHC-10 • Instalación de Analizador de Redes y Acta de Custodia</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS para exportar Excel multipestaña -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- JSZip para empaquetar Excel + Fotos + Audios + Firmas -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <!-- Fuente Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input, select, textarea {
+      font-size: 16px !important; /* Evita zoom automático en iOS Safari */
+    }
+    .tab-active {
+      border-bottom: 3px solid #2563eb;
+      color: #1d4ed8;
+      background-color: #eff6ff;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .sig-canvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+    @media print {
+      body { background: #ffffff !important; }
+      header, nav, #tabSetup, #tabMontaje, #custodiaControls, #toast, #modalBackup {
+        display: none !important;
+      }
+      #tabCustodia {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #printReportArea {
+        display: block !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Barra Superior Fija -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="bg-blue-600 p-2 rounded-xl font-extrabold text-sm tracking-tight shadow-inner">
+          MHC
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold leading-tight">PRO-MHC-10 • Instalación de Analizador de Redes y Acta de Custodia</h1>
+          <p class="text-[11px] text-slate-300 flex items-center gap-1.5">
+            <span id="saveIndicator" class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="saveStatusText">Autoguardado local listo</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="openModal('modalBackup')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700 transition">
+          Gestión / Limpiar
+        </button>
+        <button type="button" onclick="exportPackageZIP()" id="btnExportZip" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold shadow transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+          Exportar ZIP
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegación por Pestañas -->
+    <nav class="bg-white text-slate-600 border-b border-slate-200 overflow-x-auto no-scrollbar">
+      <div class="max-w-6xl mx-auto flex">
+        <button type="button" onclick="switchTab('tabSetup')" id="btn-tabSetup" class="tab-active flex-1 min-w-[185px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
+          1. Proyecto & Setup Analizador
+        </button>
+        <button type="button" onclick="switchTab('tabMontaje')" id="btn-tabMontaje" class="flex-1 min-w-[185px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
+          2. Montaje & Evidencia (<span id="countEvidencia">0</span>)
+        </button>
+        <button type="button" onclick="switchTab('tabCustodia')" id="btn-tabCustodia" class="flex-1 min-w-[175px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap text-indigo-700">
+          3. Acta Custodia & PDF
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Contenedor Principal -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 pb-24">
+
+    <!-- =========================================================
+         PESTAÑA 1: PROYECTO, SETUP ANALIZADOR Y LECTURA PRELIMINAR
+         ========================================================= -->
+    <section id="tabSetup" class="space-y-4">
+
+      <!-- 1A. Datos Generales del Proyecto y Ventana de Monitoreo -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Antecedentes del Proyecto y Ventana de Registro</h2>
+            <p class="text-xs text-slate-500">Planificación de campaña de calidad de suministro eléctrico según Pliegos Técnicos RIC N° 02, 03, 06 y 19.</p>
+          </div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-lg">
+            RIC N° 02 • 03 • 06 • 19
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Proyecto / Obra / Sede *</label>
+            <input type="text" id="proj_nombre" oninput="saveProjectData()" placeholder="Ej: Edificio Corporativo / Sede Antofagasta" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none font-semibold" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Cliente / Mandante *</label>
+            <select id="proj_cliente_sel" onchange="onClienteSelectChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+              <option value="Bureau Veritas">Bureau Veritas</option>
+              <option value="Cesmec">Cesmec</option>
+              <option value="Otro">Otro (Escribir manualmente)</option>
+            </select>
+            <input type="text" id="proj_cliente" oninput="saveProjectData()" value="Bureau Veritas" placeholder="Nombre del cliente o administración" class="hidden mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Dirección / Ciudad</label>
+            <input type="text" id="proj_direccion" oninput="saveProjectData()" placeholder="Ej: Av. Apoquindo 4500, Las Condes" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tablero / Nodo Intervenido *</label>
+            <input type="text" id="proj_nodo" oninput="saveProjectData()" placeholder="Ej: TG-SSCC (Cabecera Servicios Comunes)" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none font-semibold" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Fecha y Hora Inicio Registro *</label>
+            <input type="datetime-local" id="proj_inicio" onchange="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none font-semibold" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-bold text-slate-700">Fecha y Hora Estimada Retiro *</label>
+              <button type="button" onclick="addSevenDaysToRetiro()" class="text-[11px] font-extrabold text-blue-700 bg-blue-100 hover:bg-blue-200 px-2.5 py-0.5 rounded-lg transition">
+                +7 días
+              </button>
+            </div>
+            <input type="datetime-local" id="proj_retiro" onchange="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none font-semibold" />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Responsable Técnico MHC</label>
+            <select id="proj_responsable_sel" onchange="onResponsableSelectChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+              <option value="Manuel Hernández Cárcamo — Gerente General / Ingeniero Electricista MHC">Manuel Hernández Cárcamo — Gerente General / Ingeniero Electricista MHC</option>
+              <option value="Manuel Hernández Cárcamo — Instalador Autorizado SEC Clase A">Manuel Hernández Cárcamo — Instalador Autorizado SEC Clase A</option>
+              <option value="Otro">Otro responsable...</option>
+            </select>
+            <input type="text" id="proj_responsable" oninput="saveProjectData()" value="Manuel Hernández Cárcamo — Gerente General / Ingeniero Electricista MHC" placeholder="Nombre y cargo" class="hidden mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Temp. Sala (°C)</label>
+              <input type="number" step="0.1" id="proj_temp" oninput="saveProjectData()" placeholder="Ej: 21.5" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Humedad (%)</label>
+              <input type="number" min="0" max="100" step="1" id="proj_hum" oninput="enforceNonNegative(this); saveProjectData();" placeholder="Ej: 48" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none font-semibold" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1B. Instrumento y Configuración (Setup del Analizador) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Instrumento y Configuración (Setup de Adquisición)</h2>
+            <p class="text-xs text-slate-500">Parámetros programados en el registrador portátil para almacenamiento masivo de 7 días.</p>
+          </div>
+          <span class="text-[11px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg">
+            Estándar 7 días @ 10 min ≈ 1.008 intervalos × 250+ variables
+          </span>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Marca / Modelo Analizador</label>
+              <input type="text" id="ana_modelo" oninput="saveProjectData()" value="SUIN SA2300" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">N° de Serie Equipo</label>
+              <input type="text" id="ana_serie" oninput="saveProjectData()" placeholder="Ej: SA2300-2025-XXXX" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Calibración Vigente</label>
+              <select id="ana_cal_vigente" onchange="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-bold">
+                <option value="Sí">Sí (Certificado Vigente)</option>
+                <option value="No">No / En trámite</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Ente Certificador</label>
+              <input type="text" id="ana_ente" oninput="saveProjectData()" placeholder="Ej: CIDE-USACH / Metrocal" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha Certificación</label>
+              <input type="date" id="ana_fecha_cal" oninput="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Sensores de Corriente</label>
+              <input type="text" id="ana_sensores" oninput="saveProjectData()" value="Bobinas Rogowski Flexibles 3000A (x4)" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Relación / Escala Configurada</label>
+              <input type="text" id="ana_escala" oninput="saveProjectData()" value="1000 A / 3000 A (CT Ratio 1:1)" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Intervalo de Integración</label>
+              <select id="ana_intervalo" onchange="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-bold text-blue-800">
+                <option value="10 min (Estándar 7 días)">10 min (Estándar 7 días)</option>
+                <option value="5 min">5 min</option>
+                <option value="1 min (Diagnóstico transitorios)">1 min (Diagnóstico transitorios)</option>
+                <option value="15 min">15 min</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Esquema de Conexión</label>
+              <select id="ana_esquema" onchange="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold">
+                <option value="3F + N + PE Estrella (4 hilos)">3F + N + PE Estrella (4 hilos)</option>
+                <option value="3F Delta (3 hilos)">3F Delta (3 hilos)</option>
+                <option value="Monofásico (1F + N + PE)">Monofásico (1F + N + PE)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Alimentación Auxiliar y Parámetros Habilitados -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 pt-2 border-t border-slate-200">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Alimentación Auxiliar del Analizador</label>
+              <select id="ana_alimentacion" onchange="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold">
+                <option value="Batería interna + Cargador AC conectado">Batería interna + Cargador AC conectado</option>
+                <option value="Alimentación AC directa desde barras + Respaldo batería">Alimentación AC directa barras + Respaldo batería</option>
+                <option value="UPS dedicada + Batería interna">UPS dedicada + Batería interna</option>
+              </select>
+            </div>
+
+            <div class="lg:col-span-2">
+              <span class="block text-xs font-semibold text-slate-600 mb-1.5">Parámetros Habilitados en Memoria Interna:</span>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <label class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input type="checkbox" id="param_rms" checked onchange="saveProjectData()" class="w-4 h-4 accent-blue-600 rounded" />
+                  Tensiones y Corrientes RMS (L1, L2, L3, N)
+                </label>
+                <label class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input type="checkbox" id="param_pot" checked onchange="saveProjectData()" class="w-4 h-4 accent-blue-600 rounded" />
+                  Potencias (P, Q, S) y Factor de Potencia (PF)
+                </label>
+                <label class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input type="checkbox" id="param_arm" checked onchange="saveProjectData()" class="w-4 h-4 accent-blue-600 rounded" />
+                  Armónicos VTHD / ITHD hasta orden 50
+                </label>
+                <label class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input type="checkbox" id="param_evt" checked onchange="saveProjectData()" class="w-4 h-4 accent-blue-600 rounded" />
+                  Eventos Críticos (Sags, Swells y Flicker)
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1C. Lectura Preliminar In Situ -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Lectura Preliminar In Situ (Verificación Inicial)</h2>
+            <p class="text-xs text-slate-500">Chequeo instantáneo previo al cierre del tablero para confirmar coherencia de tensiones, corrientes y rotación de fases.</p>
+          </div>
+          <span class="text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg">
+            Validación Fasorial Inicial
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tensión L1-N (V)</label>
+            <input type="number" step="0.1" id="lec_vl1" oninput="saveProjectData()" placeholder="Ej: 221.4" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tensión L2-N (V)</label>
+            <input type="number" step="0.1" id="lec_vl2" oninput="saveProjectData()" placeholder="Ej: 220.8" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tensión L3-N (V)</label>
+            <input type="number" step="0.1" id="lec_vl3" oninput="saveProjectData()" placeholder="Ej: 222.1" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tensión N-PE (V)</label>
+            <input type="number" step="0.1" id="lec_vnpe" oninput="saveProjectData()" placeholder="Ej: 1.2" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none font-bold" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Corriente L1 (A)</label>
+            <input type="number" step="0.1" id="lec_il1" oninput="saveProjectData()" placeholder="Ej: 84.5" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Corriente L2 (A)</label>
+            <input type="number" step="0.1" id="lec_il2" oninput="saveProjectData()" placeholder="Ej: 79.2" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Corriente L3 (A)</label>
+            <input type="number" step="0.1" id="lec_il3" oninput="saveProjectData()" placeholder="Ej: 88.0" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Corriente Neutro N (A)</label>
+            <input type="number" step="0.1" id="lec_in" oninput="saveProjectData()" placeholder="Ej: 14.3" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none font-bold" />
+          </div>
+        </div>
+
+        <div class="pt-1">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Secuencia de Fases Verificada</label>
+          <select id="lec_secuencia" onchange="saveProjectData()" class="w-full sm:w-96 rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none font-bold text-emerald-800">
+            <option value="R-S-T Horaria OK (Secuencia Positiva)">R-S-T Horaria OK (Secuencia Positiva)</option>
+            <option value="Invertida / Corregida en Conexionado">Invertida / Corregida en Conexionado</option>
+            <option value="No aplica (Sistema Monofásico)">No aplica (Sistema Monofásico)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         PESTAÑA 2: MONTAJE, DIAGRAMA SVG Y EVIDENCIA FOTOGRÁFICA
+         ========================================================= -->
+    <section id="tabMontaje" class="hidden space-y-4">
+
+      <!-- 2A. Diagrama SVG Técnico de Conexionado -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-4 sm:px-6 bg-slate-900 text-white flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="bg-blue-600 text-white text-xs font-extrabold px-2.5 py-1 rounded-lg">ESQUEMA</span>
+            <div>
+              <h3 class="text-xs sm:text-sm font-bold leading-tight">Diagrama de Conexión de Analizador de Calidad de Redes (PRO-MHC-10)</h3>
+              <p class="text-[11px] text-slate-300">Mordazas de tensión (U1-UN), Bobinas Rogowski (I1-IN) y puesta a tierra PE en barras principales</p>
+            </div>
+          </div>
+          <button type="button" onclick="toggleDiagramaPanel()" id="btnToggleDiagrama" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0">
+            Ocultar Diagrama ▲
+          </button>
+        </div>
+
+        <div id="diagramaBody" class="p-4 sm:p-5 space-y-4 bg-slate-50">
+          <div class="bg-slate-900 rounded-2xl p-3 border border-slate-700 overflow-x-auto">
+            <svg viewBox="0 0 820 310" class="w-full min-w-[640px] h-auto">
+              <!-- Fondo técnico -->
+              <rect x="0" y="0" width="820" height="310" rx="10" fill="#0f172a"/>
+              <text x="410" y="22" text-anchor="middle" fill="#93c5fd" font-size="12" font-weight="bold">CONEXIONADO DE SENSORES EN BARRAS PRINCIPALES DE DISTRIBUCIÓN (BT)</text>
+
+              <!-- Alimentación Principal e Interruptor General -->
+              <text x="72" y="54" text-anchor="middle" fill="#cbd5e1" font-size="10" font-weight="bold">ALIMENTACIÓN</text>
+              <text x="72" y="66" text-anchor="middle" fill="#cbd5e1" font-size="10" font-weight="bold">PRINCIPAL</text>
+              <line x1="72" y1="74" x2="72" y2="104" stroke="#94a3b8" stroke-width="2.5"/>
+              <line x1="72" y1="104" x2="88" y2="124" stroke="#f8fafc" stroke-width="2.5"/>
+              <line x1="72" y1="126" x2="72" y2="165" stroke="#94a3b8" stroke-width="2.5"/>
+              <rect x="44" y="96" width="56" height="38" rx="4" fill="none" stroke="#64748b" stroke-dasharray="3,2"/>
+              <text x="72" y="178" text-anchor="middle" fill="#e2e8f0" font-size="9.5" font-weight="bold">INTERRUPTOR</text>
+              <text x="72" y="189" text-anchor="middle" fill="#e2e8f0" font-size="9.5" font-weight="bold">GENERAL</text>
+
+              <!-- Barras Principales L1, L2, L3, N -->
+              <line x1="125" y1="55" x2="125" y2="245" stroke="#94a3b8" stroke-width="4"/>
+              <text x="330" y="45" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="bold">BARRAS PRINCIPALES DE DISTRIBUCIÓN</text>
+
+              <!-- L1 -->
+              <line x1="125" y1="68" x2="495" y2="68" stroke="#ef4444" stroke-width="3.5"/>
+              <text x="510" y="72" fill="#fca5a5" font-size="11" font-weight="bold">L1</text>
+
+              <!-- L2 -->
+              <line x1="125" y1="96" x2="495" y2="96" stroke="#eab308" stroke-width="3.5"/>
+              <text x="510" y="100" fill="#fde047" font-size="11" font-weight="bold">L2</text>
+
+              <!-- L3 -->
+              <line x1="125" y1="124" x2="495" y2="124" stroke="#3b82f6" stroke-width="3.5"/>
+              <text x="510" y="128" fill="#93c5fd" font-size="11" font-weight="bold">L3</text>
+
+              <!-- N -->
+              <line x1="125" y1="152" x2="495" y2="152" stroke="#e2e8f0" stroke-width="3.5"/>
+              <text x="510" y="156" fill="#f8fafc" font-size="11" font-weight="bold">N</text>
+
+              <!-- Pinzas Cocodrilo Tensión (U1, U2, U3, UN) -->
+              <!-- U1 -->
+              <circle cx="195" cy="68" r="5" fill="#ef4444" stroke="#ffffff" stroke-width="1.5"/>
+              <polyline points="195,68 195,182 555,182" fill="none" stroke="#fca5a5" stroke-width="1.6"/>
+              <!-- U2 -->
+              <circle cx="240" cy="96" r="5" fill="#eab308" stroke="#ffffff" stroke-width="1.5"/>
+              <polyline points="240,96 240,194 555,194" fill="none" stroke="#fde047" stroke-width="1.6"/>
+              <!-- U3 -->
+              <circle cx="285" cy="124" r="5" fill="#3b82f6" stroke="#ffffff" stroke-width="1.5"/>
+              <polyline points="285,124 285,206 555,206" fill="none" stroke="#93c5fd" stroke-width="1.6"/>
+              <!-- UN -->
+              <circle cx="330" cy="152" r="5" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.5"/>
+              <polyline points="330,152 330,218 555,218" fill="none" stroke="#e2e8f0" stroke-width="1.6"/>
+
+              <text x="262" y="175" text-anchor="middle" fill="#bae6fd" font-size="9" font-weight="bold">Pinzas Cocodrilo Tensión (U1, U2, U3, UN)</text>
+
+              <!-- Bobinas Rogowski (I1, I2, I3, IN) -->
+              <ellipse cx="405" cy="68" rx="8" ry="13" fill="none" stroke="#34d399" stroke-width="2.5"/>
+              <ellipse cx="428" cy="96" rx="8" ry="13" fill="none" stroke="#34d399" stroke-width="2.5"/>
+              <ellipse cx="451" cy="124" rx="8" ry="13" fill="none" stroke="#34d399" stroke-width="2.5"/>
+              <ellipse cx="474" cy="152" rx="8" ry="13" fill="none" stroke="#34d399" stroke-width="2.5"/>
+
+              <polyline points="405,81 405,236 555,236" fill="none" stroke="#34d399" stroke-width="1.5" stroke-dasharray="4,2"/>
+              <polyline points="428,109 428,246 555,246" fill="none" stroke="#34d399" stroke-width="1.5" stroke-dasharray="4,2"/>
+              <polyline points="451,137 451,256 555,256" fill="none" stroke="#34d399" stroke-width="1.5" stroke-dasharray="4,2"/>
+              <polyline points="474,165 474,266 555,266" fill="none" stroke="#34d399" stroke-width="1.5" stroke-dasharray="4,2"/>
+
+              <text x="440" y="284" text-anchor="middle" fill="#6ee7b7" font-size="9.5" font-weight="bold">Bobinas Rogowski (I1, I2, I3, IN)</text>
+
+              <!-- Analizador de Calidad de Redes (SUIN SA2300) -->
+              <rect x="555" y="155" width="235" height="132" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+              <rect x="572" y="170" width="128" height="78" rx="5" fill="#0f172a" stroke="#64748b" stroke-width="1.5"/>
+              <!-- Gráfico fasorial simulado en pantalla -->
+              <circle cx="636" cy="209" r="24" fill="none" stroke="#334155" stroke-width="1"/>
+              <line x1="636" y1="209" x2="636" y2="186" stroke="#ef4444" stroke-width="2"/>
+              <line x1="636" y1="209" x2="656" y2="220" stroke="#eab308" stroke-width="2"/>
+              <line x1="636" y1="209" x2="616" y2="220" stroke="#3b82f6" stroke-width="2"/>
+              <text x="636" y="264" text-anchor="middle" fill="#e0f2fe" font-size="9.5" font-weight="bold">ANALIZADOR DE REDES</text>
+              <text x="636" y="276" text-anchor="middle" fill="#7dd3fc" font-size="9" font-weight="bold">SUIN SA2300 (7 DÍAS)</text>
+
+              <!-- Bornes laterales y Tierra PE -->
+              <text x="742" y="185" text-anchor="middle" fill="#cbd5e1" font-size="8.5" font-weight="bold">U1-U2-U3-UN</text>
+              <text x="742" y="202" text-anchor="middle" fill="#6ee7b7" font-size="8.5" font-weight="bold">I1-I2-I3-IN</text>
+              <line x1="742" y1="220" x2="742" y2="255" stroke="#22c55e" stroke-width="2"/>
+              <line x1="730" y1="255" x2="754" y2="255" stroke="#22c55e" stroke-width="2"/>
+              <line x1="734" y1="260" x2="750" y2="260" stroke="#22c55e" stroke-width="2"/>
+              <line x1="738" y1="265" x2="746" y2="265" stroke="#22c55e" stroke-width="2"/>
+              <text x="742" y="279" text-anchor="middle" fill="#86efac" font-size="8.5" font-weight="bold">Tierra PE</text>
+            </svg>
+          </div>
+
+          <!-- Tabla resumen de conexión y seguridad -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="bg-white rounded-xl border border-slate-200 p-3">
+              <p class="font-extrabold text-blue-800 mb-1">1. Pinzas Cocodrilo (Sensado de Tensión U1–UN)</p>
+              <p class="text-slate-600">Conectar en barras L1, L2, L3 y Neutro N respetando código de colores. Ejecutar con EPP anti-arco completo y guantes dieléctricos.</p>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-3">
+              <p class="font-extrabold text-emerald-800 mb-1">2. Bobinas Rogowski (Sensado Corriente I1–IN)</p>
+              <p class="text-slate-600">Abrazar conductores de fase L1, L2, L3 y Neutro N verificando que la flecha de flujo apunte hacia la carga.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2B. Checklist de Seguridad y Resguardo en Sala Eléctrica -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Verificación de Seguridad y Resguardo del Equipo en Sala Eléctrica</h2>
+          <p class="text-xs text-slate-500">Protocolo obligatorio antes de abandonar la instalación por los 7 días de campaña.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <label class="flex items-start gap-2.5 bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-semibold text-slate-800 cursor-pointer">
+            <input type="checkbox" id="chk_epp" onchange="saveProjectData()" class="w-4 h-4 mt-0.5 accent-blue-600 rounded shrink-0" />
+            <span>Uso de EPP completo para riesgo eléctrico y arco (careta facial anti-arco, guantes dieléctricos, calzado de seguridad).</span>
+          </label>
+          <label class="flex items-start gap-2.5 bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-semibold text-slate-800 cursor-pointer">
+            <input type="checkbox" id="chk_cubiertas" onchange="saveProjectData()" class="w-4 h-4 mt-0.5 accent-blue-600 rounded shrink-0" />
+            <span>Cubiertas y tapas del tablero cerradas correctamente, sin conductores energizados expuestos al alcance de terceros.</span>
+          </label>
+          <label class="flex items-start gap-2.5 bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-semibold text-slate-800 cursor-pointer">
+            <input type="checkbox" id="chk_llave" onchange="saveProjectData()" class="w-4 h-4 mt-0.5 accent-blue-600 rounded shrink-0" />
+            <span>Analizador resguardado en maleta de protección / gabinete técnico cerrado bajo llave, candado o sello de seguridad.</span>
+          </label>
+          <label class="flex items-start gap-2.5 bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-semibold text-slate-800 cursor-pointer">
+            <input type="checkbox" id="chk_admin" onchange="saveProjectData()" class="w-4 h-4 mt-0.5 accent-blue-600 rounded shrink-0" />
+            <span>Coordinación realizada con Administración / Conserjería / Mantención y registro activo confirmado en pantalla.</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 2C. Captura Fotográfica Estructurada del Montaje (4 Tarjetas) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Evidencia Fotográfica Estructurada del Montaje</h2>
+            <p class="text-xs text-slate-500">Adjunta una o varias fotografías por cada etapa del montaje para respaldar la instalación y el estado de resguardo.</p>
+          </div>
+          <span class="text-xs font-extrabold text-blue-700 bg-blue-50 border border-blue-200 px-3 py-1 rounded-xl">
+            Total Fotos: <span id="totalPhotosBadge">0</span>
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Tarjeta 1: Conexionado en Barras / Bobinas Rogowski -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-700 bg-blue-100 px-2 py-0.5 rounded-md">Evidencia 1</span>
+                <h3 class="text-sm font-bold text-slate-900 mt-1">Conexionado en Barras / Bobinas Rogowski</h3>
+                <p class="text-[11px] text-slate-500">Mordazas U1–UN y lazos Rogowski I1–IN instalados.</p>
+              </div>
+              <label class="shrink-0 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold px-3 py-2 rounded-xl cursor-pointer shadow-xs transition">
+                📷 + Fotos
+                <input type="file" accept="image/*" multiple onchange="handleCategoryPhotos(event, 'cat_conexion')" class="hidden" />
+              </label>
+            </div>
+            <div id="gallery_cat_conexion" class="grid grid-cols-3 gap-2"></div>
+          </div>
+
+          <!-- Tarjeta 2: Pantalla del Analizador Encendido -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">Evidencia 2</span>
+                <h3 class="text-sm font-bold text-slate-900 mt-1">Pantalla del Analizador Encendido</h3>
+                <p class="text-[11px] text-slate-500">Diagrama fasorial, tensiones/corrientes e ícono de grabación.</p>
+              </div>
+              <label class="shrink-0 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold px-3 py-2 rounded-xl cursor-pointer shadow-xs transition">
+                📷 + Fotos
+                <input type="file" accept="image/*" multiple onchange="handleCategoryPhotos(event, 'cat_pantalla')" class="hidden" />
+              </label>
+            </div>
+            <div id="gallery_cat_pantalla" class="grid grid-cols-3 gap-2"></div>
+          </div>
+
+          <!-- Tarjeta 3: Equipo Resguardado / Maleta o Tablero Cerrado -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md">Evidencia 3</span>
+                <h3 class="text-sm font-bold text-slate-900 mt-1">Equipo Resguardado / Candado o Sello</h3>
+                <p class="text-[11px] text-slate-500">Maleta cerrada bajo llave o tablero asegurado sin partes expuestas.</p>
+              </div>
+              <label class="shrink-0 bg-amber-600 hover:bg-amber-700 active:scale-95 text-white text-xs font-bold px-3 py-2 rounded-xl cursor-pointer shadow-xs transition">
+                📷 + Fotos
+                <input type="file" accept="image/*" multiple onchange="handleCategoryPhotos(event, 'cat_resguardo')" class="hidden" />
+              </label>
+            </div>
+            <div id="gallery_cat_resguardo" class="grid grid-cols-3 gap-2"></div>
+          </div>
+
+          <!-- Tarjeta 4: Entorno Sala Eléctrica / Tablero General -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-md">Evidencia 4</span>
+                <h3 class="text-sm font-bold text-slate-900 mt-1">Entorno Sala Eléctrica / Tablero General</h3>
+                <p class="text-[11px] text-slate-500">Vista panorámica del recinto, accesos y rotulación.</p>
+              </div>
+              <label class="shrink-0 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold px-3 py-2 rounded-xl cursor-pointer shadow-xs transition">
+                📷 + Fotos
+                <input type="file" accept="image/*" multiple onchange="handleCategoryPhotos(event, 'cat_entorno')" class="hidden" />
+              </label>
+            </div>
+            <div id="gallery_cat_entorno" class="grid grid-cols-3 gap-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2D. Observaciones de Terreno y Notas de Voz Múltiples -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Observaciones de Instalación y Notas de Voz</h2>
+            <p class="text-xs text-slate-500">Registra novedades operativas (ej. cargas críticas conectadas, ascensores, presurizadores, banco de condensadores) y audios de respaldo.</p>
+          </div>
+          <button type="button" id="btn_audio_montaje" onclick="toggleAudioRecord()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 transition">
+            🎙️ <span id="lbl_audio_montaje">Grabar Nota de Voz</span>
+          </button>
+        </div>
+
+        <textarea id="montaje_obs" rows="3" oninput="saveProjectData()" placeholder="Ej: Se conecta analizador SUIN SA2300 en barras principales TG-SSCC aguas abajo del interruptor general de 400A. Cargas principales: 3 ascensores, bombas presurizadoras y alumbrado..." class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none text-sm"></textarea>
+
+        <div id="storedAudiosList" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         PESTAÑA 3: ACTA DE CUSTODIA, CLÁUSULA LEGAL, FIRMAS Y PDF
+         ========================================================= -->
+    <section id="tabCustodia" class="hidden space-y-4">
+      <div id="custodiaControls" class="space-y-4">
+
+        <!-- 3A. Cláusula de Responsabilidad y Custodia del Equipo -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Cláusula de Entrega en Custodia y Responsabilidad Patrimonial</h2>
+              <p class="text-xs text-slate-500">Resguardo legal del instrumento mientras permanece instalado en dependencias del cliente / administración.</p>
+            </div>
+            <button type="button" onclick="resetCustodiaClause()" class="text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-xl transition">
+              Restaurar texto estándar
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-amber-50/80 border border-amber-200 p-3.5 rounded-2xl">
+            <div>
+              <label class="block text-xs font-extrabold text-amber-950 mb-1">Valor Reposición / Tasación Equipo *</label>
+              <input type="text" id="cust_valor_reposicion" oninput="syncValorInClause(); saveProjectData(); renderPrintableReport();" value="$2.850.000 CLP + IVA" class="w-full rounded-xl border border-amber-300 px-3 py-2 bg-white outline-none font-extrabold text-slate-900" />
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-amber-950 mb-1">N° Sello / Candado / Llave</label>
+              <input type="text" id="cust_sello" oninput="saveProjectData(); renderPrintableReport();" placeholder="Ej: Candado MHC #04 / Sello 00192" class="w-full rounded-xl border border-amber-300 px-3 py-2 bg-white outline-none font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-amber-950 mb-1">Accesorios Entregados en Montaje</label>
+              <input type="text" id="cust_accesorios" oninput="saveProjectData(); renderPrintableReport();" value="4 Bobinas Rogowski, 4 Pinzas Tensión, Cargador AC, Maleta Rígida" class="w-full rounded-xl border border-amber-300 px-3 py-2 bg-white outline-none text-xs" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Texto del Acta de Entrega en Custodia Temporal (Editable)</label>
+            <textarea id="cust_clausula_texto" rows="5" oninput="saveProjectData(); renderPrintableReport();" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-slate-50 focus:bg-white outline-none text-xs sm:text-sm leading-relaxed"></textarea>
+          </div>
+        </div>
+
+        <!-- 3B. Panel de Firmas Táctiles / Stylus -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Firma 1: Instalador / Responsable Técnico MHC -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-blue-700">1. Entrega Conforme (Responsable Técnico MHC)</span>
+              <button type="button" onclick="clearSignature('sigInstaller')" class="text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg">
+                Limpiar firma
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input type="text" id="sig_inst_nombre" oninput="saveProjectData(); renderPrintableReport();" value="Manuel Hernández Cárcamo" placeholder="Nombre instalador" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs font-semibold outline-none" />
+              <input type="text" id="sig_inst_cargo" oninput="saveProjectData(); renderPrintableReport();" value="Instalador Autorizado SEC Clase A • Gerente General MHC" placeholder="Cargo / Licencia SEC" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs outline-none" />
+            </div>
+            <div class="border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 overflow-hidden relative">
+              <canvas id="sigInstaller" class="sig-canvas w-full h-40 block"></canvas>
+              <span class="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400 font-semibold">Firme aquí con lápiz o dedo</span>
+            </div>
+          </div>
+
+          <!-- Firma 2: Recepcionista / Representante en Custodia -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <input type="checkbox" id="sig_cli_presente" checked onchange="toggleClienteSignature()" class="w-4 h-4 accent-emerald-600 rounded" />
+                <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">2. Recibe en Custodia (Firma en Terreno)</span>
+              </label>
+              <button type="button" id="btnClearCliSig" onclick="clearSignature('sigClient')" class="text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg">
+                Limpiar firma
+              </button>
+            </div>
+
+            <div id="sigClientDisabledMsg" class="hidden py-12 px-4 text-center rounded-xl bg-amber-50 border border-dashed border-amber-300 text-xs text-amber-900">
+              Queda marcado como <strong>Pendiente de firma impresa / digital posterior</strong>. Se generarán los espacios de firma en blanco en el PDF.
+            </div>
+
+            <div id="sigClientBox" class="space-y-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input type="text" id="sig_cli_nombre" oninput="saveProjectData(); renderPrintableReport();" placeholder="Nombre completo recepcionista" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs font-semibold outline-none" />
+                <input type="text" id="sig_cli_rut" oninput="saveProjectData(); renderPrintableReport();" placeholder="RUT (Ej: 12.345.678-9)" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs outline-none" />
+                <input type="text" id="sig_cli_cargo" oninput="saveProjectData(); renderPrintableReport();" placeholder="Cargo / Administración" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs outline-none" />
+              </div>
+              <div class="border-2 border-dashed border-emerald-300 rounded-xl bg-slate-50 overflow-hidden relative">
+                <canvas id="sigClient" class="sig-canvas w-full h-40 block"></canvas>
+                <span class="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400 font-semibold">Firma recepción en custodia</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de Acción Vista Preliminar y PDF -->
+        <div class="bg-slate-900 text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-md">
+          <div>
+            <p class="text-sm font-bold">Acta de Instalación y Custodia PRO-MHC-10 (RIC N° 02, 03, 06 y 19)</p>
+            <p class="text-xs text-slate-300">Verifica la vista previa formal abajo o presiona Generar / Guardar PDF para entregar copia al cliente.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="renderPrintableReport(); showToast('Vista preliminar actualizada');" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition">
+              🔄 Actualizar Vista Previa
+            </button>
+            <button type="button" onclick="triggerPrintPDF()" class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-bold px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow transition flex items-center gap-1.5">
+              📄 Generar / Guardar PDF
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vista Preliminar Imprimible (Acta Formal MHC) -->
+      <div id="printReportArea" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 text-slate-900 space-y-5">
+        <!-- Se genera dinámicamente mediante renderPrintableReport() -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Notificación Toast Flotante -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-2xl shadow-xl border border-slate-700 transition-all"></div>
+
+  <!-- Modal Gestión / Limpiar Sede -->
+  <div id="modalBackup" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-slate-900">Gestión de Datos Locales</h3>
+        <button type="button" onclick="closeModal('modalBackup')" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Toda la configuración del analizador, fotos del montaje, notas de voz y firmas se guardan automáticamente en la memoria local de este dispositivo (<strong>IndexedDB</strong>) para operar 100% sin conexión.
+      </p>
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800">
+        <strong>Recomendación:</strong> Antes de iniciar una nueva instalación, presiona <em>Exportar ZIP</em> para respaldar el paquete completo.
+      </div>
+      <div class="flex flex-col gap-2 pt-2">
+        <button type="button" onclick="clearAllDataConfirm()" id="btnConfirmClear" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm transition">
+          Borrar todos los datos e iniciar nueva instalación
+        </button>
+        <button type="button" onclick="closeModal('modalBackup')" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs sm:text-sm transition">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ESTADO GLOBAL Y BASE DE DATOS LOCAL (INDEXEDDB)
+    // =========================================================================
+    const DB_NAME = 'MHC_PRO10_ANALISIS_RED_DB_v1';
+    const DB_VERSION = 1;
+    let db = null;
+
+    const DEFAULT_VALOR_REPOSICION = '$2.850.000 CLP + IVA';
+
+    function buildDefaultCustodiaClause(valor) {
+      const valText = valor || DEFAULT_VALOR_REPOSICION;
+      return `Por medio del presente instrumento, el Representante del Mandante / Administración declara recibir conforme en calidad de depósito y custodia temporal en sus dependencias el Analizador de Calidad de Redes Eléctricas y accesorios detallados en esta acta, instalados por MHC Ingeniería Eléctrica SpA. El receptor se compromete a velar por la integridad física del equipamiento, mantener restringido el acceso a la sala eléctrica o gabinete técnico, evitar toda manipulación por personal no autorizado y asumir el costo íntegro de reparación o reposición comercial avaluado en ${valText} en caso de hurto, robo, extravío o daño causado por terceros o intervención indebida durante el período de monitoreo.`;
+    }
+
+    function getDefaultDateTimeLocal(daysOffset = 0) {
+      const d = new Date(Date.now() + daysOffset * 24 * 60 * 60 * 1000);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    let appState = {
+      project: {
+        nombre: '',
+        cliente: 'Bureau Veritas',
+        direccion: '',
+        nodo: '',
+        inicio: getDefaultDateTimeLocal(0),
+        retiro: getDefaultDateTimeLocal(7),
+        responsable: 'Manuel Hernández Cárcamo — Gerente General / Ingeniero Electricista MHC',
+        temp: '',
+        hum: '',
+        ana_modelo: 'SUIN SA2300',
+        ana_serie: '',
+        ana_cal_vigente: 'Sí',
+        ana_ente: '',
+        ana_fecha_cal: '',
+        ana_sensores: 'Bobinas Rogowski Flexibles 3000A (x4)',
+        ana_escala: '1000 A / 3000 A (CT Ratio 1:1)',
+        ana_intervalo: '10 min (Estándar 7 días)',
+        ana_esquema: '3F + N + PE Estrella (4 hilos)',
+        ana_alimentacion: 'Batería interna + Cargador AC conectado',
+        param_rms: true,
+        param_pot: true,
+        param_arm: true,
+        param_evt: true,
+        lec_vl1: '',
+        lec_vl2: '',
+        lec_vl3: '',
+        lec_vnpe: '',
+        lec_il1: '',
+        lec_il2: '',
+        lec_il3: '',
+        lec_in: '',
+        lec_secuencia: 'R-S-T Horaria OK (Secuencia Positiva)',
+        chk_epp: true,
+        chk_cubiertas: true,
+        chk_llave: true,
+        chk_admin: true,
+        montaje_obs: '',
+        cust_valor_reposicion: DEFAULT_VALOR_REPOSICION,
+        cust_sello: '',
+        cust_accesorios: '4 Bobinas Rogowski, 4 Pinzas Tensión, Cargador AC, Maleta Rígida',
+        cust_clausula_texto: buildDefaultCustodiaClause(DEFAULT_VALOR_REPOSICION),
+        sig_inst_nombre: 'Manuel Hernández Cárcamo',
+        sig_inst_cargo: 'Instalador Autorizado SEC Clase A • Gerente General MHC',
+        sig_inst_data: '',
+        sig_cli_presente: true,
+        sig_cli_nombre: '',
+        sig_cli_rut: '',
+        sig_cli_cargo: '',
+        sig_cli_data: ''
+      },
+      photosByCategory: {
+        cat_conexion: [],
+        cat_pantalla: [],
+        cat_resguardo: [],
+        cat_entorno: []
+      },
+      audios: []
+    };
+
+    const photoPreviewUrlCache = {};
+
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains('state')) {
+            database.createObjectStore('state', { keyPath: 'id' });
+          }
+          if (!database.objectStoreNames.contains('media')) {
+            database.createObjectStore('media', { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function loadInitialState() {
+      try {
+        await initDB();
+        const tx = db.transaction('state', 'readonly');
+        const store = tx.objectStore('state');
+        const req = store.get('main');
+        req.onsuccess = async () => {
+          if (req.result && req.result.data) {
+            appState = {
+              ...appState,
+              ...req.result.data,
+              project: { ...appState.project, ...(req.result.data.project || {}) },
+              photosByCategory: {
+                cat_conexion: [],
+                cat_pantalla: [],
+                cat_resguardo: [],
+                cat_entorno: [],
+                ...(req.result.data.photosByCategory || {})
+              },
+              audios: Array.isArray(req.result.data.audios) ? req.result.data.audios : []
+            };
+          }
+          populateProjectFields();
+          initSignaturePads();
+          await renderAllPhotoGalleries();
+          await renderStoredAudios();
+          renderPrintableReport();
+          updateCounters();
+        };
+      } catch (err) {
+        console.error('Error iniciando IndexedDB:', err);
+        populateProjectFields();
+        initSignaturePads();
+        renderPrintableReport();
+        updateCounters();
+      }
+    }
+
+    function persistState() {
+      if (!db) return;
+      const ind = document.getElementById('saveIndicator');
+      const txt = document.getElementById('saveStatusText');
+      ind.className = 'inline-block w-2 h-2 rounded-full bg-amber-400';
+      txt.textContent = 'Guardando...';
+
+      const tx = db.transaction('state', 'readwrite');
+      tx.objectStore('state').put({ id: 'main', data: appState });
+
+      tx.oncomplete = () => {
+        ind.className = 'inline-block w-2 h-2 rounded-full bg-emerald-400';
+        txt.textContent = 'Guardado ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        updateCounters();
+      };
+    }
+
+    function saveMediaToDB(mediaId, blob, fileName) {
+      return new Promise((resolve, reject) => {
+        if (!db) return resolve(null);
+        const tx = db.transaction('media', 'readwrite');
+        tx.objectStore('media').put({ id: mediaId, blob, fileName });
+        tx.oncomplete = () => resolve(mediaId);
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function getMediaFromDB(mediaId) {
+      return new Promise((resolve) => {
+        if (!db || !mediaId) return resolve(null);
+        const tx = db.transaction('media', 'readonly');
+        const req = tx.objectStore('media').get(mediaId);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    function deleteMediaFromDB(mediaId) {
+      if (!db || !mediaId) return;
+      if (photoPreviewUrlCache[mediaId]) {
+        URL.revokeObjectURL(photoPreviewUrlCache[mediaId]);
+        delete photoPreviewUrlCache[mediaId];
+      }
+      const tx = db.transaction('media', 'readwrite');
+      tx.objectStore('media').delete(mediaId);
+    }
+
+    // =========================================================================
+    // NAVEGACIÓN, MODALES Y UTILIDADES DE FORMULARIO
+    // =========================================================================
+    function switchTab(tabId) {
+      ['tabSetup', 'tabMontaje', 'tabCustodia'].forEach(id => {
+        const el = document.getElementById(id);
+        const btn = document.getElementById('btn-' + id);
+        if (el) el.classList.add('hidden');
+        if (btn) btn.classList.remove('tab-active');
+      });
+      const activeEl = document.getElementById(tabId);
+      const activeBtn = document.getElementById('btn-' + tabId);
+      if (activeEl) activeEl.classList.remove('hidden');
+      if (activeBtn) activeBtn.classList.add('tab-active');
+
+      if (tabId === 'tabCustodia') {
+        resizeSignatureCanvases();
+        renderPrintableReport();
+      }
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
+    }
+
+    function enforceNonNegative(el) {
+      if (el && el.value !== '' && parseFloat(el.value) < 0) {
+        el.value = '0';
+      }
+    }
+
+    function onClienteSelectChange() {
+      const sel = document.getElementById('proj_cliente_sel');
+      const inp = document.getElementById('proj_cliente');
+      if (sel.value === 'Otro') {
+        inp.value = '';
+        inp.classList.remove('hidden');
+        inp.focus();
+      } else {
+        inp.value = sel.value;
+        inp.classList.add('hidden');
+      }
+      saveProjectData();
+    }
+
+    function onResponsableSelectChange() {
+      const sel = document.getElementById('proj_responsable_sel');
+      const inp = document.getElementById('proj_responsable');
+      if (sel.value === 'Otro') {
+        inp.value = '';
+        inp.classList.remove('hidden');
+        inp.focus();
+      } else {
+        inp.value = sel.value;
+        inp.classList.add('hidden');
+      }
+      saveProjectData();
+    }
+
+    function addSevenDaysToRetiro() {
+      const inicioVal = document.getElementById('proj_inicio').value;
+      const baseDate = inicioVal ? new Date(inicioVal) : new Date();
+      if (isNaN(baseDate.getTime())) {
+        showToast('Ingresa primero una fecha de inicio válida.');
+        return;
+      }
+      const retiroDate = new Date(baseDate.getTime() + 7 * 24 * 60 * 60 * 1000);
+      const pad = (n) => String(n).padStart(2, '0');
+      const formatted = `${retiroDate.getFullYear()}-${pad(retiroDate.getMonth() + 1)}-${pad(retiroDate.getDate())}T${pad(retiroDate.getHours())}:${pad(retiroDate.getMinutes())}`;
+      document.getElementById('proj_retiro').value = formatted;
+      saveProjectData();
+      showToast('Fecha de retiro programada a +7 días');
+    }
+
+    function toggleDiagramaPanel() {
+      const body = document.getElementById('diagramaBody');
+      const btn = document.getElementById('btnToggleDiagrama');
+      if (!body || !btn) return;
+      const isHidden = body.classList.toggle('hidden');
+      btn.textContent = isHidden ? 'Mostrar Diagrama ▼' : 'Ocultar Diagrama ▲';
+    }
+
+    function sanitizeFileName(str) {
+      return (str || 'Item')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9_-]/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^_|_$/g, '');
+    }
+
+    function formatDateTimeDisplay(dtStr) {
+      if (!dtStr) return '-';
+      const d = new Date(dtStr);
+      if (isNaN(d.getTime())) return dtStr;
+      return d.toLocaleDateString('es-CL') + ' ' + d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // =========================================================================
+    // PESTAÑA 1 & 3: CARGA Y GUARDADO DE CAMPOS DEL PROYECTO
+    // =========================================================================
+    function populateProjectFields() {
+      const p = appState.project;
+      document.getElementById('proj_nombre').value = p.nombre || '';
+
+      const cliSel = document.getElementById('proj_cliente_sel');
+      const cliInp = document.getElementById('proj_cliente');
+      if (p.cliente === 'Bureau Veritas' || p.cliente === 'Cesmec') {
+        cliSel.value = p.cliente;
+        cliInp.value = p.cliente;
+        cliInp.classList.add('hidden');
+      } else {
+        cliSel.value = 'Otro';
+        cliInp.value = p.cliente || '';
+        cliInp.classList.remove('hidden');
+      }
+
+      document.getElementById('proj_direccion').value = p.direccion || '';
+      document.getElementById('proj_nodo').value = p.nodo || '';
+      document.getElementById('proj_inicio').value = p.inicio || getDefaultDateTimeLocal(0);
+      document.getElementById('proj_retiro').value = p.retiro || getDefaultDateTimeLocal(7);
+
+      const respSel = document.getElementById('proj_responsable_sel');
+      const respInp = document.getElementById('proj_responsable');
+      const respVal = p.responsable || 'Manuel Hernández Cárcamo — Gerente General / Ingeniero Electricista MHC';
+      if ([...respSel.options].some(o => o.value === respVal && o.value !== 'Otro')) {
+        respSel.value = respVal;
+        respInp.value = respVal;
+        respInp.classList.add('hidden');
+      } else {
+        respSel.value = 'Otro';
+        respInp.value = respVal;
+        respInp.classList.remove('hidden');
+      }
+
+      document.getElementById('proj_temp').value = p.temp || '';
+      document.getElementById('proj_hum').value = p.hum || '';
+
+      document.getElementById('ana_modelo').value = p.ana_modelo || 'SUIN SA2300';
+      document.getElementById('ana_serie').value = p.ana_serie || '';
+      document.getElementById('ana_cal_vigente').value = p.ana_cal_vigente || 'Sí';
+      document.getElementById('ana_ente').value = p.ana_ente || '';
+      document.getElementById('ana_fecha_cal').value = p.ana_fecha_cal || '';
+      document.getElementById('ana_sensores').value = p.ana_sensores || 'Bobinas Rogowski Flexibles 3000A (x4)';
+      document.getElementById('ana_escala').value = p.ana_escala || '1000 A / 3000 A (CT Ratio 1:1)';
+      document.getElementById('ana_intervalo').value = p.ana_intervalo || '10 min (Estándar 7 días)';
+      document.getElementById('ana_esquema').value = p.ana_esquema || '3F + N + PE Estrella (4 hilos)';
+      document.getElementById('ana_alimentacion').value = p.ana_alimentacion || 'Batería interna + Cargador AC conectado';
+
+      document.getElementById('param_rms').checked = p.param_rms !== false;
+      document.getElementById('param_pot').checked = p.param_pot !== false;
+      document.getElementById('param_arm').checked = p.param_arm !== false;
+      document.getElementById('param_evt').checked = p.param_evt !== false;
+
+      document.getElementById('lec_vl1').value = p.lec_vl1 || '';
+      document.getElementById('lec_vl2').value = p.lec_vl2 || '';
+      document.getElementById('lec_vl3').value = p.lec_vl3 || '';
+      document.getElementById('lec_vnpe').value = p.lec_vnpe || '';
+      document.getElementById('lec_il1').value = p.lec_il1 || '';
+      document.getElementById('lec_il2').value = p.lec_il2 || '';
+      document.getElementById('lec_il3').value = p.lec_il3 || '';
+      document.getElementById('lec_in').value = p.lec_in || '';
+      document.getElementById('lec_secuencia').value = p.lec_secuencia || 'R-S-T Horaria OK (Secuencia Positiva)';
+
+      document.getElementById('chk_epp').checked = p.chk_epp !== false;
+      document.getElementById('chk_cubiertas').checked = p.chk_cubiertas !== false;
+      document.getElementById('chk_llave').checked = p.chk_llave !== false;
+      document.getElementById('chk_admin').checked = p.chk_admin !== false;
+      document.getElementById('montaje_obs').value = p.montaje_obs || '';
+
+      document.getElementById('cust_valor_reposicion').value = p.cust_valor_reposicion || DEFAULT_VALOR_REPOSICION;
+      document.getElementById('cust_sello').value = p.cust_sello || '';
+      document.getElementById('cust_accesorios').value = p.cust_accesorios || '4 Bobinas Rogowski, 4 Pinzas Tensión, Cargador AC, Maleta Rígida';
+      document.getElementById('cust_clausula_texto').value = p.cust_clausula_texto || buildDefaultCustodiaClause(p.cust_valor_reposicion);
+
+      document.getElementById('sig_inst_nombre').value = p.sig_inst_nombre || 'Manuel Hernández Cárcamo';
+      document.getElementById('sig_inst_cargo').value = p.sig_inst_cargo || 'Instalador Autorizado SEC Clase A • Gerente General MHC';
+      document.getElementById('sig_cli_presente').checked = p.sig_cli_presente !== false;
+      document.getElementById('sig_cli_nombre').value = p.sig_cli_nombre || '';
+      document.getElementById('sig_cli_rut').value = p.sig_cli_rut || '';
+      document.getElementById('sig_cli_cargo').value = p.sig_cli_cargo || '';
+      toggleClienteSignature(true);
+    }
+
+    function saveProjectData() {
+      appState.project = {
+        ...appState.project,
+        nombre: document.getElementById('proj_nombre').value.trim(),
+        cliente: document.getElementById('proj_cliente').value.trim(),
+        direccion: document.getElementById('proj_direccion').value.trim(),
+        nodo: document.getElementById('proj_nodo').value.trim(),
+        inicio: document.getElementById('proj_inicio').value,
+        retiro: document.getElementById('proj_retiro').value,
+        responsable: document.getElementById('proj_responsable').value.trim(),
+        temp: document.getElementById('proj_temp').value,
+        hum: document.getElementById('proj_hum').value,
+        ana_modelo: document.getElementById('ana_modelo').value.trim(),
+        ana_serie: document.getElementById('ana_serie').value.trim(),
+        ana_cal_vigente: document.getElementById('ana_cal_vigente').value,
+        ana_ente: document.getElementById('ana_ente').value.trim(),
+        ana_fecha_cal: document.getElementById('ana_fecha_cal').value,
+        ana_sensores: document.getElementById('ana_sensores').value.trim(),
+        ana_escala: document.getElementById('ana_escala').value.trim(),
+        ana_intervalo: document.getElementById('ana_intervalo').value,
+        ana_esquema: document.getElementById('ana_esquema').value,
+        ana_alimentacion: document.getElementById('ana_alimentacion').value,
+        param_rms: document.getElementById('param_rms').checked,
+        param_pot: document.getElementById('param_pot').checked,
+        param_arm: document.getElementById('param_arm').checked,
+        param_evt: document.getElementById('param_evt').checked,
+        lec_vl1: document.getElementById('lec_vl1').value,
+        lec_vl2: document.getElementById('lec_vl2').value,
+        lec_vl3: document.getElementById('lec_vl3').value,
+        lec_vnpe: document.getElementById('lec_vnpe').value,
+        lec_il1: document.getElementById('lec_il1').value,
+        lec_il2: document.getElementById('lec_il2').value,
+        lec_il3: document.getElementById('lec_il3').value,
+        lec_in: document.getElementById('lec_in').value,
+        lec_secuencia: document.getElementById('lec_secuencia').value,
+        chk_epp: document.getElementById('chk_epp').checked,
+        chk_cubiertas: document.getElementById('chk_cubiertas').checked,
+        chk_llave: document.getElementById('chk_llave').checked,
+        chk_admin: document.getElementById('chk_admin').checked,
+        montaje_obs: document.getElementById('montaje_obs').value,
+        cust_valor_reposicion: document.getElementById('cust_valor_reposicion').value.trim(),
+        cust_sello: document.getElementById('cust_sello').value.trim(),
+        cust_accesorios: document.getElementById('cust_accesorios').value.trim(),
+        cust_clausula_texto: document.getElementById('cust_clausula_texto').value,
+        sig_inst_nombre: document.getElementById('sig_inst_nombre').value.trim(),
+        sig_inst_cargo: document.getElementById('sig_inst_cargo').value.trim(),
+        sig_cli_presente: document.getElementById('sig_cli_presente').checked,
+        sig_cli_nombre: document.getElementById('sig_cli_nombre').value.trim(),
+        sig_cli_rut: document.getElementById('sig_cli_rut').value.trim(),
+        sig_cli_cargo: document.getElementById('sig_cli_cargo').value.trim()
+      };
+      persistState();
+    }
+
+    function syncValorInClause() {
+      const nuevoValor = document.getElementById('cust_valor_reposicion').value.trim() || DEFAULT_VALOR_REPOSICION;
+      const txtEl = document.getElementById('cust_clausula_texto');
+      if (txtEl.value.includes('avaluado en ')) {
+        txtEl.value = txtEl.value.replace(/avaluado en .*? en caso de hurto/, `avaluado en ${nuevoValor} en caso de hurto`);
+      }
+    }
+
+    function resetCustodiaClause() {
+      const val = document.getElementById('cust_valor_reposicion').value.trim() || DEFAULT_VALOR_REPOSICION;
+      document.getElementById('cust_clausula_texto').value = buildDefaultCustodiaClause(val);
+      saveProjectData();
+      renderPrintableReport();
+      showToast('Texto estándar de custodia restaurado');
+    }
+
+    // =========================================================================
+    // PESTAÑA 2: EVIDENCIA FOTOGRÁFICA ESTRUCTURADA Y NOTAS DE VOZ
+    // =========================================================================
+    const CATEGORY_LABELS = {
+      cat_conexion: '1_Conexionado_Barras_Rogowski',
+      cat_pantalla: '2_Pantalla_Analizador_Encendido',
+      cat_resguardo: '3_Equipo_Resguardado_Candado',
+      cat_entorno: '4_Entorno_Sala_Electrica'
+    };
+
+    const CATEGORY_TITLES = {
+      cat_conexion: 'Conexionado Barras / Rogowski',
+      cat_pantalla: 'Pantalla Analizador Encendido',
+      cat_resguardo: 'Equipo Resguardado / Candado',
+      cat_entorno: 'Entorno Sala Eléctrica'
+    };
+
+    function compressImageFile(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1400;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            canvas.toBlob((blob) => resolve(blob || file), 'image/jpeg', 0.88);
+          };
+          img.onerror = () => resolve(file);
+          img.src = e.target.result;
+        };
+        reader.onerror = () => resolve(file);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleCategoryPhotos(event, categoryKey) {
+      const files = Array.from(event.target.files || []);
+      event.target.value = '';
+      if (!files.length) return;
+
+      const sede = sanitizeFileName(appState.project.nombre || 'Sede');
+      const catPrefix = CATEGORY_LABELS[categoryKey] || categoryKey;
+      const list = appState.photosByCategory[categoryKey] || [];
+
+      for (let i = 0; i < files.length; i++) {
+        const photoId = 'PH_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 10000);
+        const seq = list.length + 1;
+        const photoName = `${sede}_${catPrefix}_${seq}.jpg`;
+        const blob = await compressImageFile(files[i]);
+        await saveMediaToDB(photoId, blob, photoName);
+        photoPreviewUrlCache[photoId] = URL.createObjectURL(blob);
+        list.push({ photoId, photoName });
+      }
+
+      appState.photosByCategory[categoryKey] = list;
+      persistState();
+      await renderCategoryGallery(categoryKey);
+      renderPrintableReport();
+      showToast(`✓ ${files.length} foto(s) guardada(s) en ${CATEGORY_TITLES[categoryKey]}`);
+    }
+
+    async function getPhotoPreviewUrl(photoId) {
+      if (photoPreviewUrlCache[photoId]) return photoPreviewUrlCache[photoId];
+      const rec = await getMediaFromDB(photoId);
+      if (rec && rec.blob) {
+        const url = URL.createObjectURL(rec.blob);
+        photoPreviewUrlCache[photoId] = url;
+        return url;
+      }
+      return '';
+    }
+
+    async function renderCategoryGallery(categoryKey) {
+      const container = document.getElementById('gallery_' + categoryKey);
+      if (!container) return;
+      const list = appState.photosByCategory[categoryKey] || [];
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="col-span-3 text-center py-4 text-[11px] text-slate-400 border border-dashed border-slate-300 rounded-xl bg-white">Sin fotos adjuntas aún</div>`;
+        return;
+      }
+
+      const itemsHtml = [];
+      for (let idx = 0; idx < list.length; idx++) {
+        const item = list[idx];
+        const url = await getPhotoPreviewUrl(item.photoId);
+        itemsHtml.push(`
+          <div class="relative group rounded-xl overflow-hidden border border-slate-300 bg-white aspect-square">
+            ${url ? `<img src="${url}" alt="${item.photoName}" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex items-center justify-center text-[10px] text-slate-400">Imagen</div>`}
+            <button type="button" onclick="deleteCategoryPhoto('${categoryKey}', ${idx})" title="Eliminar foto" class="absolute top-1 right-1 bg-rose-600/90 hover:bg-rose-700 text-white text-[10px] font-extrabold w-6 h-6 rounded-lg shadow flex items-center justify-center">
+              ✕
+            </button>
+            <span class="absolute bottom-0 inset-x-0 bg-slate-900/75 text-white text-[9px] px-1.5 py-0.5 truncate">${item.photoName}</span>
+          </div>
+        `);
+      }
+      container.innerHTML = itemsHtml.join('');
+    }
+
+    async function renderAllPhotoGalleries() {
+      for (const catKey of Object.keys(CATEGORY_LABELS)) {
+        await renderCategoryGallery(catKey);
+      }
+    }
+
+    async function deleteCategoryPhoto(categoryKey, idx) {
+      const list = appState.photosByCategory[categoryKey] || [];
+      const removed = list.splice(idx, 1)[0];
+      if (removed) deleteMediaFromDB(removed.photoId);
+      appState.photosByCategory[categoryKey] = list;
+      persistState();
+      await renderCategoryGallery(categoryKey);
+      renderPrintableReport();
+      showToast('Fotografía eliminada');
+    }
+
+    function getTotalPhotosCount() {
+      return Object.values(appState.photosByCategory || {}).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0);
+    }
+
+    function updateCounters() {
+      const totalPhotos = getTotalPhotosCount();
+      const totalAudios = (appState.audios || []).length;
+      const badgeNav = document.getElementById('countEvidencia');
+      const badgePhotos = document.getElementById('totalPhotosBadge');
+      if (badgeNav) badgeNav.textContent = totalPhotos + totalAudios;
+      if (badgePhotos) badgePhotos.textContent = totalPhotos;
+    }
+
+    // =========================================================================
+    // GRABACIÓN DE NOTAS DE VOZ MÚLTIPLES (MEDIARECORDER + INDEXEDDB)
+    // =========================================================================
+    let activeRecorder = null;
+    let audioChunks = [];
+
+    async function toggleAudioRecord() {
+      if (activeRecorder && activeRecorder.state === 'recording') {
+        activeRecorder.stop();
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Tu navegador no permite grabar micrófono aquí.');
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
+        const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+
+        audioChunks = [];
+        activeRecorder = recorder;
+
+        const btn = document.getElementById('btn_audio_montaje');
+        const lbl = document.getElementById('lbl_audio_montaje');
+        btn.classList.remove('bg-slate-800', 'hover:bg-slate-700');
+        btn.classList.add('bg-rose-600', 'animate-pulse');
+        lbl.textContent = 'Detener Grabación...';
+
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        recorder.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          const finalType = recorder.mimeType || 'audio/webm';
+          const ext = finalType.includes('mp4') ? 'm4a' : 'webm';
+          const blob = new Blob(audioChunks, { type: finalType });
+
+          const sede = sanitizeFileName(appState.project.nombre || 'Sede');
+          const seq = (appState.audios || []).length + 1;
+          const audioId = 'AUD_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+          const audioName = `${sede}_PRO10_AUDIO_${seq}.${ext}`;
+
+          await saveMediaToDB(audioId, blob, audioName);
+          appState.audios.push({
+            audioId,
+            audioName,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          });
+
+          activeRecorder = null;
+          btn.classList.remove('bg-rose-600', 'animate-pulse');
+          btn.classList.add('bg-slate-800', 'hover:bg-slate-700');
+          lbl.textContent = 'Grabar Nota de Voz';
+
+          persistState();
+          await renderStoredAudios();
+          showToast(`🎙️ Nota de voz #${seq} guardada`);
+        };
+
+        recorder.start();
+      } catch (err) {
+        console.error(err);
+        showToast('Permiso de micrófono denegado o no disponible.');
+      }
+    }
+
+    async function renderStoredAudios() {
+      const container = document.getElementById('storedAudiosList');
+      if (!container) return;
+      const list = appState.audios || [];
+      if (list.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+
+      const rows = [];
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        const rec = await getMediaFromDB(item.audioId);
+        const url = rec && rec.blob ? URL.createObjectURL(rec.blob) : '';
+        rows.push(`
+          <div class="flex flex-wrap items-center gap-2 bg-slate-100 p-2 rounded-xl border border-slate-200">
+            <span class="text-xs font-extrabold text-indigo-700 px-1.5">🎙️ #${i + 1} (${item.timestamp || ''})</span>
+            ${url ? `<audio controls src="${url}" class="h-8 flex-1 min-w-[200px]"></audio>` : `<span class="text-xs text-slate-500 flex-1">${item.audioName}</span>`}
+            <button type="button" onclick="deleteStoredAudio(${i})" class="text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-lg">
+              Eliminar
+            </button>
+          </div>
+        `);
+      }
+      container.innerHTML = rows.join('');
+    }
+
+    async function deleteStoredAudio(idx) {
+      const removed = appState.audios.splice(idx, 1)[0];
+      if (removed) deleteMediaFromDB(removed.audioId);
+      persistState();
+      await renderStoredAudios();
+      showToast('Nota de voz eliminada');
+    }
+
+    // =========================================================================
+    // LIENZOS DE FIRMA TÁCTIL / STYLUS Y ACTA IMPRIMIBLE PDF
+    // =========================================================================
+    function toggleClienteSignature(skipSave) {
+      const checked = document.getElementById('sig_cli_presente').checked;
+      document.getElementById('sigClientBox').classList.toggle('hidden', !checked);
+      document.getElementById('btnClearCliSig').classList.toggle('hidden', !checked);
+      document.getElementById('sigClientDisabledMsg').classList.toggle('hidden', checked);
+      if (checked) {
+        setTimeout(() => resizeSingleCanvas('sigClient', appState.project.sig_cli_data), 30);
+      }
+      if (!skipSave) {
+        saveProjectData();
+        renderPrintableReport();
+      }
+    }
+
+    function initSignaturePads() {
+      setupSignatureCanvas('sigInstaller', 'sig_inst_data');
+      setupSignatureCanvas('sigClient', 'sig_cli_data');
+    }
+
+    function setupSignatureCanvas(canvasId, stateKey) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let drawing = false;
+
+      const getCoords = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - rect.left, y: clientY - rect.top };
+      };
+
+      const startDraw = (e) => {
+        e.preventDefault();
+        drawing = true;
+        const { x, y } = getCoords(e);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+      };
+
+      const moveDraw = (e) => {
+        if (!drawing) return;
+        e.preventDefault();
+        const { x, y } = getCoords(e);
+        ctx.lineWidth = e.pointerType === 'pen' ? 2.2 : 2.6;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      };
+
+      const endDraw = () => {
+        if (!drawing) return;
+        drawing = false;
+        appState.project[stateKey] = canvas.toDataURL('image/png');
+        persistState();
+        renderPrintableReport();
+      };
+
+      canvas.addEventListener('pointerdown', startDraw);
+      canvas.addEventListener('pointermove', moveDraw);
+      window.addEventListener('pointerup', endDraw);
+    }
+
+    function resizeSingleCanvas(canvasId, savedDataUrl) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas || canvas.offsetWidth === 0) return;
+      const ratio = Math.max(window.devicePixelRatio || 1, 1);
+      const w = canvas.offsetWidth;
+      const h = canvas.offsetHeight;
+      canvas.width = w * ratio;
+      canvas.height = h * ratio;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(ratio, ratio);
+      if (savedDataUrl) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, w, h);
+        img.src = savedDataUrl;
+      }
+    }
+
+    function resizeSignatureCanvases() {
+      resizeSingleCanvas('sigInstaller', appState.project.sig_inst_data);
+      if (appState.project.sig_cli_presente) {
+        resizeSingleCanvas('sigClient', appState.project.sig_cli_data);
+      }
+    }
+
+    function clearSignature(canvasId, skipSave) {
+      const canvas = document.getElementById(canvasId);
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      const key = canvasId === 'sigInstaller' ? 'sig_inst_data' : 'sig_cli_data';
+      appState.project[key] = '';
+      if (!skipSave) {
+        persistState();
+        renderPrintableReport();
+      }
+    }
+
+    async function renderPrintableReport() {
+      const area = document.getElementById('printReportArea');
+      if (!area) return;
+      const p = appState.project;
+
+      const enabledParams = [
+        p.param_rms ? 'Tensiones y Corrientes RMS (L1, L2, L3, N)' : null,
+        p.param_pot ? 'Potencias (P, Q, S) y PF' : null,
+        p.param_arm ? 'Armónicos VTHD / ITHD (orden 50)' : null,
+        p.param_evt ? 'Eventos (Sags, Swells, Flicker)' : null
+      ].filter(Boolean).join(' • ') || 'Según configuración estándar';
+
+      // Construir miniaturas fotográficas para el acta PDF
+      const photoCards = [];
+      for (const [catKey, title] of Object.entries(CATEGORY_TITLES)) {
+        const list = appState.photosByCategory[catKey] || [];
+        for (let i = 0; i < list.length; i++) {
+          const url = await getPhotoPreviewUrl(list[i].photoId);
+          if (url) {
+            photoCards.push(`
+              <div class="border border-slate-300 rounded-lg p-1.5 text-center bg-slate-50">
+                <img src="${url}" alt="${title}" class="w-full h-28 object-cover rounded" />
+                <p class="text-[9px] font-bold text-slate-700 mt-1 truncate">${title} #${i + 1}</p>
+              </div>
+            `);
+          }
+        }
+      }
+
+      area.innerHTML = `
+        <!-- Encabezado Corporativo Formal -->
+        <div class="flex flex-wrap items-start justify-between border-b-2 border-slate-900 pb-3 gap-2">
+          <div>
+            <p class="text-xs font-extrabold tracking-widest text-blue-700 uppercase">MHC Ingeniería Eléctrica SpA</p>
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900">PRO-MHC-10 • ACTA DE INSTALACIÓN DE ANALIZADOR DE REDES Y CUSTODIA</h3>
+            <p class="text-[11px] text-slate-600">Pliegos Técnicos Normativos RIC N° 02, RIC N° 03, RIC N° 06 y RIC N° 19 (SEC)</p>
+          </div>
+          <div class="text-right text-[11px]">
+            <p><strong>Inicio Registro:</strong> ${formatDateTimeDisplay(p.inicio)}</p>
+            <p><strong>Retiro Estimado:</strong> ${formatDateTimeDisplay(p.retiro)}</p>
+            <p><strong>Ambiente Sala:</strong> ${p.temp ? p.temp + ' °C' : '-'} / ${p.hum ? p.hum + '%' : '-'}</p>
+          </div>
+        </div>
+
+        <!-- 1. Antecedentes Generales -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <p><strong>Proyecto / Obra:</strong> ${p.nombre || 'No especificado'}</p>
+          <p><strong>Cliente / Mandante:</strong> ${p.cliente || 'No especificado'}</p>
+          <p><strong>Dirección / Ciudad:</strong> ${p.direccion || 'No especificada'}</p>
+          <p><strong>Tablero / Nodo Intervenido:</strong> ${p.nodo || 'No especificado'}</p>
+          <p class="sm:col-span-2"><strong>Responsable Técnico MHC:</strong> ${p.responsable || '-'}</p>
+        </div>
+
+        <!-- 2. Instrumento y Setup de Adquisición -->
+        <div>
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">1. Instrumento de Medición y Configuración de Adquisición (Setup)</h4>
+          <table class="w-full text-[11px] border-collapse">
+            <tbody>
+              <tr>
+                <td class="border border-slate-300 px-2 py-1 bg-slate-100 font-bold w-1/4">Analizador de Redes</td>
+                <td class="border border-slate-300 px-2 py-1 font-semibold w-1/4">${p.ana_modelo || '-'}</td>
+                <td class="border border-slate-300 px-2 py-1 bg-slate-100 font-bold w-1/4">N° de Serie</td>
+                <td class="border border-slate-300 px-2 py-1 w-1/4">${p.ana_serie || '-'}</td>
+              </tr>
+              <tr>
+                <td class="border border-slate-300 px-2 py-1 bg-slate-100 font-bold">Calibración Vigente</td>
+                <td class="border border-slate-300 px-2 py-1">${p.ana_cal_vigente || 'Sí'} (${[p.ana_ente, p.ana_fecha_cal].filter(Boolean).join(' • ') || 'Vigente'})</td>
+                <td class="border border-slate-300 px-2 py-1 bg-slate-100 font-bold">Intervalo Integración</td>
+                <td class="border border-slate-300 px-2 py-1 font-bold text-blue-800">${p.ana_intervalo || '-'}</td>
+              </tr>
+              <tr>
+                <td class="border border-slate-300 px-2 py-1 bg-slate-100 font-bold">Sensores Corriente</td>
+                <td class="border border-slate-300 px-2 py-1">${p.ana_sensores || '-'}</td>
+                <td class="border border-slate-300 px-2 py-1 bg-slate-100 font-bold">Relación / Escala</td>
+                <td class="border border-slate-300 px-2 py-1">${p.ana_escala || '-'}</td>
+              </tr>
+              <tr>
+                <td class="border border-slate-300 px-2 py-1 bg-slate-100 font-bold">Esquema Conexión</td>
+                <td class="border border-slate-300 px-2 py-1">${p.ana_esquema || '-'}</td>
+                <td class="border border-slate-300 px-2 py-1 bg-slate-100 font-bold">Alimentación Auxiliar</td>
+                <td class="border border-slate-300 px-2 py-1">${p.ana_alimentacion || '-'}</td>
+              </tr>
+              <tr>
+                <td class="border border-slate-300 px-2 py-1 bg-slate-100 font-bold">Parámetros Registrados</td>
+                <td colspan="3" class="border border-slate-300 px-2 py-1">${enabledParams}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 3. Lectura Preliminar In Situ y Checklist de Resguardo -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">2. Lectura Preliminar In Situ (Verificación Inicial)</h4>
+            <table class="w-full text-[11px] border-collapse text-center">
+              <thead>
+                <tr class="bg-slate-100">
+                  <th class="border border-slate-300 px-2 py-1">Fase / Punto</th>
+                  <th class="border border-slate-300 px-2 py-1">L1</th>
+                  <th class="border border-slate-300 px-2 py-1">L2</th>
+                  <th class="border border-slate-300 px-2 py-1">L3</th>
+                  <th class="border border-slate-300 px-2 py-1">N / N-PE</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="border border-slate-300 px-2 py-1 font-bold text-left bg-slate-50">Tensión (V)</td>
+                  <td class="border border-slate-300 px-2 py-1">${p.lec_vl1 || '-'}</td>
+                  <td class="border border-slate-300 px-2 py-1">${p.lec_vl2 || '-'}</td>
+                  <td class="border border-slate-300 px-2 py-1">${p.lec_vl3 || '-'}</td>
+                  <td class="border border-slate-300 px-2 py-1">${p.lec_vnpe || '-'}</td>
+                </tr>
+                <tr>
+                  <td class="border border-slate-300 px-2 py-1 font-bold text-left bg-slate-50">Corriente (A)</td>
+                  <td class="border border-slate-300 px-2 py-1">${p.lec_il1 || '-'}</td>
+                  <td class="border border-slate-300 px-2 py-1">${p.lec_il2 || '-'}</td>
+                  <td class="border border-slate-300 px-2 py-1">${p.lec_il3 || '-'}</td>
+                  <td class="border border-slate-300 px-2 py-1">${p.lec_in || '-'}</td>
+                </tr>
+                <tr>
+                  <td class="border border-slate-300 px-2 py-1 font-bold text-left bg-slate-50">Secuencia Fases</td>
+                  <td colspan="4" class="border border-slate-300 px-2 py-1 font-bold text-emerald-800">${p.lec_secuencia || '-'}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div>
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">3. Verificación de Seguridad y Resguardo</h4>
+            <ul class="text-[11px] border border-slate-300 rounded-lg p-2.5 space-y-1 bg-slate-50">
+              <li>${p.chk_epp ? '☑' : '☐'} EPP completo anti-arco y guantes dieléctricos utilizados.</li>
+              <li>${p.chk_cubiertas ? '☑' : '☐'} Cubiertas del tablero cerradas sin partes vivas expuestas.</li>
+              <li>${p.chk_llave ? '☑' : '☐'} Equipo resguardado bajo llave/candado/sello (${p.cust_sello || 'Verificado'}).</li>
+              <li>${p.chk_admin ? '☑' : '☐'} Coordinación efectuada con Administración / Conserjería.</li>
+            </ul>
+          </div>
+        </div>
+
+        ${p.montaje_obs ? `
+        <div class="text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+          <strong>Observaciones Técnicas del Montaje:</strong> ${p.montaje_obs}
+        </div>
+        ` : ''}
+
+        <!-- 4. Cláusula de Entrega en Custodia y Responsabilidad -->
+        <div class="border-2 border-slate-800 rounded-xl p-3.5 bg-amber-50/40 space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-900">4. Acta de Entrega en Custodia y Responsabilidad del Equipamiento</h4>
+            <span class="text-[11px] font-extrabold bg-slate-900 text-white px-2.5 py-0.5 rounded-md">
+              Tasación Equipo: ${p.cust_valor_reposicion || DEFAULT_VALOR_REPOSICION}
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-700"><strong>Accesorios incluidos:</strong> ${p.cust_accesorios || '-'} ${p.cust_sello ? `• <strong>Sello / Candado:</strong> ${p.cust_sello}` : ''}</p>
+          <p class="text-xs text-slate-900 leading-relaxed text-justify">${p.cust_clausula_texto || ''}</p>
+        </div>
+
+        <!-- 5. Respaldo Fotográfico del Montaje -->
+        ${photoCards.length > 0 ? `
+        <div>
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">5. Respaldo Fotográfico del Montaje y Resguardo (${photoCards.length} fotos)</h4>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            ${photoCards.join('')}
+          </div>
+        </div>
+        ` : ''}
+
+        <!-- 6. Validación y Firmas de Responsabilidad -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4">
+          <div class="text-center border-t border-slate-400 pt-2">
+            <p class="text-[10px] font-bold uppercase text-slate-500 mb-1">Entrega Conforme • Responsable Técnico MHC</p>
+            <div class="h-24 flex items-center justify-center">
+              ${p.sig_inst_data ? `<img src="${p.sig_inst_data}" alt="Firma Instalador" class="max-h-24 object-contain" />` : '<span class="text-[11px] text-slate-400 italic">[Firma Instalador SEC]</span>'}
+            </div>
+            <p class="text-xs font-bold text-slate-900">${p.sig_inst_nombre || 'Manuel Hernández Cárcamo'}</p>
+            <p class="text-[11px] text-slate-600">${p.sig_inst_cargo || 'Instalador Autorizado SEC Clase A'}</p>
+          </div>
+
+          <div class="text-center border-t border-slate-400 pt-2">
+            <p class="text-[10px] font-bold uppercase text-slate-500 mb-1">Recibe en Custodia • V°B° Cliente / Administración</p>
+            <div class="h-24 flex items-center justify-center">
+              ${(p.sig_cli_presente && p.sig_cli_data) ? `<img src="${p.sig_cli_data}" alt="Firma Custodia Cliente" class="max-h-24 object-contain" />` : '<span class="text-[11px] text-slate-400 italic">[Firma y Timbre Recepción en Custodia]</span>'}
+            </div>
+            <p class="text-xs font-bold text-slate-900">${p.sig_cli_nombre || 'Nombre: ___________________________'}</p>
+            <p class="text-[11px] text-slate-600">
+              ${p.sig_cli_rut ? `RUT: ${p.sig_cli_rut} • ` : ''}${p.sig_cli_cargo || 'Cargo / Administración Mandante'}
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    function triggerPrintPDF() {
+      renderPrintableReport().then(() => {
+        setTimeout(() => window.print(), 150);
+      });
+    }
+
+    // =========================================================================
+    // LIMPIAR BASE LOCAL PARA NUEVA INSTALACIÓN
+    // =========================================================================
+    let clearConfirmStep = false;
+    async function clearAllDataConfirm() {
+      const btn = document.getElementById('btnConfirmClear');
+      if (!clearConfirmStep) {
+        clearConfirmStep = true;
+        btn.textContent = '¿Seguro? Presiona de nuevo para borrar TODO';
+        setTimeout(() => {
+          clearConfirmStep = false;
+          btn.textContent = 'Borrar todos los datos e iniciar nueva instalación';
+        }, 4000);
+        return;
+      }
+
+      Object.values(photoPreviewUrlCache).forEach(u => URL.revokeObjectURL(u));
+      for (const k of Object.keys(photoPreviewUrlCache)) delete photoPreviewUrlCache[k];
+
+      if (db) {
+        const tx = db.transaction(['state', 'media'], 'readwrite');
+        tx.objectStore('state').clear();
+        tx.objectStore('media').clear();
+      }
+
+      appState.photosByCategory = {
+        cat_conexion: [],
+        cat_pantalla: [],
+        cat_resguardo: [],
+        cat_entorno: []
+      };
+      appState.audios = [];
+      appState.project.nombre = '';
+      appState.project.direccion = '';
+      appState.project.nodo = '';
+      appState.project.inicio = getDefaultDateTimeLocal(0);
+      appState.project.retiro = getDefaultDateTimeLocal(7);
+      appState.project.temp = '';
+      appState.project.hum = '';
+      appState.project.lec_vl1 = '';
+      appState.project.lec_vl2 = '';
+      appState.project.lec_vl3 = '';
+      appState.project.lec_vnpe = '';
+      appState.project.lec_il1 = '';
+      appState.project.lec_il2 = '';
+      appState.project.lec_il3 = '';
+      appState.project.lec_in = '';
+      appState.project.montaje_obs = '';
+      appState.project.cust_sello = '';
+      appState.project.cust_clausula_texto = buildDefaultCustodiaClause(appState.project.cust_valor_reposicion);
+      appState.project.sig_inst_data = '';
+      appState.project.sig_cli_nombre = '';
+      appState.project.sig_cli_rut = '';
+      appState.project.sig_cli_cargo = '';
+      appState.project.sig_cli_data = '';
+
+      populateProjectFields();
+      clearSignature('sigInstaller', true);
+      clearSignature('sigClient', true);
+      persistState();
+      await renderAllPhotoGalleries();
+      await renderStoredAudios();
+      await renderPrintableReport();
+      closeModal('modalBackup');
+      clearConfirmStep = false;
+      btn.textContent = 'Borrar todos los datos e iniciar nueva instalación';
+      showToast('Base limpia. Lista para nueva instalación.');
+    }
+
+    // =========================================================================
+    // EXPORTACIÓN CONSOLIDADA EN .ZIP (EXCEL MULTIPESTAÑA + FOTOS + AUDIOS + FIRMAS)
+    // =========================================================================
+    async function exportPackageZIP() {
+      const btn = document.getElementById('btnExportZip');
+      btn.disabled = true;
+      btn.textContent = 'Generando ZIP...';
+
+      try {
+        const p = appState.project;
+        const sedeClean = sanitizeFileName(p.nombre || 'Sede_MHC');
+        const fechaClean = (p.inicio || new Date().toISOString()).split('T')[0];
+
+        const wb = XLSX.utils.book_new();
+
+        // Hoja 1: Proyecto y Setup del Analizador
+        const wsSetupData = [
+          ['MHC INGENIERÍA ELÉCTRICA SpA - PRO-MHC-10 INSTALACIÓN DE ANALIZADOR DE REDES Y ACTA DE CUSTODIA'],
+          ['Marco Normativo', 'Pliegos Técnicos RIC N° 02, RIC N° 03, RIC N° 06 y RIC N° 19 (SEC)'],
+          [],
+          ['ANTECEDENTES DEL PROYECTO Y VENTANA DE REGISTRO'],
+          ['Proyecto / Obra / Sede', p.nombre, 'Cliente / Mandante', p.cliente],
+          ['Dirección / Ciudad', p.direccion, 'Tablero / Nodo Intervenido', p.nodo],
+          ['Fecha y Hora Inicio Registro', formatDateTimeDisplay(p.inicio), 'Fecha y Hora Estimada Retiro', formatDateTimeDisplay(p.retiro)],
+          ['Responsable Técnico MHC', p.responsable, 'Temperatura / Humedad Sala', `${p.temp || '-'} °C / ${p.hum || '-'} %`],
+          [],
+          ['INSTRUMENTO Y CONFIGURACIÓN (SETUP)'],
+          ['Marca / Modelo Analizador', p.ana_modelo, 'N° de Serie', p.ana_serie],
+          ['Calibración Vigente', p.ana_cal_vigente, 'Ente / Fecha Certificación', `${p.ana_ente || '-'} (${p.ana_fecha_cal || '-'})`],
+          ['Sensores de Corriente', p.ana_sensores, 'Relación / Escala Configurada', p.ana_escala],
+          ['Intervalo de Integración', p.ana_intervalo, 'Esquema de Conexión', p.ana_esquema],
+          ['Alimentación Auxiliar', p.ana_alimentacion, 'Parámetros Habilitados', [
+            p.param_rms ? 'RMS V/I' : null,
+            p.param_pot ? 'Potencias P/Q/S y PF' : null,
+            p.param_arm ? 'Armónicos orden 50' : null,
+            p.param_evt ? 'Eventos Sags/Swells/Flicker' : null
+          ].filter(Boolean).join(', ')]
+        ];
+        const wsSetup = XLSX.utils.aoa_to_sheet(wsSetupData);
+        XLSX.utils.book_append_sheet(wb, wsSetup, '1_Proyecto_Setup');
+
+        // Hoja 2: Lectura Preliminar y Checklist de Seguridad
+        const wsLecturaData = [
+          ['LECTURA PRELIMINAR IN SITU (VERIFICACIÓN INICIAL)'],
+          ['Parámetro', 'L1', 'L2', 'L3', 'N / N-PE'],
+          ['Tensión (V)', p.lec_vl1, p.lec_vl2, p.lec_vl3, p.lec_vnpe],
+          ['Corriente (A)', p.lec_il1, p.lec_il2, p.lec_il3, p.lec_in],
+          ['Secuencia de Fases', p.lec_secuencia],
+          [],
+          ['CHECKLIST DE SEGURIDAD Y RESGUARDO EN SALA ELÉCTRICA'],
+          ['Ítem Verificado', 'Estado'],
+          ['Uso de EPP completo anti-arco y guantes dieléctricos', p.chk_epp ? 'Cumple' : 'Pendiente'],
+          ['Cubiertas del tablero cerradas sin partes vivas expuestas', p.chk_cubiertas ? 'Cumple' : 'Pendiente'],
+          ['Equipo resguardado bajo llave/candado/sello', p.chk_llave ? 'Cumple' : 'Pendiente'],
+          ['Coordinación con Administración / Conserjería', p.chk_admin ? 'Cumple' : 'Pendiente'],
+          ['Observaciones de Instalación', p.montaje_obs || 'Sin observaciones']
+        ];
+        const wsLectura = XLSX.utils.aoa_to_sheet(wsLecturaData);
+        XLSX.utils.book_append_sheet(wb, wsLectura, '2_Lectura_y_Checklist');
+
+        // Hoja 3: Acta de Custodia y Respaldos
+        const allPhotosFlat = Object.entries(appState.photosByCategory || {}).flatMap(([catKey, list]) =>
+          (list || []).map(item => ({ categoria: CATEGORY_TITLES[catKey] || catKey, ...item }))
+        );
+
+        const wsCustodiaData = [
+          ['ACTA DE ENTREGA EN CUSTODIA Y RESPONSABILIDAD PATRIMONIAL'],
+          ['Valor Reposición / Tasación Equipo', p.cust_valor_reposicion],
+          ['N° Sello / Candado / Llave', p.cust_sello],
+          ['Accesorios Entregados', p.cust_accesorios],
+          ['Cláusula de Custodia', p.cust_clausula_texto],
+          [],
+          ['VALIDACIÓN Y FIRMAS'],
+          ['Responsable Técnico MHC', p.sig_inst_nombre, 'Cargo MHC', p.sig_inst_cargo],
+          ['Recepcionista en Custodia', p.sig_cli_nombre || 'Pendiente', 'RUT / Cargo', `${p.sig_cli_rut || '-'} / ${p.sig_cli_cargo || '-'}`],
+          [],
+          ['RESPALDO DE ARCHIVOS MULTIMEDIA'],
+          ['Tipo', 'Categoría', 'Nombre Archivo en ZIP'],
+          ...allPhotosFlat.map(f => ['Fotografía', f.categoria, f.photoName]),
+          ...(appState.audios || []).map(a => ['Nota de Voz', 'Observaciones Montaje', a.audioName])
+        ];
+        const wsCustodia = XLSX.utils.aoa_to_sheet(wsCustodiaData);
+        XLSX.utils.book_append_sheet(wb, wsCustodia, '3_Acta_Custodia');
+
+        const excelBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+
+        // Empaquetar en ZIP
+        const zip = new JSZip();
+        const rootFolderName = `${sedeClean}_${fechaClean}_PRO_MHC_10_Analisis_Red`;
+        const rootFolder = zip.folder(rootFolderName);
+        const photosFolder = rootFolder.folder('Fotos');
+        const audiosFolder = rootFolder.folder('Audios');
+
+        rootFolder.file(`PRO_MHC_10_Acta_Custodia_${sedeClean}_${fechaClean}.xlsx`, excelBuffer);
+
+        for (const item of allPhotosFlat) {
+          const mediaRec = await getMediaFromDB(item.photoId);
+          if (mediaRec && mediaRec.blob) {
+            photosFolder.file(item.photoName, mediaRec.blob);
+          }
+        }
+
+        for (const item of (appState.audios || [])) {
+          const mediaRec = await getMediaFromDB(item.audioId);
+          if (mediaRec && mediaRec.blob) {
+            audiosFolder.file(item.audioName, mediaRec.blob);
+          }
+        }
+
+        if (p.sig_inst_data && p.sig_inst_data.includes(',')) {
+          rootFolder.file(`Firma_Instalador_${sedeClean}.png`, p.sig_inst_data.split(',')[1], { base64: true });
+        }
+        if (p.sig_cli_presente && p.sig_cli_data && p.sig_cli_data.includes(',')) {
+          rootFolder.file(`Firma_Custodia_Cliente_${sedeClean}.png`, p.sig_cli_data.split(',')[1], { base64: true });
+        }
+
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(zipBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${rootFolderName}.zip`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showToast(`✓ Paquete ${rootFolderName}.zip descargado`);
+      } catch (err) {
+        console.error(err);
+        showToast('Error al generar el paquete ZIP.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg> Exportar ZIP`;
+      }
+    }
+
+    // Iniciar aplicación al cargar ventana
+    window.onload = loadInitialState;
+  </script>
+</body>
+</html>
