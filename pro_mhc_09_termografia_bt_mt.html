@@ -66,9 +66,7 @@
     <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-3">
         <!-- Logo MHC Ingeniería Eléctrica SpA (Banner Superior) -->
-      
-         <img src="./Logo MHC SpA.jpg" alt="MHC Ingeniería Eléctrica SpA" class="h-10 w-auto object-contain shrink-0" />
-        </div>
+        <img src="./Logo MHC SpA.jpg" alt="MHC Ingeniería Eléctrica SpA" class="h-10 w-auto object-contain shrink-0" />
 
         <div>
           <h1 class="text-sm sm:text-base font-bold leading-tight">PRO-MHC-09 • Inspección y Análisis Termográfico (BT / MT)</h1>
@@ -683,14 +681,9 @@
 
     function renderMhcLogo(variant = 'dark') {
       if (variant === 'light') {
-        return `<img src="./Logo MHC SpA.jpg" alt="MHC Ingeniería Eléctrica SpA" class="h-9 w-auto object-contain" />`;
+        return `<img src="./Logo MHC SpA.jpg" alt="MHC Ingeniería Eléctrica SpA" class="h-10 w-auto object-contain shrink-0" />`;
       }
-      return `
-       function renderMhcLogo() {
-  return `<img src="./Logo MHC SpA Blanco.png" alt="MHC Ingeniería Eléctrica SpA" class="h-10 w-auto object-contain shrink-0" />`;
-} 
-        </div>
-      `;
+      return `<img src="./Logo MHC SpA Blanco.png" alt="MHC Ingeniería Eléctrica SpA" class="h-10 w-auto object-contain shrink-0" />`;
     }
 
     function initDB() {
