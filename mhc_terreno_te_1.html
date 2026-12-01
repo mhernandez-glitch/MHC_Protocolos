@@ -57,15 +57,13 @@
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
-  <!-- Barra Superior Fija -->
-  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+  <!-- Barra Superior Fija (Logo MHC Azul) -->
+  <header class="bg-[#0a1122] text-white sticky top-0 z-30 shadow-md">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <div class="bg-blue-600 p-2 rounded-xl font-extrabold text-sm tracking-tight shadow-inner">
-          MHC
-        </div>
-        <div>
-          <h1 class="text-sm sm:text-base font-bold leading-tight">Terreno TE-1 • RIC 19 / RIC 06</h1>
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img src="./Logo MHC SpA.jpg" alt="MHC Ingeniería Eléctrica SpA" class="h-9 w-auto object-contain shrink-0 border-0 bg-transparent" />
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold leading-tight truncate">Terreno TE-1 • RIC 19 / RIC 06</h1>
           <p class="text-[11px] text-slate-300 flex items-center gap-1.5">
             <span id="saveIndicator" class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
             <span id="saveStatusText">Autoguardado local listo</span>
@@ -73,7 +71,7 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 shrink-0">
         <button onclick="openModal('modalBackup')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700 transition">
           Gestión / Limpiar
         </button>
@@ -88,19 +86,19 @@
     <nav class="bg-white text-slate-600 border-b border-slate-200 overflow-x-auto no-scrollbar">
       <div class="max-w-6xl mx-auto flex">
         <button onclick="switchTab('tabProyecto')" id="btn-tabProyecto" class="tab-active flex-1 min-w-[125px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
-          1. Sede & Equipos
+1. Sede & Equipos
         </button>
         <button onclick="switchTab('tabTableros')" id="btn-tabTableros" class="flex-1 min-w-[140px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
-          2. Tableros (<span id="countTableros">0</span>)
+2. Tableros (<span id="countTableros">0</span>)
         </button>
         <button onclick="switchTab('tabRIC19')" id="btn-tabRIC19" class="flex-1 min-w-[155px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
-          3. PRO-MHC-08 (<span id="countRIC19">0</span>)
+3. PRO-MHC-08 (<span id="countRIC19">0</span>)
         </button>
         <button onclick="switchTab('tabSPAT')" id="btn-tabSPAT" class="flex-1 min-w-[140px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
-          4. SPAT 04/05 (<span id="countSPAT">0</span>)
+4. SPAT 04/05 (<span id="countSPAT">0</span>)
         </button>
         <button onclick="switchTab('tabCierre')" id="btn-tabCierre" class="flex-1 min-w-[145px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap text-indigo-700">
-          5. Cierre & PDF
+5. Cierre & PDF
         </button>
       </div>
     </nav>
@@ -1276,7 +1274,6 @@
     }
 
     async function toggleAudioRecord(key) {
-      // Si ya está grabando este botón, detener y acumular en la lista del campo
       if (activeRecorder && activeRecorder.state === 'recording') {
         const stoppingKey = activeAudioKey;
         activeRecorder.stop();
@@ -1610,13 +1607,11 @@
       const secCircTexto = secCirc ? `${secCirc} ${secUnidad}` : '';
       const polaridad = document.getElementById('r19_polaridad').value;
 
-      // Protecciones separadas
       const mcbPolos = document.getElementById('r19_mcb_polos').value;
       const mcbAmp = document.getElementById('r19_mcb_amp').value.trim();
       const mcbCurva = document.getElementById('r19_mcb_curva').value;
       const mcbTexto = mcbAmp ? `${mcbPolos} ${mcbAmp}A ${mcbCurva}` : `${mcbPolos} ${mcbCurva}`;
 
-      // RCD en 4 parámetros separados
       const rcdPolos = getSelectOrOtherValue('r19_rcd_polos', 'r19_rcd_polos_otro');
       const rcdAmp = getSelectOrOtherValue('r19_rcd_amp', 'r19_rcd_amp_otro');
       const rcdSens = getSelectOrOtherValue('r19_rcd_sens', 'r19_rcd_sens_otro');
@@ -1625,7 +1620,6 @@
         ? 'Sin RCD'
         : [rcdPolos, rcdAmp, rcdSens, rcdTipo].filter(Boolean).join(' ');
 
-      // Magnitudes numéricas
       const cont = document.getElementById('r19_cont').value.trim();
       const aisl = document.getElementById('r19_aisl').value.trim();
       const suelo = document.getElementById('r19_suelo').value.trim();
@@ -1643,7 +1637,6 @@
         return;
       }
 
-      // Evaluación automática RIC 19
       let estadoFinal = document.getElementById('r19_estado').value;
       if (estadoFinal === 'AUTO') {
         let revisar = false;
@@ -1656,7 +1649,6 @@
 
       const obs = document.getElementById('r19_obs').value.trim();
 
-      // Fotos individuales por prueba
       const sede = sanitizeFileName(appState.project.nombre || 'Sede');
       const tbClean = sanitizeFileName(tablero);
       const ctoClean = sanitizeFileName(circuito);
@@ -2107,8 +2099,6 @@
       const area = document.getElementById('printReportArea');
       if (!area) return;
       const p = appState.project;
-      const spat04 = appState.spat.filter(s => s.valor4 !== '');
-      const spat05 = appState.spat.filter(s => s.valor5 !== '');
 
       const tablerosHtml = appState.tableros.length === 0
         ? `<tr><td colspan="6" class="border border-slate-300 px-2 py-2 text-center text-slate-400">Sin tableros registrados</td></tr>`
@@ -2156,10 +2146,13 @@
       area.innerHTML = `
         <!-- Encabezado Formal -->
         <div class="flex flex-wrap items-start justify-between border-b-2 border-slate-900 pb-3 gap-2">
-          <div>
-            <p class="text-xs font-extrabold tracking-widest text-blue-700 uppercase">MHC Ingeniería Eléctrica SpA</p>
-            <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">INFORME PRELIMINAR DE VERIFICACIÓN EN TERRENO (TE-1)</h3>
-            <p class="text-xs text-slate-600">Protocolos PRO-MHC-08 (RIC N° 19) • PRO-MHC-04 y PRO-MHC-05 (RIC N° 06)</p>
+          <div class="flex items-center gap-3">
+            <img src="./Logo MHC SpA.jpg" alt="MHC Ingeniería Eléctrica SpA" class="h-11 w-auto object-contain shrink-0 border-0 bg-transparent" />
+            <div>
+              <p class="text-xs font-extrabold tracking-widest text-blue-700 uppercase">MHC Ingeniería Eléctrica SpA</p>
+              <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">INFORME PRELIMINAR DE VERIFICACIÓN EN TERRENO (TE-1)</h3>
+              <p class="text-xs text-slate-600">Protocolos PRO-MHC-08 (RIC N° 19) • PRO-MHC-04 y PRO-MHC-05 (RIC N° 06)</p>
+            </div>
           </div>
           <div class="text-right text-xs">
             <p><strong>Fecha:</strong> ${p.fecha || '-'}</p>
@@ -2299,8 +2292,7 @@
           </div>
           ` : ''}
         </div>
-      </div>
-    `;
+      `;
     }
 
     function triggerPrintPDF() {
