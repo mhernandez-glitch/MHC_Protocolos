@@ -1,0 +1,1660 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MHC Ingeniería | PRO-MHC-11 • Medición de Corrientes de Fuga (RIC N° 04 / 19)</title>
+  <!-- Tailwind CSS para diseño responsivo y táctil -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS para generar archivo Excel (.xlsx) real con múltiples hojas -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- JSZip para empaquetar Excel + Carpeta de Fotos, Audios y Firmas -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <!-- Fuente Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input, select, textarea {
+      font-size: 16px !important; /* Evita zoom automático en iOS Safari */
+    }
+    .tab-active {
+      border-bottom: 3px solid #2563eb;
+      color: #1d4ed8;
+      background-color: #eff6ff;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .sig-canvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+    @media print {
+      body { background: #ffffff !important; }
+      header, nav, #tabProyecto, #tabMediciones, #cierreControls, #toast, #modalBackup {
+        display: none !important;
+      }
+      #tabCierre {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #printReportArea {
+        display: block !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Barra Superior Fija -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="bg-blue-600 p-2 rounded-xl font-extrabold text-sm tracking-tight shadow-inner">
+          MHC
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold leading-tight">PRO-MHC-11 • Medición de Corrientes de Fuga</h1>
+          <p class="text-[11px] text-slate-300 flex items-center gap-1.5">
+            <span id="saveIndicator" class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="saveStatusText">Autoguardado local listo</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="openModal('modalBackup')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700 transition">
+          Gestión / Limpiar
+        </button>
+        <button onclick="exportPackageZIP()" id="btnExportZip" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold shadow transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+          Exportar ZIP
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegación por Pestañas -->
+    <nav class="bg-white text-slate-600 border-b border-slate-200 overflow-x-auto no-scrollbar">
+      <div class="max-w-6xl mx-auto flex">
+        <button onclick="switchTab('tabProyecto')" id="btn-tabProyecto" class="tab-active flex-1 min-w-[155px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
+          1. Proyecto & Pinza Fugas
+        </button>
+        <button onclick="switchTab('tabMediciones')" id="btn-tabMediciones" class="flex-1 min-w-[175px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
+          2. Mediciones Fuga (<span id="countMediciones">0</span>)
+        </button>
+        <button onclick="switchTab('tabCierre')" id="btn-tabCierre" class="flex-1 min-w-[155px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap text-indigo-700">
+          3. Cierre & PDF
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Contenedor Principal -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 pb-24">
+
+    <!-- =========================================================
+         PESTAÑA 1: DATOS GENERALES, AMBIENTE E INSTRUMENTO
+         ========================================================= -->
+    <section id="tabProyecto" class="space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <h2 class="text-base sm:text-lg font-bold text-slate-900 mb-1">Datos Generales del Proyecto y Entorno</h2>
+        <p class="text-xs text-slate-500 mb-4">Registro normativo según RIC N° 04, RIC N° 19 e IEC 61557-13 para corrientes parásitas y de fuga a tierra.</p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Proyecto / Obra / Sede *</label>
+            <input type="text" id="proj_nombre" oninput="saveProjectData()" placeholder="Ej: Condominio / Planta / Alumbrado..." class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Cliente / Mandante *</label>
+            <select id="proj_cliente_sel" onchange="onClienteSelectChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+              <option value="Bureau Veritas">Bureau Veritas</option>
+              <option value="Cesmec">Cesmec</option>
+              <option value="Otro">Otro (Escribir manualmente)</option>
+            </select>
+            <input type="text" id="proj_cliente" oninput="saveProjectData()" value="Bureau Veritas" placeholder="Nombre del mandante" class="hidden mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Ubicación / Dirección</label>
+            <input type="text" id="proj_direccion" oninput="saveProjectData()" placeholder="Ej: Av. Industrial 1234, Santiago" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Fecha Inspección</label>
+            <input type="date" id="proj_fecha" oninput="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Temperatura Ambiente (°C)</label>
+            <input type="number" step="0.1" id="proj_temp" oninput="saveProjectData()" placeholder="Ej: 22.5" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Humedad Relativa (%)</label>
+            <input type="number" step="1" min="0" max="100" id="proj_hum" oninput="saveProjectData(); checkHumidityAlert();" placeholder="Ej: 58" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+            <p id="humAlertText" class="hidden text-[11px] font-bold text-amber-700 mt-1">⚠ Humedad alta (&gt;80%): verificar condensación en cubiertas y bornes.</p>
+          </div>
+        </div>
+
+        <!-- Antigüedad del Cable y Responsable -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-3.5 pt-3.5 border-t border-slate-100">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Antigüedad / Estado de Conductores</label>
+            <div class="flex gap-2">
+              <select id="proj_cable_estado" onchange="onCableEstadoChange()" class="w-1/2 rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none font-semibold">
+                <option value="Nuevo">Cableado Nuevo</option>
+                <option value="En Servicio">En Servicio (Años)</option>
+              </select>
+              <input type="number" min="0" step="1" id="proj_cable_anios" oninput="enforceNonNegative(this); saveProjectData();" disabled placeholder="Años en servicio" class="w-1/2 rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-100 text-slate-400 outline-none" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Personal Responsable (Nombre y Cargo)</label>
+            <select id="proj_responsable_sel" onchange="onResponsableSelectChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none">
+              <option value="Manuel Hernández Cárcamo — Ingeniero Electricista">Manuel Hernández Cárcamo — Ingeniero Electricista</option>
+              <option value="Manuel Hernández Cárcamo — Gerente General MHC Ingeniería">Manuel Hernández Cárcamo — Gerente General MHC Ingeniería</option>
+              <option value="Otro">Otro responsable...</option>
+            </select>
+            <input type="text" id="proj_responsable" oninput="saveProjectData()" value="Manuel Hernández Cárcamo — Ingeniero Electricista" placeholder="Nombre y cargo" class="hidden mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloque de Pinza Miliamperímetro de Fugas -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <h2 class="text-base sm:text-lg font-bold text-slate-900 mb-1">Instrumento de Medición: Pinza Miliamperímetro de Fuga</h2>
+        <p class="text-xs text-slate-500 mb-4">Pinza de alta resolución (0,01 mA / 0,1 mA) con blindaje electromagnético según IEC 61557-13.</p>
+
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Marca / Modelo Pinza</label>
+              <input type="text" id="inst_pinza_modelo" oninput="saveProjectData()" value="Sonel CMP-200" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">N° de Serie</label>
+              <input type="text" id="inst_pinza_serie" oninput="saveProjectData()" placeholder="Ej: S/N..." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Ente Certificador</label>
+              <input type="text" id="inst_pinza_ente" oninput="saveProjectData()" placeholder="Ej: Metrocal / CIDE USACH" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha Calibración</label>
+              <input type="date" id="inst_pinza_fecha" oninput="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Resolución / Escala Utilizada</label>
+              <select id="inst_pinza_res" onchange="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold text-xs">
+                <option value="0.01 mA (Alta resolución)">0,01 mA (Alta resolución)</option>
+                <option value="0.1 mA (Rango medio)">0,1 mA (Rango medio)</option>
+                <option value="1 mA (Rango alto)">1 mA (Rango alto)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Filtro Pasa-Bajos (50/60 Hz)</label>
+              <select id="inst_pinza_filtro" onchange="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none text-xs">
+                <option value="Activado (50/60 Hz - Elimina armónicos HF)">Activado (50/60 Hz — Fundamental)</option>
+                <option value="Banda Ancha (Incluye armónicos / EMI)">Banda Ancha (Incluye armónicos / EMI)</option>
+                <option value="Comparativo (Con y sin filtro)">Comparativo (Con y sin filtro)</option>
+              </select>
+            </div>
+            <div class="flex items-end">
+              <div class="w-full rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] text-amber-900 font-semibold">
+                🛡️ EPP Obligatorio: Guantes dieléctricos, careta anti-arco y calzado dieléctrico.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         PESTAÑA 2: MEDICIÓN DE CORRIENTES DE FUGA (PRO-MHC-11)
+         ========================================================= -->
+    <section id="tabMediciones" class="hidden space-y-4">
+
+      <!-- Guía Gráfica Desplegable: Técnica de Abrazo Simultáneo -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <button type="button" onclick="toggleGuiaVisual()" class="w-full px-4 py-3 bg-slate-900 text-white flex items-center justify-between text-left">
+          <span class="text-xs sm:text-sm font-bold flex items-center gap-2">
+            📐 Técnica de Abrazo Simultáneo y Esquema de Medición (PRO-MHC-11)
+          </span>
+          <span id="guiaToggleText" class="text-xs bg-blue-600 px-2.5 py-1 rounded-lg font-bold">Mostrar / Ocultar</span>
+        </button>
+
+        <div id="guiaVisualBox" class="p-4 bg-slate-950 text-white space-y-3">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 items-center">
+            <!-- Diagrama SVG: Abrazo L+N (o L1+L2+L3+N) excluyendo PE -->
+            <div class="lg:col-span-2 bg-slate-900/90 border border-slate-800 rounded-xl p-2">
+              <svg viewBox="0 0 640 245" class="w-full h-auto">
+                <rect x="4" y="4" width="632" height="237" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
+                <text x="20" y="26" fill="#38bdf8" font-size="12" font-weight="bold">PRINCIPIO DE SUMA VECTORIAL (Σ I = I_fuga) — EXCLUIR CONDUCTOR PE</text>
+
+                <!-- Gabinete / Tablero -->
+                <rect x="24" y="42" width="215" height="175" rx="6" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+                <text x="36" y="62" fill="#e2e8f0" font-size="11" font-weight="bold">TABLERO BT (TG / TDF / AP)</text>
+
+                <!-- Interruptor / Diferencial -->
+                <rect x="42" y="76" width="64" height="58" rx="4" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
+                <text x="51" y="98" fill="#f8fafc" font-size="10" font-weight="bold">IG / RCD</text>
+                <text x="53" y="114" fill="#38bdf8" font-size="9">IΔn 30mA</text>
+
+                <!-- Barra Tierra PE -->
+                <rect x="42" y="166" width="88" height="22" rx="3" fill="#14532d" stroke="#22c55e" stroke-width="1.5"/>
+                <text x="50" y="181" fill="#86efac" font-size="10" font-weight="bold">BARRA PE</text>
+
+                <!-- Conductores Activos (L1/L2/L3 + N) pasando DENTRO de la pinza -->
+                <line x1="106" y1="92" x2="435" y2="92" stroke="#ef4444" stroke-width="3"/>
+                <text x="255" y="85" fill="#fca5a5" font-size="10" font-weight="bold">FASES (L1, L2, L3)</text>
+
+                <line x1="106" y1="112" x2="435" y2="112" stroke="#3b82f6" stroke-width="3"/>
+                <text x="255" y="127" fill="#93c5fd" font-size="10" font-weight="bold">NEUTRO (N)</text>
+
+                <!-- Conductor PE pasando FUERA de la pinza -->
+                <line x1="130" y1="177" x2="435" y2="177" stroke="#22c55e" stroke-width="3" stroke-dasharray="6,3"/>
+                <text x="245" y="194" fill="#86efac" font-size="10" font-weight="bold">TIERRA (PE) — ¡FUERA DE LA TENAZA!</text>
+
+                <!-- Núcleo Pinza Miliamperímetro abrazando SOLO L + N -->
+                <ellipse cx="360" cy="102" rx="18" ry="26" fill="none" stroke="#facc15" stroke-width="5"/>
+                <rect x="348" y="128" width="24" height="32" rx="4" fill="#eab308" stroke="#fef08a" stroke-width="1.5"/>
+                <text x="353" y="148" fill="#0f172a" font-size="9" font-weight="bold">mA</text>
+
+                <!-- Etiqueta Pinza -->
+                <line x1="378" y1="94" x2="445" y2="62" stroke="#facc15" stroke-width="1.5"/>
+                <rect x="445" y="42" width="175" height="46" rx="6" fill="#1e293b" stroke="#facc15" stroke-width="1.5"/>
+                <text x="455" y="60" fill="#fef08a" font-size="10" font-weight="bold">ABRAZO SIMULTÁNEO</text>
+                <text x="455" y="75" fill="#e2e8f0" font-size="9.5">Todas las Fases + Neutro juntos</text>
+
+                <!-- Carga / Circuito -->
+                <rect x="435" y="96" width="185" height="96" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+                <text x="448" y="118" fill="#f8fafc" font-size="10.5" font-weight="bold">CARGA / CIRCUITO</text>
+                <text x="448" y="136" fill="#cbd5e1" font-size="9.5">• Suma vectorial: I_L + I_N = I_fuga</text>
+                <text x="448" y="152" fill="#cbd5e1" font-size="9.5">• Si PE entra, cancela la lectura</text>
+                <text x="448" y="168" fill="#86efac" font-size="9.5">• PE directo: mide fuga individual</text>
+              </svg>
+            </div>
+
+            <!-- Criterios de Aceptación PRO-MHC-11 -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2 text-xs">
+              <p class="font-extrabold text-amber-400 uppercase tracking-wider text-[11px]">Umbrales de Aceptación (Criterio 50% IΔn)</p>
+              <div class="p-2 rounded-lg bg-emerald-950/70 border border-emerald-700/50">
+                <p class="font-bold text-emerald-300">Distribución / Cabecera Tablero (RCD):</p>
+                <p class="text-slate-300 text-[11px]">I<sub>fuga</sub> &le; 50% I<sub>&Delta;n</sub> (Ej. &le; 15,0 mA para RCD de 30 mA; &le; 150,0 mA para RCD de 300 mA).</p>
+              </div>
+              <div class="p-2 rounded-lg bg-blue-950/70 border border-blue-700/50">
+                <p class="font-bold text-blue-300">Equipos Individuales / Ofimática:</p>
+                <p class="text-slate-300 text-[11px]">I<sub>fuga</sub> &lt; 1,0 mA (o &le; 3,5 mA según potencia/filtro EMI).</p>
+              </div>
+              <p class="text-[11px] text-slate-400">Nota: Centrar los conductores dentro de la mordaza y alejar de barras con alta corriente.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formulario de Registro de Punto de Medición -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Registro de Corriente de Fuga (I<sub>fuga</sub>)</h2>
+            <p class="text-xs text-slate-500">Ingresa el tablero, circuito, configuración de abrazo y lectura en mA con cálculo automático del umbral máximo.</p>
+          </div>
+          <button type="button" onclick="resetMedicionForm()" class="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-xl">Limpiar campos</button>
+        </div>
+
+        <form onsubmit="addMedicion(event)" class="space-y-4">
+          <!-- Fila 1: Tablero, Circuito y Conductores Censados -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Identificación del Tablero *</label>
+              <input type="text" id="mf_tablero" required placeholder="Ej: TG-01 / TDF-02 / Tablero AP" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Circuito / Alimentador / Equipo *</label>
+              <input type="text" id="mf_circuito" required placeholder="Ej: Cabecera General / Cto 04 Enchufes" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Conductores Censados (Técnica de Abrazo) *</label>
+              <select id="mf_conductores" onchange="toggleOtherInput('mf_conductores', 'mf_conductores_otro')" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none font-semibold">
+                <option value="L + N (Monofásico sin PE)">L + N (Monofásico sin PE)</option>
+                <option value="L1 + L2 + L3 + N (Trifásico c/Neutro sin PE)">L1 + L2 + L3 + N (Trifásico c/Neutro sin PE)</option>
+                <option value="L1 + L2 + L3 (Trifásico s/Neutro sin PE)">L1 + L2 + L3 (Trifásico s/Neutro sin PE)</option>
+                <option value="Conductor PE directo (Fuga a tierra)">Conductor PE directo (Fuga directa a tierra)</option>
+                <option value="Conductor de Enlace / Chicote Malla">Conductor de Enlace / Chicote Malla</option>
+                <option value="Otro">Otro arreglo...</option>
+              </select>
+              <input type="text" id="mf_conductores_otro" placeholder="Especificar conductores..." class="hidden mt-1.5 w-full rounded-xl border border-blue-300 px-3 py-2 bg-white text-xs outline-none" />
+            </div>
+          </div>
+
+          <!-- Fila 2: Tipo de Criterio (RCD 50% vs Equipo Individual), Lectura Ifuga y Evaluación en Vivo -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-blue-50/50 p-3.5 rounded-xl border border-blue-100">
+            <div>
+              <label class="block text-xs font-bold text-blue-900 mb-1">Criterio / Protección Aguas Arriba</label>
+              <select id="mf_criterio_tipo" onchange="onCriterioChange()" class="w-full rounded-xl border border-slate-300 px-2.5 py-2.5 bg-white outline-none font-semibold text-xs">
+                <option value="RCD_30" selected>Circuito con RCD 30 mA (Máx 15,0 mA • 50%)</option>
+                <option value="RCD_300">Circuito con RCD 300 mA (Máx 150,0 mA • 50%)</option>
+                <option value="RCD_10">Circuito con RCD 10 mA (Máx 5,0 mA • 50%)</option>
+                <option value="RCD_100">Circuito con RCD 100 mA (Máx 50,0 mA • 50%)</option>
+                <option value="RCD_500">Circuito con RCD 500 mA (Máx 250,0 mA • 50%)</option>
+                <option value="EQUIPO_1">Equipo Individual / Ofimática (&lt; 1,0 mA)</option>
+                <option value="EQUIPO_35">Equipo Industrial / EMI (&le; 3,5 mA)</option>
+                <option value="CUSTOM">Límite Personalizado (mA)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-blue-900 mb-1">Límite Máximo Aceptable (mA)</label>
+              <input type="number" min="0" step="0.01" id="mf_limite_ma" value="15.0" oninput="enforceNonNegative(this); updateFugaEvaluation();" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-bold text-slate-800" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-blue-900 mb-1">Corriente de Fuga Medida I<sub>fuga</sub> (mA) *</label>
+              <input type="number" min="0" step="0.01" required id="mf_ifuga" oninput="enforceNonNegative(this); updateFugaEvaluation();" placeholder="Ej: 3.45" class="w-full rounded-xl border border-blue-400 px-3 py-2 bg-white outline-none font-extrabold text-blue-950" />
+            </div>
+
+            <div class="flex flex-col justify-center">
+              <span class="text-[11px] font-bold text-slate-600 mb-1">Evaluación Automática:</span>
+              <div id="mf_eval_badge" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-slate-500 text-center">
+                Ingresa I<sub>fuga</sub> (mA)
+              </div>
+            </div>
+          </div>
+
+          <!-- Fila 3: Corriente de Carga Referencial, Estado y Fotos / Voz -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Corriente de Carga Circuito (A) [Opc.]</label>
+              <input type="number" min="0" step="0.1" id="mf_icarga" oninput="enforceNonNegative(this)" placeholder="Ej: 18.5 A (Referencia)" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Estado / Validación Final</label>
+              <select id="mf_estado" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none font-semibold">
+                <option value="AUTO">Automático según Límite Aceptable</option>
+                <option value="Ok">Ok (Dentro de umbral aceptable)</option>
+                <option value="Revisar">Revisar (Supera umbral / Investigar)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Fotos Pinza / Conductores Abrazados</label>
+              <label class="flex items-center justify-center gap-2 w-full rounded-xl border-2 border-dashed border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold py-2.5 px-3 cursor-pointer text-xs">
+                📷 <span id="mf_foto_label">Adjuntar Fotos Pinza</span>
+                <input type="file" id="mf_foto" accept="image/*" multiple onchange="onMultiPhotoSelect('mf_foto', 'mf_foto_label', 'Adjuntar Fotos Pinza')" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Observaciones + Nota de Voz -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Observaciones del Circuito (Cargas electrónicas, filtros EMI, humedad, etc.)</label>
+            <div class="flex gap-2">
+              <input type="text" id="mf_obs" placeholder="Ej: 12 PCs conectados (fuga capacitiva), cable subterráneo húmedo..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+              <button type="button" id="btn_audio_mf" onclick="toggleAudioRecord('mf')" class="shrink-0 bg-slate-800 hover:bg-slate-700 text-white font-bold px-3 py-2.5 rounded-xl text-xs flex items-center gap-1 transition">
+                🎙️ <span id="lbl_audio_mf">Nota Voz</span>
+              </button>
+            </div>
+            <div id="preview_audio_mf" class="mt-1.5 hidden"></div>
+          </div>
+
+          <button type="submit" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold px-6 py-3 rounded-xl shadow transition">
+            + Guardar Medición de Fuga
+          </button>
+        </form>
+      </div>
+
+      <!-- Lista de Mediciones Registradas -->
+      <div id="listaMediciones" class="space-y-2.5"></div>
+    </section>
+
+    <!-- =========================================================
+         PESTAÑA 3: CIERRE, FIRMAS TÁCTILES/STYLUS Y REPORTE PDF
+         ========================================================= -->
+    <section id="tabCierre" class="hidden space-y-4">
+      <div id="cierreControls" class="space-y-4">
+        <!-- Análisis Técnico y Conclusiones -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Análisis Técnico y Conclusiones (PRO-MHC-11)</h2>
+            <p class="text-xs text-slate-500">Completa la evaluación del comportamiento de fugas, firma con lápiz o dedo y genera el informe preliminar en PDF.</p>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Evaluación del Comportamiento de Fugas</label>
+              <textarea id="cierre_eval_fugas" rows="3" oninput="saveProjectData(); renderPrintableReport();" placeholder="Ej: Corrientes de fuga dentro del margen de seguridad (<30% IΔn). Sin riesgo de disparo intempestivo..." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none text-sm"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Observaciones de Terreno (Aislamiento, Equipos Asociados o Acumulación Capacitiva)</label>
+              <textarea id="cierre_obs_terreno" rows="3" oninput="saveProjectData(); renderPrintableReport();" placeholder="Ej: Se recomienda redistribuir cargas informáticas entre diferenciales para reducir fuga capacitiva acumulada..." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none text-sm"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel de Firmas -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Firma 1: Instalador / Responsable Técnico -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Firma Instalador / Responsable Técnico</span>
+              <button type="button" onclick="clearSignature('sigInstaller')" class="text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg">
+                Limpiar firma
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input type="text" id="sig_inst_nombre" oninput="saveProjectData(); renderPrintableReport();" value="Manuel Hernández Cárcamo" placeholder="Nombre instalador" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs font-semibold outline-none" />
+              <input type="text" id="sig_inst_cargo" oninput="saveProjectData(); renderPrintableReport();" value="Instalador Autorizado SEC Clase A • MHC Ingeniería" placeholder="Cargo / Licencia SEC" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs outline-none" />
+            </div>
+            <div class="border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 overflow-hidden relative">
+              <canvas id="sigInstaller" class="sig-canvas w-full h-40 block"></canvas>
+              <span class="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400 font-semibold">Firme aquí con lápiz o dedo</span>
+            </div>
+          </div>
+
+          <!-- Firma 2: Cliente / Mandante (Opcional) -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <input type="checkbox" id="sig_cli_presente" onchange="toggleClienteSignature()" class="w-4 h-4 accent-emerald-600 rounded" />
+                <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">V°B° Cliente / Mandante Presente (Opcional)</span>
+              </label>
+              <button type="button" id="btnClearCliSig" onclick="clearSignature('sigClient')" class="hidden text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg">
+                Limpiar firma
+              </button>
+            </div>
+
+            <div id="sigClientDisabledMsg" class="py-12 px-4 text-center rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-500">
+              Si el representante del mandante está en terreno y desea firmar la recepción preliminar, marca la casilla superior.
+            </div>
+
+            <div id="sigClientBox" class="hidden space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input type="text" id="sig_cli_nombre" oninput="saveProjectData(); renderPrintableReport();" placeholder="Nombre representante cliente" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs font-semibold outline-none" />
+                <input type="text" id="sig_cli_cargo" oninput="saveProjectData(); renderPrintableReport();" placeholder="Cargo / Empresa" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs outline-none" />
+              </div>
+              <div class="border-2 border-dashed border-emerald-300 rounded-xl bg-slate-50 overflow-hidden relative">
+                <canvas id="sigClient" class="sig-canvas w-full h-40 block"></canvas>
+                <span class="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400 font-semibold">Firma recepción mandante</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de Acción Vista Preliminar y PDF -->
+        <div class="bg-slate-900 text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-md">
+          <div>
+            <p class="text-sm font-bold">Reporte Preliminar PRO-MHC-11 (Medición de Corrientes de Fuga)</p>
+            <p class="text-xs text-slate-300">Revisa abajo la vista previa consolidada o expórtala a PDF para entregar al cliente.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="renderPrintableReport(); showToast('Vista preliminar actualizada');" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition">
+              🔄 Actualizar Vista Previa
+            </button>
+            <button type="button" onclick="triggerPrintPDF()" class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-bold px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow transition flex items-center gap-1.5">
+              📄 Generar / Guardar PDF
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vista Preliminar Imprimible -->
+      <div id="printReportArea" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 text-slate-900 space-y-5"></div>
+    </section>
+
+  </main>
+
+  <!-- Toast Flotante -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-2xl shadow-xl border border-slate-700 transition-all"></div>
+
+  <!-- Modal Gestión / Limpiar Sede -->
+  <div id="modalBackup" class="fixed inset-0 bg-slate-900/60 z-40 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-slate-900">Gestión de Datos Locales</h3>
+        <button onclick="closeModal('modalBackup')" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Todos los registros, fotografías y audios se guardan automáticamente en la memoria interna de este navegador (<strong>IndexedDB</strong>) para funcionar sin conexión.
+      </p>
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800">
+        <strong>Recomendación:</strong> Antes de iniciar una nueva sede, presiona <em>Exportar ZIP</em> para descargar el Excel con todas las fotos y audios respaldados.
+      </div>
+      <div class="flex flex-col gap-2 pt-2">
+        <button onclick="clearAllDataConfirm()" id="btnConfirmClear" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm transition">
+          Borrar todos los datos e iniciar nueva sede
+        </button>
+        <button onclick="closeModal('modalBackup')" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs sm:text-sm transition">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ESTADO GLOBAL Y BASE DE DATOS LOCAL (INDEXEDDB)
+    // =========================================================================
+    const DB_NAME = 'MHC_PRO11_FUGAS_DB_v1';
+    const DB_VERSION = 1;
+    let db = null;
+
+    let appState = {
+      project: {
+        nombre: '',
+        cliente: 'Bureau Veritas',
+        direccion: '',
+        fecha: new Date().toISOString().split('T')[0],
+        temp: '',
+        hum: '',
+        cable_estado: 'Nuevo',
+        cable_anios: '',
+        responsable: 'Manuel Hernández Cárcamo — Ingeniero Electricista',
+        inst_pinza_modelo: 'Sonel CMP-200',
+        inst_pinza_serie: '',
+        inst_pinza_ente: '',
+        inst_pinza_fecha: '',
+        inst_pinza_res: '0.01 mA (Alta resolución)',
+        inst_pinza_filtro: 'Activado (50/60 Hz - Elimina armónicos HF)',
+        cierre_eval_fugas: '',
+        cierre_obs_terreno: '',
+        sig_inst_nombre: 'Manuel Hernández Cárcamo',
+        sig_inst_cargo: 'Instalador Autorizado SEC Clase A • MHC Ingeniería',
+        sig_inst_data: '',
+        sig_cli_presente: false,
+        sig_cli_nombre: '',
+        sig_cli_cargo: '',
+        sig_cli_data: ''
+      },
+      mediciones: []
+    };
+
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains('state')) {
+            database.createObjectStore('state', { keyPath: 'id' });
+          }
+          if (!database.objectStoreNames.contains('photos')) {
+            database.createObjectStore('photos', { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function loadInitialState() {
+      try {
+        await initDB();
+        const tx = db.transaction('state', 'readonly');
+        const store = tx.objectStore('state');
+        const req = store.get('main');
+        req.onsuccess = () => {
+          if (req.result && req.result.data) {
+            appState = {
+              ...appState,
+              ...req.result.data,
+              project: { ...appState.project, ...(req.result.data.project || {}) }
+            };
+          }
+          populateProjectFields();
+          initSignaturePads();
+          renderMedicionesList();
+          renderPrintableReport();
+          updateCounters();
+        };
+      } catch (err) {
+        console.error('Error iniciando DB:', err);
+        populateProjectFields();
+        initSignaturePads();
+        renderMedicionesList();
+        renderPrintableReport();
+        updateCounters();
+      }
+    }
+
+    function persistState() {
+      if (!db) return;
+      const ind = document.getElementById('saveIndicator');
+      const txt = document.getElementById('saveStatusText');
+      ind.className = 'inline-block w-2 h-2 rounded-full bg-amber-400';
+      txt.textContent = 'Guardando...';
+
+      const tx = db.transaction('state', 'readwrite');
+      const store = tx.objectStore('state');
+      store.put({ id: 'main', data: appState });
+
+      tx.oncomplete = () => {
+        ind.className = 'inline-block w-2 h-2 rounded-full bg-emerald-400';
+        txt.textContent = 'Guardado ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        updateCounters();
+      };
+    }
+
+    function savePhotoToDB(photoId, blob, photoName) {
+      return new Promise((resolve, reject) => {
+        if (!db) return resolve(null);
+        const tx = db.transaction('photos', 'readwrite');
+        tx.objectStore('photos').put({ id: photoId, blob, photoName });
+        tx.oncomplete = () => resolve(photoId);
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function getPhotoFromDB(photoId) {
+      return new Promise((resolve) => {
+        if (!db || !photoId) return resolve(null);
+        const tx = db.transaction('photos', 'readonly');
+        const req = tx.objectStore('photos').get(photoId);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    function deletePhotoFromDB(photoId) {
+      if (!db || !photoId) return;
+      const tx = db.transaction('photos', 'readwrite');
+      tx.objectStore('photos').delete(photoId);
+    }
+
+    // =========================================================================
+    // NAVEGACIÓN, MODALES Y UTILIDADES
+    // =========================================================================
+    function switchTab(tabId) {
+      ['tabProyecto', 'tabMediciones', 'tabCierre'].forEach(id => {
+        const el = document.getElementById(id);
+        const btn = document.getElementById('btn-' + id);
+        if (el) el.classList.add('hidden');
+        if (btn) btn.classList.remove('tab-active');
+      });
+      const activeEl = document.getElementById(tabId);
+      const activeBtn = document.getElementById('btn-' + tabId);
+      if (activeEl) activeEl.classList.remove('hidden');
+      if (activeBtn) activeBtn.classList.add('tab-active');
+      if (tabId === 'tabCierre') {
+        resizeSignatureCanvases();
+        renderPrintableReport();
+      }
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
+    }
+
+    function enforceNonNegative(el) {
+      if (el && el.value !== '' && parseFloat(el.value) < 0) {
+        el.value = '0';
+      }
+    }
+
+    function toggleGuiaVisual() {
+      const box = document.getElementById('guiaVisualBox');
+      if (box) box.classList.toggle('hidden');
+    }
+
+    function checkHumidityAlert() {
+      const val = parseFloat(document.getElementById('proj_hum').value);
+      const alertEl = document.getElementById('humAlertText');
+      if (!isNaN(val) && val > 80) {
+        alertEl.classList.remove('hidden');
+      } else {
+        alertEl.classList.add('hidden');
+      }
+    }
+
+    function onCableEstadoChange() {
+      const estado = document.getElementById('proj_cable_estado').value;
+      const aniosInp = document.getElementById('proj_cable_anios');
+      if (estado === 'En Servicio') {
+        aniosInp.disabled = false;
+        aniosInp.classList.remove('bg-slate-100', 'text-slate-400');
+        aniosInp.classList.add('bg-slate-50', 'text-slate-900');
+      } else {
+        aniosInp.disabled = true;
+        aniosInp.value = '';
+        aniosInp.classList.add('bg-slate-100', 'text-slate-400');
+        aniosInp.classList.remove('bg-slate-50', 'text-slate-900');
+      }
+      saveProjectData();
+    }
+
+    function onClienteSelectChange() {
+      const sel = document.getElementById('proj_cliente_sel');
+      const inp = document.getElementById('proj_cliente');
+      if (sel.value === 'Otro') {
+        inp.value = '';
+        inp.classList.remove('hidden');
+        inp.focus();
+      } else {
+        inp.value = sel.value;
+        inp.classList.add('hidden');
+      }
+      saveProjectData();
+    }
+
+    function onResponsableSelectChange() {
+      const sel = document.getElementById('proj_responsable_sel');
+      const inp = document.getElementById('proj_responsable');
+      if (sel.value === 'Otro') {
+        inp.value = '';
+        inp.classList.remove('hidden');
+        inp.focus();
+      } else {
+        inp.value = sel.value;
+        inp.classList.add('hidden');
+      }
+      saveProjectData();
+    }
+
+    function toggleOtherInput(selectId, inputId) {
+      const sel = document.getElementById(selectId);
+      const inp = document.getElementById(inputId);
+      if (sel.value === 'Otro') {
+        inp.classList.remove('hidden');
+        inp.focus();
+      } else {
+        inp.classList.add('hidden');
+        inp.value = '';
+      }
+    }
+
+    function getSelectOrOtherValue(selectId, otherInputId) {
+      const val = document.getElementById(selectId).value;
+      if (val === 'Otro') {
+        return document.getElementById(otherInputId).value.trim() || 'Otro';
+      }
+      return val;
+    }
+
+    function sanitizeFileName(str) {
+      return (str || 'Item')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9_-]/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^_|_$/g, '');
+    }
+
+    // =========================================================================
+    // FOTOS Y NOTAS DE VOZ MÚLTIPLES
+    // =========================================================================
+    const pendingPhotoFiles = {};
+
+    function onMultiPhotoSelect(inputId, labelId, defaultText) {
+      const inp = document.getElementById(inputId);
+      const lbl = document.getElementById(labelId);
+      if (!pendingPhotoFiles[inputId]) pendingPhotoFiles[inputId] = [];
+      if (inp.files && inp.files.length > 0) {
+        pendingPhotoFiles[inputId].push(...Array.from(inp.files));
+        inp.value = '';
+      }
+      const count = pendingPhotoFiles[inputId].length;
+      lbl.textContent = count > 0 ? `✓ ${count} foto${count > 1 ? 's' : ''} (+)` : (defaultText || 'Fotos');
+    }
+
+    function clearPendingPhoto(inputId, labelId, defaultText) {
+      pendingPhotoFiles[inputId] = [];
+      const inp = document.getElementById(inputId);
+      const lbl = document.getElementById(labelId);
+      if (inp) inp.value = '';
+      if (lbl) lbl.textContent = defaultText || 'Fotos';
+    }
+
+    function compressImageFile(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1400;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            canvas.toBlob((blob) => resolve(blob || file), 'image/jpeg', 0.85);
+          };
+          img.onerror = () => resolve(file);
+          img.src = e.target.result;
+        };
+        reader.onerror = () => resolve(file);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function processOptionalPhotos(inputId, baseFileName) {
+      const files = pendingPhotoFiles[inputId] || [];
+      if (files.length === 0) return [];
+      const savedList = [];
+      for (let i = 0; i < files.length; i++) {
+        const photoId = 'PH_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 10000);
+        const suffix = files.length > 1 ? `_${i + 1}` : '';
+        const photoName = `${baseFileName}${suffix}.jpg`;
+        const blob = await compressImageFile(files[i]);
+        await savePhotoToDB(photoId, blob, photoName);
+        savedList.push({ photoId, photoName });
+      }
+      pendingPhotoFiles[inputId] = [];
+      return savedList;
+    }
+
+    function normalizePhotoArray(val) {
+      if (!val) return [];
+      return Array.isArray(val) ? val : (val.photoId ? [val] : []);
+    }
+
+    function normalizeAudioArray(item) {
+      if (!item) return [];
+      if (Array.isArray(item.audios)) return item.audios;
+      return [];
+    }
+
+    const pendingAudioLists = {};
+    let activeRecorder = null;
+    let activeAudioKey = null;
+    let audioChunks = [];
+
+    function renderPendingAudios(key) {
+      const list = pendingAudioLists[key] || [];
+      const btn = document.getElementById('btn_audio_' + key);
+      const lbl = document.getElementById('lbl_audio_' + key);
+      const prev = document.getElementById('preview_audio_' + key);
+
+      if (btn) {
+        btn.classList.remove('bg-rose-600', 'animate-pulse', 'bg-emerald-700', 'bg-slate-800', 'hover:bg-slate-700');
+        if (list.length > 0) {
+          btn.classList.add('bg-emerald-700', 'hover:bg-emerald-600');
+          lbl.textContent = `✓ ${list.length} Audio${list.length > 1 ? 's' : ''} (+)`;
+        } else {
+          btn.classList.add('bg-slate-800', 'hover:bg-slate-700');
+          lbl.textContent = 'Nota Voz';
+        }
+      }
+
+      if (!prev) return;
+      if (list.length === 0) {
+        prev.innerHTML = '';
+        prev.classList.add('hidden');
+        return;
+      }
+
+      prev.innerHTML = list.map((item, idx) => `
+        <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200 mt-1">
+          <span class="text-[11px] font-bold text-slate-600 px-1">#${idx + 1}</span>
+          <audio controls src="${item.url}" class="h-8 flex-1"></audio>
+          <button type="button" onclick="removePendingAudioItem('${key}', ${idx})" class="text-xs font-bold text-rose-600 px-2">✕</button>
+        </div>
+      `).join('');
+      prev.classList.remove('hidden');
+    }
+
+    function removePendingAudioItem(key, idx) {
+      if (!pendingAudioLists[key]) return;
+      const removed = pendingAudioLists[key].splice(idx, 1);
+      if (removed[0]?.url) URL.revokeObjectURL(removed[0].url);
+      renderPendingAudios(key);
+    }
+
+    async function toggleAudioRecord(key) {
+      if (activeRecorder && activeRecorder.state === 'recording') {
+        const stoppingKey = activeAudioKey;
+        activeRecorder.stop();
+        if (stoppingKey === key) return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Tu navegador no permite grabar micrófono aquí.');
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
+        const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+
+        audioChunks = [];
+        activeRecorder = recorder;
+        activeAudioKey = key;
+
+        const btn = document.getElementById('btn_audio_' + key);
+        const lbl = document.getElementById('lbl_audio_' + key);
+        btn.classList.remove('bg-slate-800', 'hover:bg-slate-700', 'bg-emerald-700', 'hover:bg-emerald-600');
+        btn.classList.add('bg-rose-600', 'animate-pulse');
+        lbl.textContent = 'Detener...';
+
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        recorder.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          const finalType = recorder.mimeType || 'audio/webm';
+          const ext = finalType.includes('mp4') ? 'm4a' : 'webm';
+          const blob = new Blob(audioChunks, { type: finalType });
+          const url = URL.createObjectURL(blob);
+
+          if (!pendingAudioLists[key]) pendingAudioLists[key] = [];
+          pendingAudioLists[key].push({ blob, ext, url });
+
+          activeRecorder = null;
+          activeAudioKey = null;
+          renderPendingAudios(key);
+          showToast(`Nota de voz #${pendingAudioLists[key].length} agregada`);
+        };
+
+        recorder.start();
+      } catch (err) {
+        console.error(err);
+        showToast('Permiso de micrófono denegado o no disponible.');
+      }
+    }
+
+    function clearPendingAudio(key) {
+      (pendingAudioLists[key] || []).forEach(item => {
+        if (item.url) URL.revokeObjectURL(item.url);
+      });
+      pendingAudioLists[key] = [];
+      renderPendingAudios(key);
+    }
+
+    async function processPendingAudios(key, baseFileName) {
+      const list = pendingAudioLists[key] || [];
+      if (list.length === 0) return [];
+      const savedList = [];
+      for (let i = 0; i < list.length; i++) {
+        const audioId = 'AUD_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 10000);
+        const suffix = list.length > 1 ? `_${i + 1}` : '';
+        const audioName = `${baseFileName}${suffix}.${list[i].ext}`;
+        await savePhotoToDB(audioId, list[i].blob, audioName);
+        savedList.push({ audioId, audioName });
+      }
+      clearPendingAudio(key);
+      return savedList;
+    }
+
+    async function playStoredAudio(audioId, containerId) {
+      const rec = await getPhotoFromDB(audioId);
+      const box = document.getElementById(containerId);
+      if (!rec || !rec.blob || !box) {
+        showToast('Audio no encontrado en memoria local');
+        return;
+      }
+      const url = URL.createObjectURL(rec.blob);
+      box.innerHTML = `<audio controls autoplay src="${url}" class="h-8 w-full mt-1"></audio>`;
+      box.classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // PESTAÑA 1: GUARDAR Y CARGAR DATOS DE PROYECTO
+    // =========================================================================
+    function populateProjectFields() {
+      const p = appState.project;
+      document.getElementById('proj_nombre').value = p.nombre || '';
+
+      const cliSel = document.getElementById('proj_cliente_sel');
+      const cliInp = document.getElementById('proj_cliente');
+      if (p.cliente === 'Bureau Veritas' || p.cliente === 'Cesmec') {
+        cliSel.value = p.cliente;
+        cliInp.value = p.cliente;
+        cliInp.classList.add('hidden');
+      } else {
+        cliSel.value = 'Otro';
+        cliInp.value = p.cliente || '';
+        cliInp.classList.remove('hidden');
+      }
+
+      document.getElementById('proj_direccion').value = p.direccion || '';
+      document.getElementById('proj_fecha').value = p.fecha || new Date().toISOString().split('T')[0];
+      document.getElementById('proj_temp').value = p.temp || '';
+      document.getElementById('proj_hum').value = p.hum || '';
+      checkHumidityAlert();
+
+      document.getElementById('proj_cable_estado').value = p.cable_estado || 'Nuevo';
+      document.getElementById('proj_cable_anios').value = p.cable_anios || '';
+      onCableEstadoChange();
+
+      const respSel = document.getElementById('proj_responsable_sel');
+      const respInp = document.getElementById('proj_responsable');
+      const respVal = p.responsable || 'Manuel Hernández Cárcamo — Ingeniero Electricista';
+      if ([...respSel.options].some(o => o.value === respVal && o.value !== 'Otro')) {
+        respSel.value = respVal;
+        respInp.value = respVal;
+        respInp.classList.add('hidden');
+      } else {
+        respSel.value = 'Otro';
+        respInp.value = respVal;
+        respInp.classList.remove('hidden');
+      }
+
+      document.getElementById('inst_pinza_modelo').value = p.inst_pinza_modelo || 'Sonel CMP-200';
+      document.getElementById('inst_pinza_serie').value = p.inst_pinza_serie || '';
+      document.getElementById('inst_pinza_ente').value = p.inst_pinza_ente || '';
+      document.getElementById('inst_pinza_fecha').value = p.inst_pinza_fecha || '';
+      document.getElementById('inst_pinza_res').value = p.inst_pinza_res || '0.01 mA (Alta resolución)';
+      document.getElementById('inst_pinza_filtro').value = p.inst_pinza_filtro || 'Activado (50/60 Hz - Elimina armónicos HF)';
+
+      document.getElementById('cierre_eval_fugas').value = p.cierre_eval_fugas || '';
+      document.getElementById('cierre_obs_terreno').value = p.cierre_obs_terreno || '';
+      document.getElementById('sig_inst_nombre').value = p.sig_inst_nombre || 'Manuel Hernández Cárcamo';
+      document.getElementById('sig_inst_cargo').value = p.sig_inst_cargo || 'Instalador Autorizado SEC Clase A • MHC Ingeniería';
+      document.getElementById('sig_cli_presente').checked = !!p.sig_cli_presente;
+      document.getElementById('sig_cli_nombre').value = p.sig_cli_nombre || '';
+      document.getElementById('sig_cli_cargo').value = p.sig_cli_cargo || '';
+      toggleClienteSignature(true);
+    }
+
+    function saveProjectData() {
+      appState.project = {
+        ...appState.project,
+        nombre: document.getElementById('proj_nombre').value.trim(),
+        cliente: document.getElementById('proj_cliente').value.trim(),
+        direccion: document.getElementById('proj_direccion').value.trim(),
+        fecha: document.getElementById('proj_fecha').value,
+        temp: document.getElementById('proj_temp').value,
+        hum: document.getElementById('proj_hum').value,
+        cable_estado: document.getElementById('proj_cable_estado').value,
+        cable_anios: document.getElementById('proj_cable_anios').value,
+        responsable: document.getElementById('proj_responsable').value.trim(),
+        inst_pinza_modelo: document.getElementById('inst_pinza_modelo').value.trim(),
+        inst_pinza_serie: document.getElementById('inst_pinza_serie').value.trim(),
+        inst_pinza_ente: document.getElementById('inst_pinza_ente').value.trim(),
+        inst_pinza_fecha: document.getElementById('inst_pinza_fecha').value,
+        inst_pinza_res: document.getElementById('inst_pinza_res').value,
+        inst_pinza_filtro: document.getElementById('inst_pinza_filtro').value,
+        cierre_eval_fugas: document.getElementById('cierre_eval_fugas').value,
+        cierre_obs_terreno: document.getElementById('cierre_obs_terreno').value,
+        sig_inst_nombre: document.getElementById('sig_inst_nombre').value.trim(),
+        sig_inst_cargo: document.getElementById('sig_inst_cargo').value.trim(),
+        sig_cli_presente: document.getElementById('sig_cli_presente').checked,
+        sig_cli_nombre: document.getElementById('sig_cli_nombre').value.trim(),
+        sig_cli_cargo: document.getElementById('sig_cli_cargo').value.trim()
+      };
+      persistState();
+    }
+
+    // =========================================================================
+    // PESTAÑA 2: EVALUACIÓN EN VIVO Y REGISTRO DE MEDICIONES DE FUGA
+    // =========================================================================
+    function onCriterioChange() {
+      const c = document.getElementById('mf_criterio_tipo').value;
+      const limInp = document.getElementById('mf_limite_ma');
+      // Criterio operacional ajustado al 50% de la corriente diferencial nominal (IΔn)
+      const mapLimits = {
+        'RCD_10': '5.0',
+        'RCD_30': '15.0',
+        'RCD_100': '50.0',
+        'RCD_300': '150.0',
+        'RCD_500': '250.0',
+        'EQUIPO_1': '1.0',
+        'EQUIPO_35': '3.5'
+      };
+      if (mapLimits[c]) {
+        limInp.value = mapLimits[c];
+      }
+      updateFugaEvaluation();
+    }
+
+    function updateFugaEvaluation() {
+      const ifuga = parseFloat(document.getElementById('mf_ifuga').value);
+      const limite = parseFloat(document.getElementById('mf_limite_ma').value);
+      const badge = document.getElementById('mf_eval_badge');
+
+      if (isNaN(ifuga)) {
+        badge.className = 'rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-slate-500 text-center';
+        badge.innerHTML = 'Ingresa I<sub>fuga</sub> (mA)';
+        return;
+      }
+
+      if (!isNaN(limite) && limite > 0) {
+        const pct = ((ifuga / limite) * 100).toFixed(0);
+        if (ifuga <= limite) {
+          badge.className = 'rounded-xl border border-emerald-300 bg-emerald-100 px-3 py-2 text-xs font-extrabold text-emerald-900 text-center';
+          badge.textContent = `OK • ${ifuga.toFixed(2)} mA (${pct}% del límite)`;
+        } else {
+          badge.className = 'rounded-xl border border-rose-300 bg-rose-100 px-3 py-2 text-xs font-extrabold text-rose-900 text-center';
+          badge.textContent = `REVISAR • ${ifuga.toFixed(2)} mA (${pct}% > límite)`;
+        }
+      } else {
+        badge.className = 'rounded-xl border border-blue-300 bg-blue-100 px-3 py-2 text-xs font-extrabold text-blue-900 text-center';
+        badge.textContent = `Lectura: ${ifuga.toFixed(2)} mA`;
+      }
+    }
+
+    async function addMedicion(e) {
+      e.preventDefault();
+      const tablero = document.getElementById('mf_tablero').value.trim();
+      const circuito = document.getElementById('mf_circuito').value.trim();
+      const conductores = getSelectOrOtherValue('mf_conductores', 'mf_conductores_otro');
+      const criterioSel = document.getElementById('mf_criterio_tipo');
+      const criterioTexto = criterioSel.options[criterioSel.selectedIndex].text;
+      const limiteMa = document.getElementById('mf_limite_ma').value.trim();
+      const ifuga = document.getElementById('mf_ifuga').value.trim();
+      const icarga = document.getElementById('mf_icarga').value.trim();
+      const obs = document.getElementById('mf_obs').value.trim();
+
+      if (ifuga === '' || parseFloat(ifuga) < 0) {
+        showToast('Ingresa una corriente de fuga válida (≥ 0 mA).');
+        return;
+      }
+
+      let estadoFinal = document.getElementById('mf_estado').value;
+      if (estadoFinal === 'AUTO') {
+        const fNum = parseFloat(ifuga);
+        const lNum = parseFloat(limiteMa);
+        if (!isNaN(lNum) && lNum > 0) {
+          estadoFinal = fNum <= lNum ? 'Ok' : 'Revisar';
+        } else {
+          estadoFinal = 'Ok';
+        }
+      }
+
+      const sede = sanitizeFileName(appState.project.nombre || 'Sede');
+      const tbClean = sanitizeFileName(tablero);
+      const ctoClean = sanitizeFileName(circuito);
+      const idx = appState.mediciones.length + 1;
+
+      const photos = await processOptionalPhotos('mf_foto', `${sede}_${tbClean}_${ctoClean}_Fuga_${idx}`);
+      const audios = await processPendingAudios('mf', `${sede}_AUDIO_${tbClean}_${ctoClean}_Fuga_${idx}`);
+
+      appState.mediciones.push({
+        id: 'mf_' + Date.now(),
+        tablero,
+        circuito,
+        conductores,
+        criterioTexto,
+        limiteMa,
+        ifuga,
+        icarga,
+        estado: estadoFinal,
+        obs,
+        photos,
+        audios,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+
+      persistState();
+      renderMedicionesList();
+      resetMedicionForm();
+      showToast(`Medición ${tablero} / ${circuito} (${ifuga} mA • ${estadoFinal}) guardada`);
+    }
+
+    function resetMedicionForm() {
+      document.getElementById('mf_circuito').value = '';
+      document.getElementById('mf_conductores').selectedIndex = 0;
+      document.getElementById('mf_conductores_otro').value = '';
+      document.getElementById('mf_conductores_otro').classList.add('hidden');
+      document.getElementById('mf_ifuga').value = '';
+      document.getElementById('mf_icarga').value = '';
+      document.getElementById('mf_estado').value = 'AUTO';
+      document.getElementById('mf_obs').value = '';
+      updateFugaEvaluation();
+      clearPendingPhoto('mf_foto', 'mf_foto_label', 'Adjuntar Fotos Pinza');
+      clearPendingAudio('mf');
+    }
+
+    function deleteMedicion(index) {
+      const item = appState.mediciones[index];
+      normalizePhotoArray(item.photos).forEach(p => deletePhotoFromDB(p.photoId));
+      normalizeAudioArray(item).forEach(a => deletePhotoFromDB(a.audioId));
+      appState.mediciones.splice(index, 1);
+      persistState();
+      renderMedicionesList();
+      showToast('Medición eliminada');
+    }
+
+    function updateCounters() {
+      const el = document.getElementById('countMediciones');
+      if (el) el.textContent = appState.mediciones.length;
+    }
+
+    function renderMedicionesList() {
+      const cont = document.getElementById('listaMediciones');
+      if (!cont) return;
+
+      if (appState.mediciones.length === 0) {
+        cont.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 bg-white rounded-2xl border border-dashed border-slate-300">Aún no hay mediciones de corriente de fuga registradas en esta inspección.</div>`;
+        return;
+      }
+
+      cont.innerHTML = appState.mediciones.map((m, idx) => {
+        const isOk = m.estado === 'Ok';
+        const badgeClass = isOk
+          ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+          : 'bg-rose-100 text-rose-800 border-rose-200';
+        const photoNames = normalizePhotoArray(m.photos).map(p => p.photoName);
+        const audioList = normalizeAudioArray(m);
+
+        return `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="bg-slate-900 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-lg">#${idx + 1} • ${m.tablero}</span>
+                <span class="font-bold text-sm text-slate-900">${m.circuito}</span>
+                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${badgeClass}">${m.estado}</span>
+              </div>
+              <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
+                <span><strong>Abrazo:</strong> ${m.conductores}</span>
+                <span><strong>I<sub>fuga</sub>:</strong> <strong class="${isOk ? 'text-emerald-700' : 'text-rose-700'}">${m.ifuga} mA</strong></span>
+                <span><strong>Límite Máx.:</strong> &le; ${m.limiteMa || '-'} mA</span>
+                ${m.icarga ? `<span><strong>I<sub>carga</sub>:</strong> ${m.icarga} A</span>` : ''}
+              </div>
+              <p class="text-[11px] text-slate-500"><strong>Criterio:</strong> ${m.criterioTexto}</p>
+              ${m.obs ? `<p class="text-xs text-slate-600 italic">"${m.obs}"</p>` : ''}
+              ${audioList.length ? `<div class="flex flex-wrap gap-1.5">${audioList.map((a, aIdx) => `<button type="button" onclick="playStoredAudio('${a.audioId}', 'aud_box_${m.id}')" class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">🎙️ Audio #${aIdx + 1} (${a.audioName})</button>`).join('')}</div><div id="aud_box_${m.id}" class="hidden"></div>` : ''}
+              ${photoNames.length ? `<p class="text-[11px] text-emerald-700 font-semibold">📷 ${photoNames.length} foto(s): ${photoNames.join(' • ')}</p>` : ''}
+            </div>
+            <button onclick="deleteMedicion(${idx})" class="self-end sm:self-center text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-3 py-2 rounded-xl">Eliminar</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // LIMPIAR BASE LOCAL PARA NUEVA SEDE
+    // =========================================================================
+    let clearConfirmStep = false;
+    function clearAllDataConfirm() {
+      const btn = document.getElementById('btnConfirmClear');
+      if (!clearConfirmStep) {
+        clearConfirmStep = true;
+        btn.textContent = '¿Seguro? Presiona de nuevo para borrar TODO';
+        setTimeout(() => {
+          clearConfirmStep = false;
+          btn.textContent = 'Borrar todos los datos e iniciar nueva sede';
+        }, 4000);
+        return;
+      }
+
+      if (db) {
+        const tx = db.transaction(['state', 'photos'], 'readwrite');
+        tx.objectStore('state').clear();
+        tx.objectStore('photos').clear();
+      }
+      appState.mediciones = [];
+      appState.project.nombre = '';
+      appState.project.direccion = '';
+      appState.project.fecha = new Date().toISOString().split('T')[0];
+      appState.project.temp = '';
+      appState.project.hum = '';
+      appState.project.cable_estado = 'Nuevo';
+      appState.project.cable_anios = '';
+      appState.project.cierre_eval_fugas = '';
+      appState.project.cierre_obs_terreno = '';
+      appState.project.sig_inst_data = '';
+      appState.project.sig_cli_presente = false;
+      appState.project.sig_cli_nombre = '';
+      appState.project.sig_cli_cargo = '';
+      appState.project.sig_cli_data = '';
+
+      populateProjectFields();
+      clearSignature('sigInstaller', true);
+      clearSignature('sigClient', true);
+      persistState();
+      renderMedicionesList();
+      renderPrintableReport();
+      closeModal('modalBackup');
+      clearConfirmStep = false;
+      btn.textContent = 'Borrar todos los datos e iniciar nueva sede';
+      showToast('Base limpia. Lista para nueva inspección.');
+    }
+
+    // =========================================================================
+    // FIRMAS TÁCTILES / STYLUS Y REPORTE PRELIMINAR PDF
+    // =========================================================================
+    function toggleClienteSignature(skipSave) {
+      const checked = document.getElementById('sig_cli_presente').checked;
+      document.getElementById('sigClientBox').classList.toggle('hidden', !checked);
+      document.getElementById('btnClearCliSig').classList.toggle('hidden', !checked);
+      document.getElementById('sigClientDisabledMsg').classList.toggle('hidden', checked);
+      if (checked) {
+        setTimeout(() => resizeSingleCanvas('sigClient', appState.project.sig_cli_data), 30);
+      }
+      if (!skipSave) {
+        saveProjectData();
+        renderPrintableReport();
+      }
+    }
+
+    function initSignaturePads() {
+      setupSignatureCanvas('sigInstaller', 'sig_inst_data');
+      setupSignatureCanvas('sigClient', 'sig_cli_data');
+    }
+
+    function setupSignatureCanvas(canvasId, stateKey) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let drawing = false;
+
+      const getCoords = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: clientX - rect.left,
+          y: clientY - rect.top
+        };
+      };
+
+      const startDraw = (e) => {
+        e.preventDefault();
+        drawing = true;
+        const { x, y } = getCoords(e);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+      };
+
+      const moveDraw = (e) => {
+        if (!drawing) return;
+        e.preventDefault();
+        const { x, y } = getCoords(e);
+        ctx.lineWidth = e.pointerType === 'pen' ? 2.2 : 2.6;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      };
+
+      const endDraw = () => {
+        if (!drawing) return;
+        drawing = false;
+        appState.project[stateKey] = canvas.toDataURL('image/png');
+        persistState();
+        renderPrintableReport();
+      };
+
+      canvas.addEventListener('pointerdown', startDraw);
+      canvas.addEventListener('pointermove', moveDraw);
+      window.addEventListener('pointerup', endDraw);
+    }
+
+    function resizeSingleCanvas(canvasId, savedDataUrl) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas || canvas.offsetWidth === 0) return;
+      const ratio = Math.max(window.devicePixelRatio || 1, 1);
+      const w = canvas.offsetWidth;
+      const h = canvas.offsetHeight;
+      canvas.width = w * ratio;
+      canvas.height = h * ratio;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(ratio, ratio);
+      if (savedDataUrl) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, w, h);
+        img.src = savedDataUrl;
+      }
+    }
+
+    function resizeSignatureCanvases() {
+      resizeSingleCanvas('sigInstaller', appState.project.sig_inst_data);
+      if (appState.project.sig_cli_presente) {
+        resizeSingleCanvas('sigClient', appState.project.sig_cli_data);
+      }
+    }
+
+    function clearSignature(canvasId, skipSave) {
+      const canvas = document.getElementById(canvasId);
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      const key = canvasId === 'sigInstaller' ? 'sig_inst_data' : 'sig_cli_data';
+      appState.project[key] = '';
+      if (!skipSave) {
+        persistState();
+        renderPrintableReport();
+      }
+    }
+
+    function renderPrintableReport() {
+      const area = document.getElementById('printReportArea');
+      if (!area) return;
+      const p = appState.project;
+      const antiguedadTexto = p.cable_estado === 'En Servicio'
+        ? `${p.cable_anios || '?'} años en servicio`
+        : 'Nuevo';
+
+      const rowsHtml = appState.mediciones.length === 0
+        ? `<tr><td colspan="6" class="border border-slate-300 px-2 py-3 text-center text-slate-400">Sin mediciones de corriente de fuga registradas</td></tr>`
+        : appState.mediciones.map((m, i) => `
+          <tr>
+            <td class="border border-slate-300 px-2 py-1.5 text-center font-bold">${i + 1}</td>
+            <td class="border border-slate-300 px-2 py-1.5"><strong>${m.tablero}</strong> / ${m.circuito}${m.obs ? `<br><span class="text-[10px] text-slate-500">${m.obs}</span>` : ''}</td>
+            <td class="border border-slate-300 px-2 py-1.5">${m.conductores}</td>
+            <td class="border border-slate-300 px-2 py-1.5 text-center font-bold">${m.ifuga} mA</td>
+            <td class="border border-slate-300 px-2 py-1.5 text-center">&le; ${m.limiteMa || '-'} mA</td>
+            <td class="border border-slate-300 px-2 py-1.5 text-center font-extrabold ${m.estado === 'Ok' ? 'text-emerald-700' : 'text-rose-700'}">${m.estado}</td>
+          </tr>
+        `).join('');
+
+      area.innerHTML = `
+        <!-- Encabezado Formal -->
+        <div class="flex flex-wrap items-start justify-between border-b-2 border-slate-900 pb-3 gap-2">
+          <div>
+            <p class="text-xs font-extrabold tracking-widest text-blue-700 uppercase">MHC Ingeniería Eléctrica SpA</p>
+            <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">INFORME PRELIMINAR • PRO-MHC-11 (MEDICIÓN DE CORRIENTES DE FUGA)</h3>
+            <p class="text-xs text-slate-600">Pliegos Técnicos Normativos RIC N° 04 y RIC N° 19 (SEC) • Normas IEC 61557-13 / IEC 60364-6</p>
+          </div>
+          <div class="text-right text-xs">
+            <p><strong>Fecha:</strong> ${p.fecha || '-'}</p>
+            <p><strong>Temp. / Humedad:</strong> ${p.temp ? p.temp + ' °C' : '-'} / ${p.hum ? p.hum + ' %' : '-'}</p>
+            <p><strong>Conductores:</strong> ${antiguedadTexto}</p>
+          </div>
+        </div>
+
+        <!-- Datos Generales e Instrumento -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <p><strong>Proyecto / Obra:</strong> ${p.nombre || 'No especificado'}</p>
+          <p><strong>Cliente / Mandante:</strong> ${p.cliente || 'No especificado'}</p>
+          <p><strong>Ubicación / Dirección:</strong> ${p.direccion || 'No especificada'}</p>
+          <p><strong>Personal Responsable:</strong> ${p.responsable || '-'}</p>
+          <p><strong>Pinza Miliamperímetro:</strong> ${p.inst_pinza_modelo || '-'} (S/N: ${p.inst_pinza_serie || 'N/E'})</p>
+          <p><strong>Calibración / Filtro:</strong> ${p.inst_pinza_ente || '-'} (${p.inst_pinza_fecha || 'N/E'}) • ${p.inst_pinza_filtro || '-'}</p>
+        </div>
+
+        <!-- Tabla de Registro de Mediciones -->
+        <div class="overflow-x-auto">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">1. Registro de Mediciones de Corriente de Fuga (${appState.mediciones.length})</h4>
+          <table class="w-full text-[11px] border-collapse">
+            <thead>
+              <tr class="bg-slate-100">
+                <th class="border border-slate-300 px-2 py-1.5 w-10">N°</th>
+                <th class="border border-slate-300 px-2 py-1.5 text-left">Identificación del Tablero / Circuito</th>
+                <th class="border border-slate-300 px-2 py-1.5 text-left">Conductores Censados</th>
+                <th class="border border-slate-300 px-2 py-1.5">I<sub>fuga</sub> (mA)</th>
+                <th class="border border-slate-300 px-2 py-1.5">Límite Máximo Aceptable</th>
+                <th class="border border-slate-300 px-2 py-1.5">Estado / Validación</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+
+        <!-- Análisis Técnico y Conclusiones -->
+        <div class="text-xs space-y-1.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <p><strong>Evaluación del Comportamiento de Fugas:</strong> ${p.cierre_eval_fugas || 'Sin observaciones adicionales registradas.'}</p>
+          <p><strong>Observaciones de Terreno (Aislamiento, Equipos Asociados o Acumulación Capacitiva):</strong> ${p.cierre_obs_terreno || 'Sin observaciones adicionales registradas.'}</p>
+        </div>
+
+        <!-- Bloque de Firmas -->
+        <div class="grid ${p.sig_cli_presente ? 'grid-cols-2' : 'grid-cols-1 max-w-sm mx-auto'} gap-6 pt-4">
+          <div class="text-center border-t border-slate-400 pt-2">
+            <div class="h-24 flex items-center justify-center">
+              ${p.sig_inst_data ? `<img src="${p.sig_inst_data}" alt="Firma Instalador" class="max-h-24 object-contain" />` : '<span class="text-[11px] text-slate-400 italic">[Sin firma digital]</span>'}
+            </div>
+            <p class="text-xs font-bold text-slate-900">${p.sig_inst_nombre || 'Manuel Hernández Cárcamo'}</p>
+            <p class="text-[11px] text-slate-600">${p.sig_inst_cargo || 'Responsable Técnico MHC Ingeniería'}</p>
+          </div>
+
+          ${p.sig_cli_presente ? `
+          <div class="text-center border-t border-slate-400 pt-2">
+            <div class="h-24 flex items-center justify-center">
+              ${p.sig_cli_data ? `<img src="${p.sig_cli_data}" alt="Firma Cliente" class="max-h-24 object-contain" />` : '<span class="text-[11px] text-slate-400 italic">[Sin firma cliente]</span>'}
+            </div>
+            <p class="text-xs font-bold text-slate-900">${p.sig_cli_nombre || 'Representante Mandante'}</p>
+            <p class="text-[11px] text-slate-600">${p.sig_cli_cargo || p.cliente || 'V°B° Cliente / Mandante'}</p>
+          </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function triggerPrintPDF() {
+      renderPrintableReport();
+      setTimeout(() => {
+        window.print();
+      }, 150);
+    }
+
+    // =========================================================================
+    // EXPORTACIÓN CONSOLIDADA EN .ZIP (EXCEL + FOTOS + AUDIOS + FIRMAS)
+    // =========================================================================
+    async function exportPackageZIP() {
+      const btn = document.getElementById('btnExportZip');
+      btn.disabled = true;
+      btn.textContent = 'Generando ZIP...';
+
+      try {
+        const p = appState.project;
+        const sedeClean = sanitizeFileName(p.nombre || 'Sede_MHC');
+        const fechaClean = p.fecha || new Date().toISOString().split('T')[0];
+        const antiguedadTexto = p.cable_estado === 'En Servicio'
+          ? `${p.cable_anios || '?'} años en servicio`
+          : 'Nuevo';
+
+        const wb = XLSX.utils.book_new();
+
+        // Hoja 1: Datos Proyecto y Pinza de Fugas
+        const wsResumenData = [
+          ['MHC INGENIERÍA ELÉCTRICA SpA - PRO-MHC-11 MEDICIÓN DE CORRIENTES DE FUGA (RIC N° 04 / RIC N° 19)'],
+          ['Proyecto / Obra', p.nombre, 'Fecha Inspección', p.fecha],
+          ['Cliente / Mandante', p.cliente, 'Temperatura Ambiente (°C)', p.temp],
+          ['Ubicación / Dirección', p.direccion, 'Humedad Relativa (%)', p.hum],
+          ['Antigüedad Conductores', antiguedadTexto, 'Personal Responsable', p.responsable],
+          ['Evaluación Comportamiento Fugas', p.cierre_eval_fugas || '', 'Observaciones Terreno', p.cierre_obs_terreno || ''],
+          [],
+          ['INSTRUMENTO DE MEDICIÓN (IEC 61557-13)'],
+          ['Pinza Miliamperímetro', p.inst_pinza_modelo, 'N° de Serie', p.inst_pinza_serie],
+          ['Ente Certificador', p.inst_pinza_ente, 'Fecha Calibración', p.inst_pinza_fecha],
+          ['Resolución / Escala', p.inst_pinza_res, 'Filtro Pasa-Bajos', p.inst_pinza_filtro]
+        ];
+        const wsResumen = XLSX.utils.aoa_to_sheet(wsResumenData);
+        XLSX.utils.book_append_sheet(wb, wsResumen, '1_Datos_Proyecto_Pinza');
+
+        // Hoja 2: Registro de Mediciones de Corriente de Fuga
+        const wsMedicionesRows = appState.mediciones.map((m, i) => ({
+          'N°': i + 1,
+          'Identificación del Tablero': m.tablero,
+          'Circuito / Alimentador': m.circuito,
+          'Conductores Censados': m.conductores,
+          'Criterio / Protección': m.criterioTexto,
+          'Corriente de Fuga Ifuga (mA)': m.ifuga,
+          'Límite Máximo Aceptable (mA)': m.limiteMa,
+          'Corriente Carga Ref. (A)': m.icarga || '',
+          'Estado / Validación': m.estado,
+          'Observaciones': m.obs,
+          'Archivos Foto': normalizePhotoArray(m.photos).map(ph => ph.photoName).join(', ') || 'Sin foto',
+          'Nota de Voz': normalizeAudioArray(m).map(au => au.audioName).join(', ') || 'Sin audio'
+        }));
+        const wsMediciones = XLSX.utils.json_to_sheet(wsMedicionesRows.length ? wsMedicionesRows : [{ 'Info': 'Sin mediciones registradas' }]);
+        XLSX.utils.book_append_sheet(wb, wsMediciones, '2_PRO-MHC-11_Fugas');
+
+        const excelBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+
+        // Empaquetar en ZIP
+        const zip = new JSZip();
+        const rootFolderName = `${sedeClean}_${fechaClean}_PRO_MHC_11`;
+        const rootFolder = zip.folder(rootFolderName);
+        const photosFolder = rootFolder.folder('Fotos');
+        const audiosFolder = rootFolder.folder('Audios');
+
+        rootFolder.file(`PRO_MHC_11_${sedeClean}_${fechaClean}.xlsx`, excelBuffer);
+
+        const allPhotoRefs = appState.mediciones.flatMap(m => normalizePhotoArray(m.photos));
+        for (const item of allPhotoRefs) {
+          const photoRecord = await getPhotoFromDB(item.photoId);
+          if (photoRecord && photoRecord.blob) {
+            photosFolder.file(item.photoName, photoRecord.blob);
+          }
+        }
+
+        const allAudioRefs = appState.mediciones.flatMap(m => normalizeAudioArray(m));
+        for (const item of allAudioRefs) {
+          const audioRecord = await getPhotoFromDB(item.audioId);
+          if (audioRecord && audioRecord.blob) {
+            audiosFolder.file(item.audioName, audioRecord.blob);
+          }
+        }
+
+        if (p.sig_inst_data && p.sig_inst_data.includes(',')) {
+          rootFolder.file(`Firma_Instalador_${sedeClean}.png`, p.sig_inst_data.split(',')[1], { base64: true });
+        }
+        if (p.sig_cli_presente && p.sig_cli_data && p.sig_cli_data.includes(',')) {
+          rootFolder.file(`Firma_Cliente_${sedeClean}.png`, p.sig_cli_data.split(',')[1], { base64: true });
+        }
+
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(zipBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${rootFolderName}.zip`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showToast(`✓ Paquete ${rootFolderName}.zip descargado`);
+      } catch (err) {
+        console.error(err);
+        showToast('Error al generar ZIP. Revisa los datos.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg> Exportar ZIP`;
+      }
+    }
+
+    window.onload = loadInitialState;
+  </script>
+</body>
+</html>
