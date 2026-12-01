@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRO-MHC-07 — Prueba de Aislación Hi-Pot CC (Media Tensión)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f1f5f9;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+
+    .signature-pad {
+      touch-action: none;
+      border: 1.5px dashed #64748b;
+      border-radius: 0.75rem;
+      background: #ffffff;
+      cursor: crosshair;
+      display: block;
+    }
+
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen w-full bg-slate-100 text-slate-800 antialiased">
+  <!-- Notificación flotante -->
+  <div id="toastBanner" class="fixed bottom-4 right-4 z-50 hidden max-w-sm bg-[#0a132c] text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 text-xs sm:text-sm"></div>
+
+  <!-- Modal de confirmación -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <h3 class="text-base font-bold text-[#0a132c]">Confirmar acción</h3>
+      <p id="confirmModalText" class="text-sm text-slate-600">¿Deseas limpiar todos los ensayos Hi-Pot y reiniciar el formulario?</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50">
+          Cancelar
+        </button>
+        <button type="button" id="confirmModalAccept" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-500">
+          Sí, limpiar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cabecera superior con logo oscuro -->
+  <header class="w-full bg-[#0a132c] text-white shadow-md no-print">
+    <div class="w-full max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="headerLogoBox" class="shrink-0 flex items-center"></div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">PRO-MHC-07 · Prueba de Aislación Hi-Pot CC (MT)</h1>
+          <p class="text-xs text-slate-300">IEEE Std 400.1 · ICEA S-93-639 · RIC SEC · Corriente de Fuga &lt; 100 μA (0 a 600 s)</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <button type="button" onclick="requestGPSLocation()" class="bg-sky-600 hover:bg-sky-500 text-white px-3 py-2 rounded-xl font-semibold transition">
+          📍 Capturar GPS
+        </button>
+        <button type="button" onclick="exportPackageZIP()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-xl font-semibold transition">
+          📦 Exportar .ZIP
+        </button>
+        <button type="button" onclick="askClearAllData()" class="bg-rose-700 hover:bg-rose-600 text-white px-3 py-2 rounded-xl font-semibold transition">
+          🗑️ Limpiar
+        </button>
+      </div>
+    </div>
+    <div class="w-full bg-[#111e42] text-slate-200 text-xs px-4 py-1.5 border-t border-slate-800">
+      <div class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <span id="gpsCoordsDisplay">GPS: Sin fijar aún (formato decimal Chile: -33.487611, -70.648389)</span>
+        <span id="gpsAddressDisplay" class="text-slate-300">Dirección: —</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navegación de 3 pestañas -->
+  <nav class="w-full bg-white border-b border-slate-200 sticky top-0 z-20 no-print">
+    <div class="w-full max-w-6xl mx-auto px-4 flex overflow-x-auto gap-2 py-2 text-sm font-medium">
+      <button type="button" data-tab="tabAntecedentes" onclick="switchTab('tabAntecedentes')" class="tab-btn px-4 py-2 rounded-xl whitespace-nowrap bg-[#0a132c] text-white">
+        1. Antecedentes &amp; Cable MT
+      </button>
+      <button type="button" data-tab="tabMediciones" onclick="switchTab('tabMediciones')" class="tab-btn px-4 py-2 rounded-xl whitespace-nowrap text-slate-600 hover:bg-slate-100">
+        2. Ensayo Hi-Pot CC (0–600 s) (<span id="countEnsayos">0</span>)
+      </button>
+      <button type="button" data-tab="tabCierre" onclick="switchTab('tabCierre')" class="tab-btn px-4 py-2 rounded-xl whitespace-nowrap text-slate-600 hover:bg-slate-100">
+        3. Cierre, Firmas &amp; PDF
+      </button>
+    </div>
+  </nav>
+
+  <!-- Contenido principal -->
+  <main class="w-full max-w-6xl mx-auto px-4 py-6 space-y-6">
+    <!-- PESTAÑA 1: ANTECEDENTES & CABLE MT -->
+    <section id="tabAntecedentes" class="tab-panel w-full space-y-6">
+      <div class="w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+        <h2 class="text-base font-bold text-[#0a132c] border-b border-slate-200 pb-2">Datos Generales del Proyecto y Condiciones Ambientales</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Cliente / Mandante</label>
+            <select id="clienteSelect" onchange="onClienteSelectChange()" class="w-full rounded-xl border-slate-300 border px-3 py-2 bg-white">
+              <option value="Bureau Veritas">Bureau Veritas</option>
+              <option value="Cesmec">Cesmec</option>
+              <option value="Otro">Otro (especificar)</option>
+            </select>
+            <input id="clienteOtro" type="text" placeholder="Nombre del mandante" class="mt-2 w-full rounded-xl border-slate-300 border px-3 py-2 hidden" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Proyecto / Obra / Subestación</label>
+            <input id="proyectoNombre" type="text" oninput="syncProjectName()" placeholder="Ej. Alimentador Subterráneo MT 15kV" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Ubicación / Dirección</label>
+            <input id="ubicacionObra" type="text" oninput="syncProjectName()" placeholder="Ej. S/E Principal - Cámara N° 01" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Personal Responsable</label>
+            <select id="responsableSelect" onchange="onResponsableSelectChange()" class="w-full rounded-xl border-slate-300 border px-3 py-2 bg-white">
+              <option value="Manuel Hernández Cárcamo">Manuel Hernández Cárcamo</option>
+              <option value="Otro">Otro responsable</option>
+            </select>
+            <input id="responsableOtro" type="text" placeholder="Nombre responsable" class="mt-2 w-full rounded-xl border-slate-300 border px-3 py-2 hidden" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Cargo / Licencia</label>
+            <input id="cargoResponsable" type="text" value="Ingeniero Electricista · Instalador SEC Clase A" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Fecha de Medición</label>
+            <input id="fechaEnsayo" type="date" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+          </div>
+        </div>
+
+        <!-- Parámetros del Cable de Media Tensión (IEEE 400.1) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 text-sm pt-2">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Tensión Nominal (Vn)</label>
+            <select id="tensionNominalSistema" onchange="onCableParamsChange()" class="w-full rounded-xl border-slate-300 border px-3 py-2 bg-white font-semibold">
+              <option value="15kV" selected>15 kV</option>
+              <option value="25kV">25 kV</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Antigüedad del Cable</label>
+            <select id="antiguedadCable" onchange="onCableParamsChange()" class="w-full rounded-xl border-slate-300 border px-3 py-2 bg-white font-semibold">
+              <option value="Nuevo" selected>Nuevo (Sin servicio)</option>
+              <option value="Existente">Existente / En Servicio</option>
+            </select>
+            <input id="anosServicio" type="number" min="1" step="1" oninput="enforceMinZero(this)" placeholder="Años en servicio" class="mt-2 w-full rounded-xl border-slate-300 border px-3 py-2 hidden" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Tensión Aplicada (kVcc)</label>
+            <input id="tensionAplicadaKv" type="number" step="0.5" min="0" value="25" oninput="onTensionAplicadaChange()" class="w-full rounded-xl border-slate-300 border px-3 py-2 font-bold text-[#0a132c]" />
+            <p id="hintUmbralIEEE" class="text-[11px] text-sky-800 mt-1">Ref. 15kV Nuevo: 25 kVcc (10 min)</p>
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Temperatura (°C)</label>
+            <input id="tempAmbiente" type="number" step="0.5" placeholder="Ej. 20.0" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Humedad Relativa (%)</label>
+            <input id="humedadRelativa" type="number" step="1" min="0" max="100" oninput="enforceMinZero(this)" placeholder="Ej. 52" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm pt-1">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Configuración de Ensayo</label>
+            <select id="modalidadPrueba" class="w-full rounded-xl border-slate-300 border px-3 py-2 bg-white">
+              <option value="Fase a Pantalla (Individual R, S, T)">Fase a Pantalla (Individual R, S, T)</option>
+              <option value="Trifásica Simultánea (R-S-T a Pantalla)">Trifásica Simultánea (R-S-T a Pantalla)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Calibre / Tipo Aislamiento</label>
+            <input id="tipoCableMt" type="text" placeholder="Ej. 1x95 mm² XLPE 15 kV Cu" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Longitud Aprox. del Tramo (m)</label>
+            <input id="longitudTramoM" type="number" min="0" step="1" oninput="enforceMinZero(this)" placeholder="Ej. 185" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Instrumento: Equipo Hi-Pot CC -->
+      <div class="w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+        <h2 class="text-base font-bold text-[#0a132c] border-b border-slate-200 pb-2">Instrumento: Equipo de Prueba Hi-Pot en Corriente Continua (CC)</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Equipo Hi-Pot CC</label>
+            <input id="instModelo" type="text" value="Phenix Technologies 460-1 (hasta 66 kV CC)" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">N° de Serie</label>
+            <input id="instSerie" type="text" placeholder="Ej. N° Serie Hi-Pot" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Ente Certificador</label>
+            <input id="instEnte" type="text" value="CIDE-USACH / Laboratorio Acreditado" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Fecha de Certificación</label>
+            <input id="instFechaCert" type="text" value="Vigente" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 2: ENSAYO HI-POT CC (0 A 600 S) -->
+    <section id="tabMediciones" class="tab-panel hidden w-full space-y-6">
+      <!-- Esquema técnico Hi-Pot y checklist crítico de seguridad -->
+      <div class="w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+          <h2 class="text-base font-bold text-[#0a132c]">Seguridad Alta Tensión CC y Conexión Hi-Pot (IEEE 400.1)</h2>
+          <span class="text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200 px-3 py-1 rounded-xl">
+            ⚠️ Peligro Alta Tensión · Descarga capacitiva obligatoria (≥ 2× tiempo prueba)
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          <!-- Diagrama SVG limpio de conexión Hi-Pot CC + GUARD -->
+          <div class="lg:col-span-6 bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <svg viewBox="0 0 460 175" class="w-full h-auto">
+              <!-- Equipo Hi-Pot CC -->
+              <rect x="14" y="14" width="126" height="118" rx="8" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+              <text x="77" y="32" text-anchor="middle" font-size="9" font-weight="800" fill="#ffffff">EQUIPO HI-POT CC</text>
+              <rect x="26" y="40" width="46" height="22" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1.2"/>
+              <text x="49" y="54" text-anchor="middle" font-size="8.5" font-weight="700" fill="#38bdf8">kV CC</text>
+              <rect x="82" y="40" width="46" height="22" rx="4" fill="#1e293b" stroke="#34d399" stroke-width="1.2"/>
+              <text x="105" y="54" text-anchor="middle" font-size="8.5" font-weight="700" fill="#34d399">μA Fuga</text>
+
+              <!-- Bornes salida -->
+              <circle cx="132" cy="76" r="4.5" fill="#ef4444"/>
+              <text x="112" y="79" text-anchor="end" font-size="8" font-weight="800" fill="#fca5a5">HV (+)</text>
+
+              <circle cx="132" cy="96" r="4.5" fill="#3b82f6"/>
+              <text x="112" y="99" text-anchor="end" font-size="8" font-weight="800" fill="#93c5fd">GUARD</text>
+
+              <circle cx="132" cy="116" r="4.5" fill="#22c55e"/>
+              <text x="112" y="119" text-anchor="end" font-size="8" font-weight="800" fill="#86efac">RET / PAT</text>
+
+              <!-- Puesta a tierra del equipo -->
+              <line x1="50" y1="132" x2="50" y2="152" stroke="#16a34a" stroke-width="2"/>
+              <line x1="38" y1="152" x2="62" y2="152" stroke="#16a34a" stroke-width="2.2"/>
+              <line x1="42" y1="157" x2="58" y2="157" stroke="#16a34a" stroke-width="1.8"/>
+              <text x="50" y="169" text-anchor="middle" font-size="8" font-weight="700" fill="#15803d">PAT Subestación</text>
+
+              <!-- Cable de Alta Tensión HV al conductor central -->
+              <line x1="136" y1="76" x2="255" y2="76" stroke="#dc2626" stroke-width="2.8"/>
+              <text x="195" y="69" text-anchor="middle" font-size="8" font-weight="700" fill="#dc2626">Salida AT (HV)</text>
+
+              <!-- Cable GUARD a cono de alivio -->
+              <polyline points="136,96 290,96 290,88" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="4,2"/>
+              <text x="212" y="91" text-anchor="middle" font-size="7.8" font-weight="700" fill="#1d4ed8">Terminal GUARD (Cono alivio)</text>
+
+              <!-- Cable Retorno a pantalla metálica -->
+              <polyline points="136,116 335,116 335,104" fill="none" stroke="#16a34a" stroke-width="2.2"/>
+              <text x="235" y="128" text-anchor="middle" font-size="8" font-weight="700" fill="#15803d">Retorno / Pantalla Metálica</text>
+
+              <!-- Sección escalonada Cable MT -->
+              <rect x="255" y="68" width="28" height="16" rx="2" fill="#f59e0b" stroke="#b45309" stroke-width="1.4"/>
+              <rect x="283" y="60" width="38" height="32" rx="3" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/>
+              <rect x="321" y="54" width="32" height="44" rx="3" fill="#94a3b8" stroke="#334155" stroke-width="1.5"/>
+              <rect x="353" y="48" width="94" height="56" rx="5" fill="#1e293b" stroke="#0f172a" stroke-width="1.8"/>
+              <text x="400" y="73" text-anchor="middle" font-size="8.5" font-weight="800" fill="#ffffff">CABLE MT</text>
+              <text x="400" y="86" text-anchor="middle" font-size="7.5" fill="#cbd5e1">XLPE / EPR Apantallado</text>
+            </svg>
+          </div>
+
+          <!-- Checklist operacional y seguridad -->
+          <div class="lg:col-span-6 space-y-2 text-xs sm:text-sm">
+            <label class="flex items-start gap-2.5 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <input id="chkAcordonamiento" type="checkbox" checked class="mt-0.5 rounded border-slate-300" />
+              <span><strong>Perímetro acordonado y LOTO ejecutado:</strong> Ausencia de tensión verificada, señalización "Peligro Alta Tensión" y equipos asociados desconectados.</span>
+            </label>
+            <label class="flex items-start gap-2.5 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <input id="chkTerminalGuard" type="checkbox" checked class="mt-0.5 rounded border-slate-300" />
+              <span><strong>Terminal GUARD conectado:</strong> Derivación de corrientes superficiales en conos de alivio/terminaciones para aislar fuga volumétrica.</span>
+            </label>
+            <label class="flex items-start gap-2.5 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <input id="chkDescargaCapacitiva" type="checkbox" checked class="mt-0.5 rounded border-slate-300" />
+              <span><strong>Descarga capacitiva controlada con pértiga:</strong> Ejecutada antes y después del ensayo por tiempo ≥ 2× duración de la prueba (mín. 20 min).</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formulario de captura de serie temporal (0s a 600s) -->
+      <div class="w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+          <div>
+            <h2 class="text-base font-bold text-[#0a132c]">Registro Cronológico de Corriente de Fuga (0 s a 600 s)</h2>
+            <p class="text-xs text-slate-500">Rampa controlada (1–2 kV/s) · Límite máximo IEEE 400.1: &lt; 100 μA · Cálculo automático R (GΩ) = V (kV) / I (μA)</p>
+          </div>
+          <span id="liveEvalBadge" class="text-xs font-bold px-3 py-1 rounded-xl bg-slate-100 text-slate-600">Estado Fase: Pendiente</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Fase / Circuito Bajo Prueba *</label>
+            <select id="faseSeleccion" onchange="onFaseChange()" class="w-full rounded-xl border-slate-300 border px-3 py-2 bg-white font-bold text-[#0a132c]">
+              <option value="Fase R - Pantalla">Fase R - Pantalla</option>
+              <option value="Fase S - Pantalla">Fase S - Pantalla</option>
+              <option value="Fase T - Pantalla">Fase T - Pantalla</option>
+              <option value="Trifásica R-S-T - Pantalla">Trifásica R-S-T - Pantalla</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Tensión Aplicada (kV CC) *</label>
+            <input id="faseTensionKv" type="number" step="0.5" min="0" value="25" oninput="recalculateHipOtRows()" class="w-full rounded-xl border-slate-300 border px-3 py-2 bg-white font-bold text-[#0a132c]" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Límite Máximo Fuga (μA)</label>
+            <input id="faseLimiteUa" type="number" step="1" min="1" value="100" oninput="recalculateHipOtRows()" class="w-full rounded-xl border-slate-300 border px-3 py-2 bg-white font-semibold" />
+          </div>
+        </div>
+
+        <!-- Tabla minuto a minuto (0 s a 600 s) -->
+        <div class="w-full overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full min-w-[660px] divide-y divide-slate-200 text-xs sm:text-sm">
+            <thead class="bg-slate-100 text-slate-700 font-semibold">
+              <tr>
+                <th class="px-3 py-2 text-left">Tiempo (s)</th>
+                <th class="px-3 py-2 text-left">Tensión (kV)</th>
+                <th class="px-3 py-2 text-left">Corriente Fuga (μA)</th>
+                <th class="px-3 py-2 text-left">Límite Máx. (μA)</th>
+                <th class="px-3 py-2 text-left">Resistencia Calc. (GΩ)</th>
+                <th class="px-3 py-2 text-left">Estado</th>
+                <th class="px-3 py-2 text-left">Foto Display</th>
+              </tr>
+            </thead>
+            <tbody id="hipotTimeTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+
+        <!-- Gráfico SVG en vivo de Corriente de Fuga vs Tiempo -->
+        <div class="w-full border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-[#0a132c]">Curva de Corriente de Fuga vs. Tiempo (0 – 600 s)</h3>
+              <p class="text-xs text-slate-500">Monitoreo de decaimiento capacitivo y estabilidad dieléctrica frente al umbral de 100 μA (IEEE 400.1)</p>
+            </div>
+            <div id="hipotStatsBox" class="flex flex-wrap gap-2 text-xs"></div>
+          </div>
+          <div id="hipotCurveWrapper" class="w-full overflow-x-auto bg-white rounded-xl border border-slate-200 p-2"></div>
+        </div>
+
+        <!-- Evidencia Fotográfica Panorámica y Notas de Voz -->
+        <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-sm font-bold text-slate-800">Evidencia Fotográfica Panorámica / Conos y Puesta a Tierra (Obligatoria)</span>
+              <p class="text-xs text-slate-500">Vista general del montaje Hi-Pot, conexión de GUARD, acordonamiento y pértiga de descarga (puedes agregar varias fotos)</p>
+            </div>
+            <label class="inline-flex items-center gap-2 cursor-pointer px-4 py-2 rounded-xl bg-[#0a132c] hover:bg-[#152554] text-white text-xs font-semibold">
+              <span>📷 + Agregar Foto(s) (<span id="currentPhotoCount">0</span>)</span>
+              <input type="file" accept="image/*" capture="environment" multiple class="hidden" onchange="onPointPhotosSelected(this)" />
+            </label>
+          </div>
+          <div id="currentPhotosGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Observación de la Fase Ensayada</label>
+            <textarea id="faseObs" rows="2" placeholder="Comportamiento del peak capacitivo inicial, humedad en terminaciones..." class="w-full rounded-xl border-slate-300 border px-3 py-2"></textarea>
+          </div>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label class="block font-medium text-slate-700">Notas de Voz de la Fase (múltiples)</label>
+              <button type="button" id="btnRecordAudio" onclick="toggleAudioRecord()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs px-3 py-1.5 rounded-xl font-semibold shrink-0">
+                🎙️ + Nota Voz
+              </button>
+            </div>
+            <div id="audioListContainer" class="space-y-2 text-xs text-slate-600">
+              <p class="text-slate-400">Sin notas de voz grabadas en esta fase.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-slate-200">
+          <button type="button" onclick="resetCurrentPhaseForm()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-medium">
+            Limpiar tabla
+          </button>
+          <button type="button" onclick="saveCurrentPhase()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-sm">
+            💾 Guardar Ensayo de Fase
+          </button>
+        </div>
+      </div>
+
+      <!-- Ensayos guardados -->
+      <div class="w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+        <h3 class="text-sm font-bold text-[#0a132c]">Ensayos Hi-Pot Guardados en la Sesión</h3>
+        <div id="savedPhasesList" class="space-y-3 text-sm">
+          <p class="text-slate-400">Aún no hay fases guardadas.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 3: CIERRE, FIRMAS & PDF -->
+    <section id="tabCierre" class="tab-panel hidden w-full space-y-6">
+      <div class="w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5 no-print">
+        <h2 class="text-base font-bold text-[#0a132c] border-b border-slate-200 pb-2">Análisis Técnico, Conclusiones y Firmas de Responsabilidad</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Evaluación de Estabilidad Dieléctrica y Comportamiento Capacitivo</label>
+            <textarea id="evaluacionDielectrica" rows="3" placeholder="Análisis de decaimiento de corriente de absorción, estabilidad < 100 μA según IEEE 400.1..." class="w-full rounded-xl border-slate-300 border px-3 py-2"></textarea>
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Observaciones de Terreno (Evolución de Fuga, Longitud del Tramo, Estado de Pantallas)</label>
+            <textarea id="observacionesTerreno" rows="3" placeholder="Detalle de longitud del alimentador, conos de alivio, uso de GUARD y descarga final con pértiga..." class="w-full rounded-xl border-slate-300 border px-3 py-2"></textarea>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Firma Instalador -->
+          <div class="border border-slate-200 rounded-2xl p-4 space-y-2 bg-slate-50">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-slate-800">Medición Efectuada Por (Instalador)</span>
+              <button type="button" onclick="clearSignature('sigInstaller')" class="text-xs text-rose-600 hover:underline font-medium">Limpiar</button>
+            </div>
+            <canvas id="sigInstaller" width="420" height="150" class="w-full signature-pad"></canvas>
+            <p id="sigInstallerCaption" class="text-xs text-slate-600">Manuel Hernández Cárcamo</p>
+          </div>
+
+          <!-- Firma Cliente Opcional -->
+          <div class="border border-slate-200 rounded-2xl p-4 space-y-2 bg-slate-50">
+            <div class="flex items-center justify-between">
+              <label class="inline-flex items-center gap-2 text-sm font-bold text-slate-800 cursor-pointer">
+                <input id="clientPresentToggle" type="checkbox" onchange="toggleClientSignature()" class="rounded border-slate-300" />
+                V°B° Cliente / Mandante presente
+              </label>
+              <button type="button" onclick="clearSignature('sigClient')" class="text-xs text-rose-600 hover:underline font-medium">Limpiar</button>
+            </div>
+            <div id="clientSignatureBlock" class="space-y-2 hidden">
+              <input id="clienteFirmanteNombre" type="text" placeholder="Nombre y cargo del representante" class="w-full rounded-xl border-slate-300 border px-3 py-1.5 text-xs bg-white" />
+              <canvas id="sigClient" width="420" height="130" class="w-full signature-pad"></canvas>
+            </div>
+            <p id="clientAbsentHint" class="text-xs text-slate-400">Opcional: activar solo si el mandante firma en terreno.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-3 pt-2">
+          <button type="button" onclick="buildReportPreview()" class="px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-600 text-white text-sm font-medium">
+            📄 Actualizar Vista Preliminar
+          </button>
+          <button type="button" onclick="triggerPrintPDF()" class="px-4 py-2 rounded-xl bg-[#0a132c] hover:bg-[#152554] text-white text-sm font-semibold">
+            🖨️ Imprimir / Guardar PDF
+          </button>
+          <button type="button" onclick="exportPackageZIP()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">
+            📦 Descargar Paquete .ZIP
+          </button>
+        </div>
+      </div>
+
+      <!-- Vista Preliminar Imprimible con logo claro -->
+      <div id="reportPreviewContainer" class="w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4"></div>
+    </section>
+  </main>
+
+  <script>
+    const TIME_STEPS_S = [0, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600];
+
+    const appState = {
+      gps: { lat: null, lon: null, accuracy: null, address: '', timestamp: '' },
+      phases: [], // [{ fase, tensionKv, limiteUa, rows: [{ t, kv, ua, limitUa, rGohm, estado, meterPhoto }], obs, photos, audios }]
+      currentRowPhotos: {}, // { [t]: { dataUrl, name } }
+      currentPhotos: [],
+      currentAudios: []
+    };
+
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecordingAudio = false;
+    let toastTimer = null;
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.classList.remove('hidden', 'bg-[#0a132c]', 'bg-rose-700');
+      el.classList.add(isError ? 'bg-rose-700' : 'bg-[#0a132c]');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 4200);
+    }
+
+    function openConfirmModal(text, onConfirm) {
+      document.getElementById('confirmModalText').textContent = text;
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmModalAccept').onclick = () => {
+        modal.classList.add('hidden');
+        if (typeof onConfirm === 'function') onConfirm();
+      };
+      modal.classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+    }
+
+    function enforceMinZero(el) {
+      if (parseFloat(el.value) < 0) el.value = 0;
+    }
+
+    // Logo oficial MHC: 'dark' para cabecera azul oscura, 'light' para fondo blanco del reporte
+    function getMHCLogoSVG(variant = 'dark') {
+      const isDarkBg = variant === 'dark';
+      const titleFill = isDarkBg ? '#ffffff' : '#0a132c';
+      const subFill = isDarkBg ? '#cbd5e1' : '#334155';
+      const circuitStroke = isDarkBg ? '#38bdf8' : '#0284c7';
+      return `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 236 48" class="h-9 w-auto">
+          <defs>
+            <linearGradient id="mhcBolt07_${variant}" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#22d3ee"/>
+              <stop offset="100%" stop-color="#2563eb"/>
+            </linearGradient>
+          </defs>
+          <path d="M6 12 H14 M6 24 H11 M6 36 H14" stroke="${circuitStroke}" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>
+          <circle cx="6" cy="12" r="1.8" fill="${circuitStroke}"/>
+          <circle cx="6" cy="36" r="1.8" fill="${circuitStroke}"/>
+          <polygon points="22,4 11,25 20,25 16,44 34,20 24,20" fill="url(#mhcBolt07_${variant})"/>
+          <text x="42" y="21" font-family="Inter, sans-serif" font-size="13.5" font-weight="800" letter-spacing="0.3" fill="${titleFill}">MHC INGENIERÍA</text>
+          <text x="42" y="36" font-family="Inter, sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.6" fill="${subFill}">ELÉCTRICA SpA</text>
+        </svg>`;
+    }
+
+    function renderLogos() {
+      document.getElementById('headerLogoBox').innerHTML = getMHCLogoSVG('dark');
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const target = document.getElementById(tabId);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const active = b.dataset.tab === tabId;
+        b.classList.toggle('bg-[#0a132c]', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('text-slate-600', !active);
+      });
+
+      if (tabId === 'tabMediciones') updateHipotCurve();
+      if (tabId === 'tabCierre') buildReportPreview();
+    }
+
+    function onClienteSelectChange() {
+      const val = document.getElementById('clienteSelect').value;
+      document.getElementById('clienteOtro').classList.toggle('hidden', val !== 'Otro');
+    }
+
+    function onResponsableSelectChange() {
+      const val = document.getElementById('responsableSelect').value;
+      document.getElementById('responsableOtro').classList.toggle('hidden', val !== 'Otro');
+      document.getElementById('sigInstallerCaption').textContent = getResponsableName();
+    }
+
+    function getResponsableName() {
+      const sel = document.getElementById('responsableSelect').value;
+      return sel === 'Otro'
+        ? (document.getElementById('responsableOtro').value.trim() || 'Responsable Técnico')
+        : sel;
+    }
+
+    function getClienteName() {
+      const sel = document.getElementById('clienteSelect').value;
+      return sel === 'Otro'
+        ? (document.getElementById('clienteOtro').value.trim() || 'Mandante')
+        : sel;
+    }
+
+    function syncProjectName() {
+      updateGPSBarText();
+    }
+
+    function onCableParamsChange() {
+      const vn = document.getElementById('tensionNominalSistema').value;
+      const ant = document.getElementById('antiguedadCable').value;
+      document.getElementById('anosServicio').classList.toggle('hidden', ant !== 'Existente');
+
+      let suggestedKv = 25;
+      let hintText = 'Ref. 15kV Nuevo: 25 kVcc (10 min)';
+      if (vn === '15kV' && ant === 'Nuevo') {
+        suggestedKv = 25;
+        hintText = 'Ref. 15kV Nuevo: 25 kVcc (10 min)';
+      } else if (vn === '15kV' && ant === 'Existente') {
+        suggestedKv = 18;
+        hintText = 'Ref. 15kV Servicio: 15–18 kVcc (1×Vn a 1.2×Vn)';
+      } else if (vn === '25kV' && ant === 'Nuevo') {
+        suggestedKv = 35;
+        hintText = 'Ref. 25kV Nuevo: 33–35 kVcc (10 min)';
+      } else if (vn === '25kV' && ant === 'Existente') {
+        suggestedKv = 28;
+        hintText = 'Ref. 25kV Servicio: 27–30 kVcc (1×Vn a 1.2×Vn)';
+      }
+
+      document.getElementById('hintUmbralIEEE').textContent = hintText;
+      document.getElementById('tensionAplicadaKv').value = suggestedKv;
+      document.getElementById('faseTensionKv').value = suggestedKv;
+      recalculateHipOtRows();
+    }
+
+    function onTensionAplicadaChange() {
+      const kv = document.getElementById('tensionAplicadaKv').value;
+      if (kv !== '') {
+        document.getElementById('faseTensionKv').value = kv;
+        recalculateHipOtRows();
+      }
+    }
+
+    function onFaseChange() {
+      updateHipotCurve();
+    }
+
+    function renderHipotTimeRows() {
+      const tbody = document.getElementById('hipotTimeTableBody');
+      const kvDefault = parseFloat(document.getElementById('faseTensionKv').value) || 25;
+      const limDefault = parseFloat(document.getElementById('faseLimiteUa').value) || 100;
+
+      const prevVals = {};
+      tbody.querySelectorAll('tr[data-t]').forEach(tr => {
+        const tKey = tr.dataset.t;
+        prevVals[tKey] = {
+          ua: tr.querySelector('.input-ua')?.value ?? ''
+        };
+      });
+
+      tbody.innerHTML = '';
+      TIME_STEPS_S.forEach(t => {
+        const prev = prevVals[t] || { ua: '' };
+        const hasPhoto = Boolean(appState.currentRowPhotos[t]?.dataUrl);
+        const tr = document.createElement('tr');
+        tr.dataset.t = String(t);
+        tr.innerHTML = `
+          <td class="px-3 py-2 font-bold text-slate-800">${t} s</td>
+          <td class="px-3 py-2 font-semibold text-slate-700 cell-kv">${kvDefault.toFixed(1)} kV</td>
+          <td class="px-3 py-2">
+            <input type="number" step="0.1" min="0" value="${prev.ua}" oninput="onHipotRowInput(this)" placeholder="Ej. 14.5" class="input-ua w-24 rounded-lg border-slate-300 border px-2 py-1 text-xs font-bold text-[#0a132c]" />
+          </td>
+          <td class="px-3 py-2 text-slate-600 cell-lim">&lt; ${limDefault} μA</td>
+          <td class="px-3 py-2 font-bold text-sky-900 cell-rgohm">—</td>
+          <td class="px-3 py-2 cell-status">
+            <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-500">Pendiente</span>
+          </td>
+          <td class="px-3 py-2">
+            <label class="inline-flex items-center gap-1 cursor-pointer px-2.5 py-1 rounded-xl text-xs font-medium border ${hasPhoto ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'}">
+              <span>${hasPhoto ? '✅ Display OK' : '📷 Display'}</span>
+              <input type="file" accept="image/*" capture="environment" class="hidden" onchange="onRowDisplayPhotoSelected(${t}, this)" />
+            </label>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      recalculateHipOtRows();
+    }
+
+    function onHipotRowInput(inputEl) {
+      if (parseFloat(inputEl.value) < 0) inputEl.value = 0;
+      recalculateHipOtRows();
+    }
+
+    function recalculateHipOtRows() {
+      const kv = parseFloat(document.getElementById('faseTensionKv').value) || 0;
+      const lim = parseFloat(document.getElementById('faseLimiteUa').value) || 100;
+      let anyMeasured = false;
+      let anyFail = false;
+
+      document.querySelectorAll('#hipotTimeTableBody tr[data-t]').forEach(tr => {
+        tr.querySelector('.cell-kv').textContent = `${kv.toFixed(1)} kV`;
+        tr.querySelector('.cell-lim').textContent = `< ${lim} μA`;
+        const uaRaw = tr.querySelector('.input-ua').value;
+        const rCell = tr.querySelector('.cell-rgohm');
+        const stCell = tr.querySelector('.cell-status');
+
+        if (uaRaw !== '' && !isNaN(parseFloat(uaRaw))) {
+          anyMeasured = true;
+          const ua = parseFloat(uaRaw);
+          // R (GΩ) = V (kV) / I (μA) -> kV / μA = 10^3 / 10^-6 = 10^9 Ω = GΩ
+          const rGohm = ua > 0 ? (kv / ua) : null;
+          rCell.textContent = rGohm !== null ? `${rGohm.toFixed(2)} GΩ` : '∞ GΩ';
+          const isOk = ua < lim;
+          if (!isOk) anyFail = true;
+          stCell.innerHTML = `<span class="px-2 py-0.5 rounded-lg text-[11px] font-bold ${isOk ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${isOk ? 'OK' : 'Revisar'}</span>`;
+        } else {
+          rCell.textContent = '—';
+          stCell.innerHTML = '<span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-500">Pendiente</span>';
+        }
+      });
+
+      const badge = document.getElementById('liveEvalBadge');
+      if (badge) {
+        badge.className = 'text-xs font-bold px-3 py-1 rounded-xl';
+        if (!anyMeasured) {
+          badge.classList.add('bg-slate-100', 'text-slate-600');
+          badge.textContent = 'Estado Fase: Pendiente';
+        } else if (anyFail) {
+          badge.classList.add('bg-rose-100', 'text-rose-800');
+          badge.textContent = `Estado Fase: Revisar (Fuga ≥ ${lim} μA)`;
+        } else {
+          badge.classList.add('bg-emerald-100', 'text-emerald-800');
+          badge.textContent = `Estado Fase: OK (< ${lim} μA)`;
+        }
+      }
+      updateHipotCurve();
+    }
+
+    function collectCurrentHipotRows() {
+      const kv = parseFloat(document.getElementById('faseTensionKv').value) || 0;
+      const lim = parseFloat(document.getElementById('faseLimiteUa').value) || 100;
+      const rows = [];
+      document.querySelectorAll('#hipotTimeTableBody tr[data-t]').forEach(tr => {
+        const t = Number(tr.dataset.t);
+        const uaRaw = tr.querySelector('.input-ua').value;
+        const ua = uaRaw !== '' ? parseFloat(uaRaw) : null;
+        const rGohm = (ua !== null && ua > 0) ? Number((kv / ua).toFixed(3)) : null;
+        const estado = ua === null ? 'Pendiente' : (ua < lim ? 'OK' : 'Revisar');
+        const meterPhoto = appState.currentRowPhotos[t] || null;
+        rows.push({ t, kv, ua, limitUa: lim, rGohm, estado, meterPhoto });
+      });
+      return rows;
+    }
+
+    function updateHipotCurve() {
+      const rows = collectCurrentHipotRows();
+      const valid = rows.filter(r => r.ua !== null && !isNaN(r.ua));
+      const lim = parseFloat(document.getElementById('faseLimiteUa').value) || 100;
+      const statsBox = document.getElementById('hipotStatsBox');
+      const wrapper = document.getElementById('hipotCurveWrapper');
+
+      if (!valid.length) {
+        statsBox.innerHTML = '';
+        wrapper.innerHTML = '<p class="text-xs text-slate-400 py-6 text-center">Ingresa valores de corriente de fuga (μA) en la tabla superior para visualizar la curva temporal (0–600 s).</p>';
+        return;
+      }
+
+      const maxUa = Math.max(...valid.map(v => v.ua));
+      const minUa = Math.min(...valid.map(v => v.ua));
+      const finalRow = valid[valid.length - 1];
+      statsBox.innerHTML = `
+        <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200">Inicial/Máx: <strong>${maxUa.toFixed(1)} μA</strong></span>
+        <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200">Mínima: <strong>${minUa.toFixed(1)} μA</strong></span>
+        <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200">Última (${finalRow.t}s): <strong>${finalRow.ua.toFixed(1)} μA (${finalRow.rGohm !== null ? finalRow.rGohm.toFixed(2) + ' GΩ' : '∞'})</strong></span>
+      `;
+
+      const w = 740, h = 230, padL = 56, padR = 24, padT = 22, padB = 36;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const yMax = Math.max(lim * 1.15, maxUa * 1.15);
+
+      const xPos = (t) => padL + (t / 600) * plotW;
+      const yPos = (ua) => padT + plotH - (ua / yMax) * plotH;
+
+      const poly = valid.map(v => `${xPos(v.t).toFixed(1)},${yPos(v.ua).toFixed(1)}`).join(' ');
+      const dots = valid.map(v => `
+        <circle cx="${xPos(v.t).toFixed(1)}" cy="${yPos(v.ua).toFixed(1)}" r="4" fill="${v.ua < lim ? '#0284c7' : '#dc2626'}"/>
+        <text x="${xPos(v.t).toFixed(1)}" y="${(yPos(v.ua) - 7).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">${v.ua.toFixed(1)}</text>
+      `).join('');
+
+      const xTicks = TIME_STEPS_S.map(t => `
+        <line x1="${xPos(t)}" y1="${padT}" x2="${xPos(t)}" y2="${padT + plotH}" stroke="#e2e8f0" stroke-dasharray="2,2"/>
+        <text x="${xPos(t)}" y="${padT + plotH + 15}" text-anchor="middle" font-size="9.5" fill="#475569">${t}s</text>
+      `).join('');
+
+      const limY = yPos(lim);
+      wrapper.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" class="w-full h-auto">
+          <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#64748b" stroke-width="1.4"/>
+          <line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="#64748b" stroke-width="1.4"/>
+          ${xTicks}
+          <line x1="${padL}" y1="${limY}" x2="${padL + plotW}" y2="${limY}" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="5,3"/>
+          <text x="${padL + plotW - 4}" y="${limY - 5}" text-anchor="end" font-size="9.5" font-weight="800" fill="#dc2626">Límite IEEE 400.1 (${lim} μA)</text>
+          <text x="${padL - 8}" y="${padT + 8}" text-anchor="end" font-size="9.5" fill="#475569">${yMax.toFixed(0)} μA</text>
+          <text x="${padL - 8}" y="${padT + plotH}" text-anchor="end" font-size="9.5" fill="#475569">0</text>
+          <polyline fill="none" stroke="#0284c7" stroke-width="2.4" points="${poly}"/>
+          ${dots}
+          <text x="${w / 2}" y="${h - 6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0a132c">Tiempo de ensayo (s) — ${document.getElementById('faseSeleccion').value}</text>
+        </svg>
+      `;
+    }
+
+    function stampGeotaggedImage(file, tagPrefix, callback) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1280;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          const obra = document.getElementById('proyectoNombre').value.trim() || 'Sede/Obra';
+          const fase = document.getElementById('faseSeleccion').value;
+          const kv = document.getElementById('faseTensionKv').value || '25';
+          const coordsStr = (appState.gps.lat !== null && appState.gps.lon !== null)
+            ? `${appState.gps.lat.toFixed(6)}, ${appState.gps.lon.toFixed(6)}`
+            : 'Sin GPS';
+          const dirStr = appState.gps.address || document.getElementById('ubicacionObra').value.trim() || '';
+          const nowStr = new Date().toLocaleString('es-CL');
+
+          const bannerH = Math.max(54, Math.round(canvas.height * 0.08));
+          ctx.fillStyle = 'rgba(10, 19, 44, 0.85)';
+          ctx.fillRect(0, canvas.height - bannerH, canvas.width, bannerH);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `bold ${Math.max(12, Math.round(bannerH * 0.25))}px Inter, sans-serif`;
+          ctx.fillText(`PRO-MHC-07 (${tagPrefix}) · ${fase} · ${kv} kVcc · ${nowStr}`, 12, canvas.height - bannerH + Math.round(bannerH * 0.38));
+          ctx.font = `${Math.max(11, Math.round(bannerH * 0.22))}px Inter, sans-serif`;
+          ctx.fillText(`Obra: ${obra} · GPS: ${coordsStr}${dirStr ? ' · ' + dirStr : ''}`, 12, canvas.height - bannerH + Math.round(bannerH * 0.72));
+
+          callback(canvas.toDataURL('image/jpeg', 0.86));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function onRowDisplayPhotoSelected(t, fileInput) {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      const tr = document.querySelector(`tr[data-t="${t}"]`);
+      const uaVal = tr?.querySelector('.input-ua')?.value || '—';
+      stampGeotaggedImage(file, `DISPLAY t=${t}s · I=${uaVal}μA`, (dataUrl) => {
+        appState.currentRowPhotos[t] = { dataUrl, name: `display_t${t}s.jpg` };
+        renderHipotTimeRows();
+        showToast(`Foto de display guardada para t = ${t} s.`);
+      });
+      fileInput.value = '';
+    }
+
+    async function requestGPSLocation() {
+      if (!navigator.geolocation) {
+        showToast('Geolocalización no disponible en este dispositivo.', true);
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const lat = Number(pos.coords.latitude.toFixed(6));
+          const lon = Number(pos.coords.longitude.toFixed(6));
+          appState.gps = {
+            lat,
+            lon,
+            accuracy: Math.round(pos.coords.accuracy || 0),
+            address: appState.gps.address || '',
+            timestamp: new Date().toLocaleString('es-CL')
+          };
+          try {
+            const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`, {
+              headers: { 'Accept-Language': 'es' }
+            });
+            if (resp.ok) {
+              const data = await resp.json();
+              appState.gps.address = data.display_name ? data.display_name.split(',').slice(0, 3).join(',').trim() : '';
+            }
+          } catch (_) {}
+          updateGPSBarText();
+          showToast(`GPS fijado: ${lat.toFixed(6)}, ${lon.toFixed(6)}`);
+        },
+        () => {
+          showToast('No se pudo obtener el GPS. Revisa los permisos de ubicación.', true);
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    function updateGPSBarText() {
+      const coordsEl = document.getElementById('gpsCoordsDisplay');
+      const addrEl = document.getElementById('gpsAddressDisplay');
+      const obra = document.getElementById('proyectoNombre').value.trim();
+      if (appState.gps.lat !== null && appState.gps.lon !== null) {
+        coordsEl.textContent = `GPS: ${appState.gps.lat.toFixed(6)}, ${appState.gps.lon.toFixed(6)} (±${appState.gps.accuracy} m) · ${appState.gps.timestamp}`;
+        addrEl.textContent = `${obra ? 'Obra: ' + obra + ' · ' : ''}Dirección aprox.: ${appState.gps.address || 'No disponible'}`;
+      } else {
+        coordsEl.textContent = `GPS: Sin fijar aún (formato decimal Chile: -33.487611, -70.648389)${obra ? ' · Obra: ' + obra : ''}`;
+        addrEl.textContent = `Dirección: ${appState.gps.address || '—'}`;
+      }
+    }
+
+    function onPointPhotosSelected(fileInput) {
+      const files = Array.from(fileInput.files || []);
+      if (!files.length) return;
+      files.forEach((file) => {
+        stampGeotaggedImage(file, 'MONTAJE HI-POT / GUARD', (dataUrl) => {
+          appState.currentPhotos.push({
+            dataUrl,
+            name: `montaje_${appState.currentPhotos.length + 1}.jpg`
+          });
+          renderCurrentPhotos();
+        });
+      });
+      fileInput.value = '';
+    }
+
+    function renderCurrentPhotos() {
+      document.getElementById('currentPhotoCount').textContent = String(appState.currentPhotos.length);
+      const grid = document.getElementById('currentPhotosGrid');
+      if (!appState.currentPhotos.length) {
+        grid.innerHTML = '';
+        return;
+      }
+      grid.innerHTML = appState.currentPhotos.map((ph, idx) => `
+        <div class="relative border border-slate-200 rounded-xl overflow-hidden bg-white">
+          <img src="${ph.dataUrl}" alt="Evidencia ${idx + 1}" class="w-full h-24 object-cover" />
+          <button type="button" onclick="removeCurrentPhoto(${idx})" class="absolute top-1 right-1 bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-lg font-bold">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function removeCurrentPhoto(idx) {
+      appState.currentPhotos.splice(idx, 1);
+      renderCurrentPhotos();
+    }
+
+    async function toggleAudioRecord() {
+      const btn = document.getElementById('btnRecordAudio');
+      if (!isRecordingAudio) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          audioChunks = [];
+          mediaRecorder = new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = (ev) => {
+            if (ev.data.size > 0) audioChunks.push(ev.data);
+          };
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+            const blobUrl = URL.createObjectURL(blob);
+            const reader = new FileReader();
+            reader.onload = () => {
+              const idx = appState.currentAudios.length + 1;
+              appState.currentAudios.push({
+                id: Date.now() + '_' + idx,
+                name: `audio_${idx}.webm`,
+                blobUrl,
+                dataUrl: reader.result
+              });
+              renderAudioList();
+              showToast(`Nota de voz #${idx} agregada.`);
+            };
+            reader.readAsDataURL(blob);
+            stream.getTracks().forEach(t => t.stop());
+          };
+          mediaRecorder.start();
+          isRecordingAudio = true;
+          btn.textContent = '⏹️ Detener Grabación';
+          btn.classList.replace('bg-amber-600', 'bg-rose-600');
+        } catch (_) {
+          showToast('No se pudo acceder al micrófono del dispositivo.', true);
+        }
+      } else {
+        mediaRecorder?.stop();
+        isRecordingAudio = false;
+        btn.textContent = '🎙️ + Nota Voz';
+        btn.classList.replace('bg-rose-600', 'bg-amber-600');
+      }
+    }
+
+    function renderAudioList() {
+      const container = document.getElementById('audioListContainer');
+      if (!appState.currentAudios.length) {
+        container.innerHTML = '<p class="text-slate-400">Sin notas de voz grabadas en esta fase.</p>';
+        return;
+      }
+      container.innerHTML = appState.currentAudios.map((a, i) => `
+        <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+          <span class="font-medium text-slate-700">Nota #${i + 1}</span>
+          <audio controls src="${a.blobUrl}" class="h-7 max-w-[180px]"></audio>
+          <button type="button" onclick="removeAudio(${i})" class="text-rose-600 hover:underline font-medium">Eliminar</button>
+        </div>
+      `).join('');
+    }
+
+    function removeAudio(idx) {
+      appState.currentAudios.splice(idx, 1);
+      renderAudioList();
+    }
+
+    function saveCurrentPhase() {
+      const fase = document.getElementById('faseSeleccion').value;
+      const tensionKv = parseFloat(document.getElementById('faseTensionKv').value) || 0;
+      const limiteUa = parseFloat(document.getElementById('faseLimiteUa').value) || 100;
+      const obs = document.getElementById('faseObs').value.trim();
+      const rows = collectCurrentHipotRows();
+
+      const measured = rows.filter(r => r.ua !== null && !isNaN(r.ua));
+      if (!measured.length) {
+        showToast('Ingresa al menos una lectura de corriente de fuga (μA) antes de guardar.', true);
+        return;
+      }
+      for (const r of measured) {
+        if (!r.meterPhoto?.dataUrl) {
+          showToast(`Falta la foto obligatoria del display en el tiempo t = ${r.t} s.`, true);
+          return;
+        }
+      }
+      if (!appState.currentPhotos.length) {
+        showToast('Agrega al menos una foto panorámica del montaje Hi-Pot / GUARD antes de guardar.', true);
+        return;
+      }
+
+      const phaseObj = {
+        fase,
+        tensionKv,
+        limiteUa,
+        rows,
+        obs,
+        photos: [...appState.currentPhotos],
+        audios: [...appState.currentAudios],
+        gps: { ...appState.gps },
+        savedAt: new Date().toLocaleString('es-CL')
+      };
+
+      const existingIdx = appState.phases.findIndex(p => p.fase === fase);
+      if (existingIdx >= 0) {
+        appState.phases[existingIdx] = phaseObj;
+      } else {
+        appState.phases.push(phaseObj);
+      }
+
+      updateCounters();
+      renderSavedPhasesList();
+      showToast(`Ensayo "${fase}" guardado correctamente.`);
+    }
+
+    function resetCurrentPhaseForm() {
+      document.getElementById('faseObs').value = '';
+      appState.currentRowPhotos = {};
+      appState.currentPhotos = [];
+      appState.currentAudios = [];
+      renderCurrentPhotos();
+      renderAudioList();
+      renderHipotTimeRows();
+    }
+
+    function updateCounters() {
+      document.getElementById('countEnsayos').textContent = String(appState.phases.length);
+    }
+
+    function renderSavedPhasesList() {
+      const box = document.getElementById('savedPhasesList');
+      if (!appState.phases.length) {
+        box.innerHTML = '<p class="text-slate-400">Aún no hay fases guardadas.</p>';
+        return;
+      }
+      box.innerHTML = appState.phases.map((ph, idx) => {
+        const measured = ph.rows.filter(r => r.ua !== null);
+        const last = measured[measured.length - 1];
+        const allOk = measured.every(r => r.estado === 'OK');
+        return `
+          <div class="border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+            <div>
+              <span class="font-bold text-[#0a132c]">${ph.fase}</span>
+              <span class="text-xs text-slate-600 ml-2">${ph.tensionKv.toFixed(1)} kVcc · ${measured.length} lecturas · Final: ${last ? last.ua.toFixed(1) + ' μA (' + (last.rGohm !== null ? last.rGohm.toFixed(2) + ' GΩ' : '∞') + ')' : '—'}</span>
+              <span class="ml-2 px-2 py-0.5 rounded-lg text-xs font-bold ${allOk ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${allOk ? 'OK' : 'Revisar'}</span>
+            </div>
+            <div class="flex gap-2 text-xs">
+              <button type="button" onclick="loadPhaseIntoForm(${idx})" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100">Editar</button>
+              <button type="button" onclick="deletePhase(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100">Eliminar</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function loadPhaseIntoForm(idx) {
+      const ph = appState.phases[idx];
+      if (!ph) return;
+      document.getElementById('faseSeleccion').value = ph.fase;
+      document.getElementById('faseTensionKv').value = ph.tensionKv;
+      document.getElementById('faseLimiteUa').value = ph.limiteUa;
+      document.getElementById('faseObs').value = ph.obs || '';
+      appState.currentRowPhotos = {};
+      ph.rows.forEach(r => {
+        if (r.meterPhoto?.dataUrl) appState.currentRowPhotos[r.t] = r.meterPhoto;
+      });
+      appState.currentPhotos = [...(ph.photos || [])];
+      appState.currentAudios = [...(ph.audios || [])];
+      renderCurrentPhotos();
+      renderAudioList();
+      renderHipotTimeRows();
+      ph.rows.forEach(r => {
+        const tr = document.querySelector(`tr[data-t="${r.t}"]`);
+        if (tr && r.ua !== null) {
+          tr.querySelector('.input-ua').value = r.ua;
+        }
+      });
+      recalculateHipOtRows();
+      showToast(`Ensayo "${ph.fase}" cargado en el formulario.`);
+    }
+
+    function deletePhase(idx) {
+      appState.phases.splice(idx, 1);
+      updateCounters();
+      renderSavedPhasesList();
+    }
+
+    function initSignaturePads() {
+      ['sigInstaller', 'sigClient'].forEach(id => {
+        const canvas = document.getElementById(id);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#0a132c';
+        let drawing = false;
+
+        const getPos = (ev) => {
+          const rect = canvas.getBoundingClientRect();
+          const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+          const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+          return {
+            x: ((clientX - rect.left) / rect.width) * canvas.width,
+            y: ((clientY - rect.top) / rect.height) * canvas.height
+          };
+        };
+
+        const start = (ev) => {
+          drawing = true;
+          const p = getPos(ev);
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+        };
+        const move = (ev) => {
+          if (!drawing) return;
+          if (ev.touches) ev.preventDefault();
+          const p = getPos(ev);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+        };
+        const stop = () => { drawing = false; };
+
+        canvas.addEventListener('mousedown', start);
+        canvas.addEventListener('mousemove', move);
+        window.addEventListener('mouseup', stop);
+        canvas.addEventListener('touchstart', start, { passive: false });
+        canvas.addEventListener('touchmove', move, { passive: false });
+        window.addEventListener('touchend', stop);
+      });
+    }
+
+    function clearSignature(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function toggleClientSignature() {
+      const present = document.getElementById('clientPresentToggle').checked;
+      document.getElementById('clientSignatureBlock').classList.toggle('hidden', !present);
+      document.getElementById('clientAbsentHint').classList.toggle('hidden', present);
+    }
+
+    function buildReportPreview() {
+      const container = document.getElementById('reportPreviewContainer');
+      const cliente = getClienteName();
+      const obra = document.getElementById('proyectoNombre').value.trim() || '—';
+      const ubic = document.getElementById('ubicacionObra').value.trim() || '—';
+      const vn = document.getElementById('tensionNominalSistema').value;
+      const ant = document.getElementById('antiguedadCable').value === 'Existente'
+        ? `Existente (${document.getElementById('anosServicio').value || '—'} años en servicio)`
+        : 'Nuevo';
+      const kvApp = document.getElementById('tensionAplicadaKv').value || '—';
+      const mod = document.getElementById('modalidadPrueba').value;
+      const resp = getResponsableName();
+      const cargo = document.getElementById('cargoResponsable').value.trim() || '—';
+      const fecha = document.getElementById('fechaEnsayo').value || '—';
+      const temp = document.getElementById('tempAmbiente').value ? `${document.getElementById('tempAmbiente').value} °C` : '—';
+      const hum = document.getElementById('humedadRelativa').value ? `${document.getElementById('humedadRelativa').value} %` : '—';
+      const inst = `${document.getElementById('instModelo').value}${document.getElementById('instSerie').value ? ' (S/N: ' + document.getElementById('instSerie').value + ')' : ''}`;
+      const evalDiel = document.getElementById('evaluacionDielectrica').value.trim() || 'Corriente de fuga estable y acotada bajo el umbral normativo de 100 μA (IEEE Std 400.1).';
+      const obsTerreno = document.getElementById('observacionesTerreno').value.trim() || 'Terminal GUARD conectado en conos de alivio; descarga capacitiva ejecutada con pértiga al término del ensayo.';
+      const sigInstUrl = document.getElementById('sigInstaller').toDataURL('image/png');
+      const clientPresent = document.getElementById('clientPresentToggle').checked;
+      const sigCliUrl = clientPresent ? document.getElementById('sigClient').toDataURL('image/png') : '';
+      const cliNombre = document.getElementById('clienteFirmanteNombre').value.trim();
+
+      const sources = appState.phases.length
+        ? appState.phases
+        : [{ fase: document.getElementById('faseSeleccion').value, rows: collectCurrentHipotRows() }];
+
+      const tableRows = [];
+      sources.forEach(ph => {
+        const validRows = ph.rows.filter(r => r.ua !== null);
+        validRows.forEach((r, idx) => {
+          tableRows.push(`
+            <tr>
+              ${idx === 0 ? `<td rowspan="${validRows.length}" class="border px-2 py-1 font-bold align-top">${ph.fase}</td>` : ''}
+              <td class="border px-2 py-1">${r.t} s</td>
+              <td class="border px-2 py-1">${r.kv.toFixed(1)} kV</td>
+              <td class="border px-2 py-1 font-semibold">${r.ua.toFixed(1)} μA</td>
+              <td class="border px-2 py-1">&lt; ${r.limitUa} μA</td>
+              <td class="border px-2 py-1 font-semibold">${r.rGohm !== null ? r.rGohm.toFixed(2) + ' GΩ' : '∞'}</td>
+              <td class="border px-2 py-1 font-bold">${r.estado}</td>
+            </tr>
+          `);
+        });
+      });
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between border-b border-slate-200 pb-3 gap-3">
+          <div class="flex items-center gap-3">
+            ${getMHCLogoSVG('light')}
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-[#0a132c]">PROTOCOLO PRO-MHC-07 · PRUEBA DE AISLACIÓN HI-POT CC</h3>
+              <p class="text-xs text-slate-500">Marco Normativo: IEEE Std 400.1 · ICEA S-93-639 / NEMA WC 74 · RIC SEC</p>
+            </div>
+          </div>
+          <span class="text-xs font-medium text-slate-600">Fecha: ${fecha}</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div><strong>Cliente / Mandante:</strong> ${cliente}</div>
+          <div><strong>Proyecto / Obra:</strong> ${obra}</div>
+          <div><strong>Ubicación:</strong> ${ubic}</div>
+          <div><strong>Instrumento Hi-Pot CC:</strong> ${inst}</div>
+          <div><strong>Tensión Nominal (Vn):</strong> ${vn} · ${ant}</div>
+          <div><strong>Tensión Aplicada:</strong> ${kvApp} kVcc · ${mod}</div>
+          <div><strong>Temperatura:</strong> ${temp}</div>
+          <div><strong>Humedad Rel.:</strong> ${hum}</div>
+          <div><strong>Longitud / Cable:</strong> ${document.getElementById('tipoCableMt').value || '—'} (${document.getElementById('longitudTramoM').value || '—'} m)</div>
+        </div>
+
+        <div>
+          <h4 class="text-sm font-bold text-slate-800 mb-2">Tabla de Registro de Mediciones Hi-Pot CC (0 a 600 s)</h4>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-100">
+                  <th class="border px-2 py-1 text-left">Fases con Respecto a Tierra</th>
+                  <th class="border px-2 py-1 text-left">Tiempo (s)</th>
+                  <th class="border px-2 py-1 text-left">Tensión Aplicada kV</th>
+                  <th class="border px-2 py-1 text-left">Corriente Fuga (μA)</th>
+                  <th class="border px-2 py-1 text-left">Límite Máx. (μA)</th>
+                  <th class="border px-2 py-1 text-left">Resistencia (GΩ)</th>
+                  <th class="border px-2 py-1 text-left">Estado</th>
+                </tr>
+              </thead>
+              <tbody>${tableRows.join('') || '<tr><td colspan="7" class="border px-2 py-2 text-center text-slate-400">Sin mediciones registradas</td></tr>'}</tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div>
+            <strong>Evaluación de Estabilidad Dieléctrica y Comportamiento Capacitivo:</strong>
+            <p class="mt-1 text-slate-700">${evalDiel}</p>
+          </div>
+          <div>
+            <strong>Observaciones de Terreno (Fuga, Longitud, Pantallas):</strong>
+            <p class="mt-1 text-slate-700">${obsTerreno}</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-slate-200 text-xs">
+          <div>
+            <p class="font-semibold text-slate-700 mb-1">Medición Efectuada Por</p>
+            <img src="${sigInstUrl}" alt="Firma Instalador" class="h-20 border rounded-xl bg-white p-1" />
+            <p class="mt-1 font-medium text-slate-700">${resp}</p>
+            <p class="text-slate-500">${cargo}</p>
+          </div>
+          ${clientPresent ? `
+            <div>
+              <p class="font-semibold text-slate-700 mb-1">V°B° Cliente / Mandante</p>
+              <img src="${sigCliUrl}" alt="Firma Cliente" class="h-20 border rounded-xl bg-white p-1" />
+              <p class="mt-1 font-medium text-slate-700">${cliNombre || cliente}</p>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function triggerPrintPDF() {
+      buildReportPreview();
+      window.print();
+    }
+
+    async function exportPackageZIP() {
+      if (typeof JSZip === 'undefined' || typeof XLSX === 'undefined') {
+        showToast('Faltan librerías de exportación (.ZIP / Excel). Verifica conexión.', true);
+        return;
+      }
+
+      const sources = appState.phases.length
+        ? appState.phases
+        : [{
+            fase: document.getElementById('faseSeleccion').value,
+            tensionKv: parseFloat(document.getElementById('faseTensionKv').value) || 0,
+            limiteUa: parseFloat(document.getElementById('faseLimiteUa').value) || 100,
+            rows: collectCurrentHipotRows(),
+            obs: document.getElementById('faseObs').value.trim(),
+            photos: appState.currentPhotos,
+            audios: appState.currentAudios
+          }];
+
+      const hasAnyData = sources.some(s => s.rows.some(r => r.ua !== null));
+      if (!hasAnyData) {
+        showToast('Ingresa o guarda al menos una lectura Hi-Pot antes de exportar el .ZIP.', true);
+        return;
+      }
+
+      const zip = new JSZip();
+      const obra = (document.getElementById('proyectoNombre').value.trim() || 'PRO_MHC_07').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const wb = XLSX.utils.book_new();
+
+      const summaryRows = [{
+        Mandante: getClienteName(),
+        Proyecto_Obra: document.getElementById('proyectoNombre').value.trim(),
+        Ubicacion: document.getElementById('ubicacionObra').value.trim(),
+        Responsable: getResponsableName(),
+        Cargo: document.getElementById('cargoResponsable').value.trim(),
+        Fecha: document.getElementById('fechaEnsayo').value,
+        Tension_Nominal_Sistema: document.getElementById('tensionNominalSistema').value,
+        Antiguedad_Cable: document.getElementById('antiguedadCable').value,
+        Anos_Servicio: document.getElementById('anosServicio').value,
+        Tension_Aplicada_kVcc: document.getElementById('tensionAplicadaKv').value,
+        Modalidad_Prueba: document.getElementById('modalidadPrueba').value,
+        Cable_MT: document.getElementById('tipoCableMt').value,
+        Longitud_Tramo_m: document.getElementById('longitudTramoM').value,
+        Temperatura_C: document.getElementById('tempAmbiente').value,
+        Humedad_Rel_Pct: document.getElementById('humedadRelativa').value,
+        Instrumento_HiPot: document.getElementById('instModelo').value,
+        Serie: document.getElementById('instSerie').value,
+        Certificador: document.getElementById('instEnte').value,
+        GPS_Lat: appState.gps.lat ?? '',
+        GPS_Lon: appState.gps.lon ?? '',
+        Direccion_Aprox: appState.gps.address || ''
+      }];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), 'Antecedentes');
+
+      const fotosFolder = zip.folder('Fotos');
+      const audiosFolder = zip.folder('Audios');
+      const dataRows = [];
+
+      sources.forEach((ph, idx) => {
+        const fSlug = ph.fase.replace(/[^a-zA-Z0-9]/g, '_');
+        const photoNames = [];
+        (ph.photos || []).forEach((p, pIdx) => {
+          const fname = `${fSlug}_montaje_${pIdx + 1}.jpg`;
+          photoNames.push(fname);
+          fotosFolder.file(fname, p.dataUrl.split(',')[1], { base64: true });
+        });
+
+        const audioNames = [];
+        (ph.audios || []).forEach((a, aIdx) => {
+          const aname = `${fSlug}_nota_${aIdx + 1}.webm`;
+          audioNames.push(aname);
+          audiosFolder.file(aname, a.dataUrl.split(',')[1], { base64: true });
+        });
+
+        ph.rows.forEach(r => {
+          let dispFile = '';
+          if (r.meterPhoto?.dataUrl) {
+            dispFile = `${fSlug}_display_t${r.t}s.jpg`;
+            fotosFolder.file(dispFile, r.meterPhoto.dataUrl.split(',')[1], { base64: true });
+          }
+          dataRows.push({
+            Ensayo_N: idx + 1,
+            Fase_Circuito: ph.fase,
+            Tiempo_s: r.t,
+            Tension_Aplicada_kV: r.kv,
+            Corriente_Fuga_uA: r.ua ?? '',
+            Limite_Maximo_uA: r.limitUa,
+            Resistencia_Aislacion_GOhm: r.rGohm ?? '',
+            Estado: r.estado,
+            Foto_Display: dispFile,
+            Fotos_Montaje: photoNames.join(', '),
+            Notas_Voz: audioNames.join(', '),
+            Observaciones: ph.obs || ''
+          });
+        });
+      });
+
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dataRows), 'PRO_MHC_07_HiPot');
+      const xlsxArray = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      zip.file(`${obra}_PRO_MHC_07.xlsx`, xlsxArray);
+
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `${obra}_PRO_MHC_07.zip`;
+      link.click();
+      showToast('Paquete .ZIP de PRO-MHC-07 generado y descargado.');
+    }
+
+    function askClearAllData() {
+      openConfirmModal('¿Deseas limpiar todos los ensayos Hi-Pot y reiniciar el formulario?', () => {
+        appState.phases = [];
+        resetCurrentPhaseForm();
+        updateCounters();
+        renderSavedPhasesList();
+        buildReportPreview();
+        showToast('Formulario y registros reiniciados.');
+      });
+    }
+
+    // Inicialización
+    document.getElementById('fechaEnsayo').valueAsDate = new Date();
+    renderLogos();
+    initSignaturePads();
+    renderHipotTimeRows();
+    buildReportPreview();
+  </script>
+</body>
+</html>
