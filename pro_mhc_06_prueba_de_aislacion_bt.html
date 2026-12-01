@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRO-MHC-06 — Prueba de Resistencia de Aislación BT</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f1f5f9;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+
+    .signature-pad {
+      touch-action: none;
+      border: 1.5px dashed #64748b;
+      border-radius: 0.75rem;
+      background: #ffffff;
+      cursor: crosshair;
+      display: block;
+    }
+
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen w-full bg-slate-100 text-slate-800 antialiased">
+  <!-- Notificación flotante -->
+  <div id="toastBanner" class="fixed bottom-4 right-4 z-50 hidden max-w-sm bg-[#0a132c] text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 text-xs sm:text-sm"></div>
+
+  <!-- Modal de confirmación -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <h3 class="text-base font-bold text-[#0a132c]">Confirmar acción</h3>
+      <p id="confirmModalText" class="text-sm text-slate-600">¿Deseas limpiar todos los registros y reiniciar el formulario?</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50">
+          Cancelar
+        </button>
+        <button type="button" id="confirmModalAccept" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-500">
+          Sí, limpiar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cabecera superior con logo oscuro -->
+  <header class="w-full bg-[#0a132c] text-white shadow-md no-print">
+    <div class="w-full max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="headerLogoBox" class="shrink-0 flex items-center"></div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">PRO-MHC-06 · Prueba de Resistencia de Aislación BT</h1>
+          <p class="text-xs text-slate-300">RIC N° 19 · RIC N° 02 · RIC N° 04 SEC · IEC 61557-2 (Ensayo CC a 1 minuto)</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <button type="button" onclick="requestGPSLocation()" class="bg-sky-600 hover:bg-sky-500 text-white px-3 py-2 rounded-xl font-semibold transition">
+          📍 Capturar GPS
+        </button>
+        <button type="button" onclick="exportPackageZIP()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-xl font-semibold transition">
+          📦 Exportar .ZIP
+        </button>
+        <button type="button" onclick="askClearAllData()" class="bg-rose-700 hover:bg-rose-600 text-white px-3 py-2 rounded-xl font-semibold transition">
+          🗑️ Limpiar
+        </button>
+      </div>
+    </div>
+    <div class="w-full bg-[#111e42] text-slate-200 text-xs px-4 py-1.5 border-t border-slate-800">
+      <div class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <span id="gpsCoordsDisplay">GPS: Sin fijar aún (formato decimal Chile: -33.487611, -70.648389)</span>
+        <span id="gpsAddressDisplay" class="text-slate-300">Dirección: —</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navegación de 3 pestañas -->
+  <nav class="w-full bg-white border-b border-slate-200 sticky top-0 z-20 no-print">
+    <div class="w-full max-w-6xl mx-auto px-4 flex overflow-x-auto gap-2 py-2 text-sm font-medium">
+      <button type="button" data-tab="tabAntecedentes" onclick="switchTab('tabAntecedentes')" class="tab-btn px-4 py-2 rounded-xl whitespace-nowrap bg-[#0a132c] text-white">
+        1. Antecedentes &amp; Entorno
+      </button>
+      <button type="button" data-tab="tabMediciones" onclick="switchTab('tabMediciones')" class="tab-btn px-4 py-2 rounded-xl whitespace-nowrap text-slate-600 hover:bg-slate-100">
+        2. Medición de Aislación (<span id="countPuntos">0</span>)
+      </button>
+      <button type="button" data-tab="tabCierre" onclick="switchTab('tabCierre')" class="tab-btn px-4 py-2 rounded-xl whitespace-nowrap text-slate-600 hover:bg-slate-100">
+        3. Cierre, Firmas &amp; PDF
+      </button>
+    </div>
+  </nav>
+
+  <!-- Contenido principal -->
+  <main class="w-full max-w-6xl mx-auto px-4 py-6 space-y-6">
+    <!-- PESTAÑA 1: ANTECEDENTES & ENTORNO -->
+    <section id="tabAntecedentes" class="tab-panel w-full space-y-6">
+      <div class="w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+        <h2 class="text-base font-bold text-[#0a132c] border-b border-slate-200 pb-2">Datos Generales del Proyecto y Condiciones Ambientales</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Cliente / Mandante</label>
+            <select id="clienteSelect" onchange="onClienteSelectChange()" class="w-full rounded-xl border-slate-300 border px-3 py-2 bg-white">
+              <option value="Bureau Veritas">Bureau Veritas</option>
+              <option value="Cesmec">Cesmec</option>
+              <option value="Otro">Otro (especificar)</option>
+            </select>
+            <input id="clienteOtro" type="text" placeholder="Nombre del mandante" class="mt-2 w-full rounded-xl border-slate-300 border px-3 py-2 hidden" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Proyecto / Obra / Sede</label>
+            <input id="proyectoNombre" type="text" oninput="syncProjectName()" placeholder="Ej. Tableros Generales / Alimentadores" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Ubicación / Dirección</label>
+            <input id="ubicacionObra" type="text" oninput="syncProjectName()" placeholder="Ej. Av. Industrial 1234, Santiago" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Equipo / Tablero Bajo Prueba</label>
+            <input id="equipoTablero" type="text" placeholder="Ej. Tablero General TDA-01 / Alimentador Principal" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Personal Responsable</label>
+            <select id="responsableSelect" onchange="onResponsableSelectChange()" class="w-full rounded-xl border-slate-300 border px-3 py-2 bg-white">
+              <option value="Manuel Hernández Cárcamo">Manuel Hernández Cárcamo</option>
+              <option value="Otro">Otro responsable</option>
+            </select>
+            <input id="responsableOtro" type="text" placeholder="Nombre responsable" class="mt-2 w-full rounded-xl border-slate-300 border px-3 py-2 hidden" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Fecha de Medición</label>
+            <input id="fechaEnsayo" type="date" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm pt-2">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Cargo / Licencia</label>
+            <input id="cargoResponsable" type="text" value="Ingeniero Electricista · Instalador SEC Clase A" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Condición Climática</label>
+            <select id="condicionClimatica" class="w-full rounded-xl border-slate-300 border px-3 py-2 bg-white">
+              <option value="Interior">Interior</option>
+              <option value="Soleado">Soleado</option>
+              <option value="Nublado">Nublado</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Temperatura (°C)</label>
+            <input id="tempAmbiente" type="number" step="0.5" placeholder="Ej. 21.5" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Humedad Relativa (%)</label>
+            <input id="humedadRelativa" type="number" step="1" min="0" max="100" oninput="enforceMinZero(this)" placeholder="Ej. 48" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Instrumento: Medidor de Aislación -->
+      <div class="w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+          <h2 class="text-base font-bold text-[#0a132c]">Instrumento: Medidor de Resistencia de Aislación (Megóhmetro)</h2>
+          <select id="instPresetSelect" onchange="onInstrumentPresetChange()" class="rounded-xl border-slate-300 border px-3 py-1 text-xs bg-slate-50 font-semibold text-slate-700">
+            <option value="ETCR3460B" selected>Preset: ETCR 3460B (50V – 5000V)</option>
+            <option value="METREL3136">Preset: Metrel MI 3136 (50V – 1000V)</option>
+            <option value="CUSTOM">Personalizado</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Equipo / Modelo</label>
+            <input id="instModelo" type="text" value="ETCR 3460B (50V a 5000V CC)" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">N° de Serie</label>
+            <input id="instSerie" type="text" value="34690023" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Ente Certificador</label>
+            <input id="instEnte" type="text" value="CIDE-USACH (CCE 456-2025)" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Fecha de Certificación</label>
+            <input id="instFechaCert" type="text" value="26/06/2025" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 2: MEDICIÓN DE AISLACIÓN -->
+    <section id="tabMediciones" class="tab-panel hidden w-full space-y-6">
+      <!-- Esquema de conexión L/E y checklist LOTO / RIC N° 19 -->
+      <div class="w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+          <h2 class="text-base font-bold text-[#0a132c]">Verificación LOTO y Esquema de Conexión (RIC N° 19 Tabla 19.1)</h2>
+          <span class="text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200 px-3 py-1 rounded-xl">
+            Tablero desenergizado · Cargas desconectadas
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          <!-- Diagrama SVG limpio de conexión Megóhmetro -->
+          <div class="lg:col-span-6 bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <svg viewBox="0 0 460 175" class="w-full h-auto">
+              <!-- Tablero Desenergizado -->
+              <rect x="14" y="16" width="96" height="90" rx="8" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+              <text x="62" y="34" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a">TABLERO (OFF)</text>
+              <rect x="34" y="45" width="56" height="24" rx="4" fill="#fee2e2" stroke="#dc2626" stroke-width="1.4"/>
+              <text x="62" y="60" text-anchor="middle" font-size="8.5" font-weight="800" fill="#991b1b">LOTO ABIERTO</text>
+              <line x1="62" y1="69" x2="62" y2="96" stroke="#dc2626" stroke-width="2.2"/>
+              <line x1="62" y1="96" x2="148" y2="96" stroke="#dc2626" stroke-width="2.5"/>
+              <text x="128" y="89" text-anchor="middle" font-size="8.5" font-weight="700" fill="#dc2626">Fase (L)</text>
+
+              <!-- Carga Desconectada -->
+              <rect x="346" y="16" width="100" height="58" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4,3"/>
+              <text x="396" y="39" text-anchor="middle" font-size="8.5" font-weight="800" fill="#334155">CARGA / SPD</text>
+              <text x="396" y="53" text-anchor="middle" font-size="8.5" font-weight="700" fill="#dc2626">DESCONECTADO</text>
+
+              <!-- Megóhmetro central -->
+              <rect x="176" y="20" width="108" height="86" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+              <text x="230" y="38" text-anchor="middle" font-size="9" font-weight="800" fill="#9a3412">MEGÓHMETRO</text>
+              <rect x="192" y="44" width="76" height="24" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+              <text x="230" y="60" text-anchor="middle" font-size="10" font-weight="800" fill="#0f172a">&gt; 500 MΩ</text>
+              <circle cx="202" cy="90" r="5" fill="#dc2626"/>
+              <text x="202" y="103" text-anchor="middle" font-size="8" font-weight="800" fill="#dc2626">L (+)</text>
+              <circle cx="230" cy="90" r="5" fill="#16a34a"/>
+              <text x="230" y="103" text-anchor="middle" font-size="8" font-weight="800" fill="#16a34a">E (-)</text>
+              <circle cx="258" cy="90" r="5" fill="#2563eb"/>
+              <text x="258" y="103" text-anchor="middle" font-size="8" font-weight="800" fill="#2563eb">G</text>
+
+              <!-- Cable rojo L(+) a Fase -->
+              <polyline points="197,90 148,90 148,96" fill="none" stroke="#dc2626" stroke-width="2.4"/>
+
+              <!-- Barra de Tierra PE -->
+              <rect x="24" y="132" width="230" height="14" rx="3" fill="#dcfce7" stroke="#16a34a" stroke-width="1.6"/>
+              <text x="139" y="142" text-anchor="middle" font-size="8.5" font-weight="800" fill="#14532d">BARRA DE TIERRA (PE) · SEPARADA DE NEUTRO</text>
+              <line x1="230" y1="95" x2="230" y2="132" stroke="#16a34a" stroke-width="2.4"/>
+
+              <!-- Barra de Neutro N -->
+              <rect x="282" y="132" width="154" height="14" rx="3" fill="#dbeafe" stroke="#2563eb" stroke-width="1.6"/>
+              <text x="359" y="142" text-anchor="middle" font-size="8.5" font-weight="800" fill="#1e3a8a">BARRA DE NEUTRO (N)</text>
+              <line x1="396" y1="74" x2="396" y2="132" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3,3"/>
+            </svg>
+          </div>
+
+          <!-- Checklist operacional LOTO y RIC N° 19 -->
+          <div class="lg:col-span-6 space-y-2.5 text-xs sm:text-sm">
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <input id="chkLotoDesenergizado" type="checkbox" checked class="mt-0.5 rounded border-slate-300" />
+              <span><strong>Circuito desenergizado (LOTO) y descargado:</strong> Automáticos abiertos, bloqueo/etiquetado instalado y capacitancias descargadas a tierra.</span>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <input id="chkCargasDesconectadas" type="checkbox" checked class="mt-0.5 rounded border-slate-300" />
+              <span><strong>Cargas, artefactos y SPD desconectados:</strong> Equipos electrónicos aislados (o fase-neutro unidos) para evitar daños y lecturas falsas.</span>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <input id="chkNeutroSeparado" type="checkbox" checked class="mt-0.5 rounded border-slate-300" />
+              <span><strong>Neutro separado de PE (Punto 7.3.1 RIC N° 19):</strong> Medición entre fases, fases-neutro, fases-PE y neutro-PE durante 1 minuto.</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formulario de captura por circuito / combinación con escalones de tensión -->
+      <div class="w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+          <div>
+            <h2 class="text-base font-bold text-[#0a132c]">Registro de Circuito y Escalones de Tensión (RIC N° 19)</h2>
+            <p class="text-xs text-slate-500">Define el circuito y combinación una vez, y agrega cada escalón probado (50 V → 250 V → 500 V → 1000 V...)</p>
+          </div>
+          <span id="liveEvalBadge" class="text-xs font-bold px-3 py-1 rounded-xl bg-slate-100 text-slate-600">Escalón: Pendiente</span>
+        </div>
+
+        <!-- Identificación única del Circuito y Combinación -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Identificación del Circuito *</label>
+            <input id="puntCircuito" type="text" placeholder="Ej. Cto. 01 Enchufes / Alimentador General" class="w-full rounded-xl border-slate-300 border px-3 py-2 bg-white font-semibold" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Combinación de Prueba *</label>
+            <input id="puntoCombinacion" type="text" list="combinacionesSugeridas" placeholder="Ej. L1 - PE (Fase 1 - Tierra)" class="w-full rounded-xl border-slate-300 border px-3 py-2 bg-white font-semibold" />
+            <datalist id="combinacionesSugeridas">
+              <option value="L1 - PE (Fase 1 - Tierra)"></option>
+              <option value="L2 - PE (Fase 2 - Tierra)"></option>
+              <option value="L3 - PE (Fase 3 - Tierra)"></option>
+              <option value="N - PE (Neutro - Tierra)"></option>
+              <option value="L1 - N (Fase 1 - Neutro)"></option>
+              <option value="L2 - N (Fase 2 - Neutro)"></option>
+              <option value="L3 - N (Fase 3 - Neutro)"></option>
+              <option value="L1 - L2 (Entre Fases)"></option>
+              <option value="L2 - L3 (Entre Fases)"></option>
+              <option value="L1 - L3 (Entre Fases)"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <!-- Constructor de Escalones de Tensión para el Circuito -->
+        <div class="border border-sky-200 bg-sky-50/40 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs sm:text-sm font-bold text-[#0a132c]">Agregar Escalón de Tensión al Circuito</span>
+            <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+              <input id="chkSpdIntegrado" type="checkbox" onchange="onTensionPuntoChange()" class="rounded border-slate-300" />
+              SPD integrado no desconectable (250 V CC → exige ≥ 1,0 MΩ)
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 text-sm items-end">
+            <div class="lg:col-span-2">
+              <label class="block font-medium text-slate-700 mb-1">Tensión (V CC)</label>
+              <select id="puntoTensionV" onchange="onTensionPuntoChange()" class="w-full rounded-xl border-slate-300 border px-3 py-2 bg-white font-semibold">
+                <option value="50">50 V</option>
+                <option value="250">250 V</option>
+                <option value="500" selected>500 V</option>
+                <option value="1000">1000 V</option>
+                <option value="2500">2500 V</option>
+                <option value="5000">5000 V</option>
+              </select>
+            </div>
+            <div class="lg:col-span-3">
+              <label class="block font-medium text-slate-700 mb-1">Medido (MΩ 1 min) *</label>
+              <input id="puntoValorMOhm" type="number" step="0.01" min="0" oninput="onMedicionInput()" placeholder="Ej. 550.0" class="w-full rounded-xl border-slate-300 border px-3 py-2 font-bold text-[#0a132c] bg-white" />
+            </div>
+            <div class="lg:col-span-3">
+              <label class="block font-medium text-slate-700 mb-1">Foto Display Escalón *</label>
+              <label id="meterPhotoLabel" class="w-full inline-flex items-center justify-center gap-1.5 cursor-pointer px-2.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold transition">
+                <span id="meterPhotoBtnText">📷 Display (Oblig.)</span>
+                <input type="file" accept="image/*" capture="environment" class="hidden" onchange="onMeterPhotoSelected(this)" />
+              </label>
+            </div>
+            <div class="lg:col-span-2">
+              <label class="block font-medium text-slate-700 mb-1">Mín. Tabla 19.1</label>
+              <input id="puntoMinimoMOhm" type="number" step="0.05" min="0" value="0.50" oninput="onMedicionInput()" class="w-full rounded-xl border-slate-300 border px-3 py-2 bg-white" />
+            </div>
+            <div class="lg:col-span-2">
+              <button type="button" onclick="addStepToCurrentCircuit()" class="w-full px-3 py-2 rounded-xl bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold shadow-sm transition">
+                + Agregar Escalón
+              </button>
+            </div>
+          </div>
+
+          <!-- Miniatura de la foto obligatoria del display del escalón actual -->
+          <div id="meterPhotoPreviewBox" class="hidden flex items-center justify-between gap-3 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs">
+            <div class="flex items-center gap-3">
+              <img id="meterPhotoThumb" src="" alt="Display megóhmetro" class="w-16 h-12 object-cover rounded-lg border border-emerald-300" />
+              <div>
+                <p class="font-bold text-emerald-900">✅ Foto de lectura en display del megóhmetro lista para este escalón</p>
+                <p class="text-emerald-700">Presiona "+ Agregar Escalón" para incorporarlo a la escala del circuito.</p>
+              </div>
+            </div>
+            <button type="button" onclick="removeMeterPhoto()" class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-700 font-semibold hover:bg-rose-50">Quitar</button>
+          </div>
+
+          <!-- Tabla de escalones agregados al circuito actual -->
+          <div class="w-full overflow-x-auto bg-white border border-slate-200 rounded-xl">
+            <table class="w-full min-w-[520px] divide-y divide-slate-200 text-xs">
+              <thead class="bg-slate-100 text-slate-700 font-semibold">
+                <tr>
+                  <th class="px-3 py-1.5 text-left">Escalón Tensión</th>
+                  <th class="px-3 py-1.5 text-left">Valor Medido (MΩ)</th>
+                  <th class="px-3 py-1.5 text-left">Mín. Exigido</th>
+                  <th class="px-3 py-1.5 text-left">Estado</th>
+                  <th class="px-3 py-1.5 text-left">Display</th>
+                  <th class="px-3 py-1.5 text-right">Quitar</th>
+                </tr>
+              </thead>
+              <tbody id="currentStepsTableBody" class="divide-y divide-slate-100">
+                <tr>
+                  <td colspan="6" class="px-3 py-3 text-center text-slate-400">Aún no agregas escalones de tensión a este circuito (ej. 50 V, 250 V, 500 V...).</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Fotos panorámicas/entorno obligatorias -->
+        <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-sm font-bold text-slate-800">Evidencia Fotográfica Panorámica / Tablero (Obligatoria)</span>
+              <p class="text-xs text-slate-500">Vista general del tablero desenergizado, conexión de puntas L/E o circuito ensayado (puedes agregar varias fotos)</p>
+            </div>
+            <label class="inline-flex items-center gap-2 cursor-pointer px-4 py-2 rounded-xl bg-[#0a132c] hover:bg-[#152554] text-white text-xs font-semibold">
+              <span>📷 + Agregar Foto(s) (<span id="currentPhotoCount">0</span>)</span>
+              <input type="file" accept="image/*" capture="environment" multiple class="hidden" onchange="onPointPhotosSelected(this)" />
+            </label>
+          </div>
+          <div id="currentPhotosGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        </div>
+
+        <!-- Observaciones y Notas de Voz del circuito -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Observación del Circuito / Combinación</label>
+            <textarea id="puntoObs" rows="2" placeholder="Sección conductor, longitud aproximada, desconexión de cargas verificada..." class="w-full rounded-xl border-slate-300 border px-3 py-2"></textarea>
+          </div>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label class="block font-medium text-slate-700">Notas de Voz del Circuito (múltiples)</label>
+              <button type="button" id="btnRecordAudio" onclick="toggleAudioRecord()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs px-3 py-1.5 rounded-xl font-semibold shrink-0">
+                🎙️ + Nota Voz
+              </button>
+            </div>
+            <div id="audioListContainer" class="space-y-2 text-xs text-slate-600">
+              <p class="text-slate-400">Sin notas de voz grabadas en este circuito.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-slate-200">
+          <button type="button" onclick="resetCurrentPointForm()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-medium">
+            Limpiar formulario
+          </button>
+          <button type="button" onclick="saveCurrentPoint()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-sm">
+            ➕ Guardar Circuito Completo
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabla de mediciones guardadas -->
+      <div class="w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+        <h3 class="text-sm font-bold text-[#0a132c]">Tabla de Registro de Mediciones (Resistencia de Aislación por Circuito y Escalón)</h3>
+        <div class="w-full overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full min-w-[680px] divide-y divide-slate-200 text-xs sm:text-sm">
+            <thead class="bg-slate-50 text-slate-700 font-semibold">
+              <tr>
+                <th class="px-3 py-2 text-left">N°</th>
+                <th class="px-3 py-2 text-left">Circuito / Combinación</th>
+                <th class="px-3 py-2 text-left">Tensión (VCC)</th>
+                <th class="px-3 py-2 text-left">Valor (MΩ 1 min)</th>
+                <th class="px-3 py-2 text-left">Mín. Tabla 19.1</th>
+                <th class="px-3 py-2 text-left">Estado</th>
+                <th class="px-3 py-2 text-left">Respaldos</th>
+                <th class="px-3 py-2 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="savedPointsTableBody" class="divide-y divide-slate-100 bg-white">
+              <tr>
+                <td colspan="8" class="px-3 py-4 text-center text-slate-400">Aún no hay circuitos de aislación guardados.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 3: CIERRE, FIRMAS & PDF -->
+    <section id="tabCierre" class="tab-panel hidden w-full space-y-6">
+      <div class="w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5 no-print">
+        <h2 class="text-base font-bold text-[#0a132c] border-b border-slate-200 pb-2">Análisis Técnico, Conclusiones y Firmas de Responsabilidad</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Evaluación de Resultados de Aislación (RIC N° 19)</label>
+            <textarea id="evaluacionResultados" rows="3" placeholder="Análisis de valores obtenidos en MΩ respecto a los mínimos exigidos en Tabla 19.1..." class="w-full rounded-xl border-slate-300 border px-3 py-2"></textarea>
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Observaciones de Terreno / Desconexión de Cargas y SPD</label>
+            <textarea id="observacionesTerreno" rows="3" placeholder="Detalle de artefactos/SPD desconectados, condiciones de humedad o comentarios..." class="w-full rounded-xl border-slate-300 border px-3 py-2"></textarea>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Firma Instalador -->
+          <div class="border border-slate-200 rounded-2xl p-4 space-y-2 bg-slate-50">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-slate-800">Medición Efectuada Por (Instalador)</span>
+              <button type="button" onclick="clearSignature('sigInstaller')" class="text-xs text-rose-600 hover:underline font-medium">Limpiar</button>
+            </div>
+            <canvas id="sigInstaller" width="420" height="150" class="w-full signature-pad"></canvas>
+            <p id="sigInstallerCaption" class="text-xs text-slate-600">Manuel Hernández Cárcamo</p>
+          </div>
+
+          <!-- Firma Cliente Opcional -->
+          <div class="border border-slate-200 rounded-2xl p-4 space-y-2 bg-slate-50">
+            <div class="flex items-center justify-between">
+              <label class="inline-flex items-center gap-2 text-sm font-bold text-slate-800 cursor-pointer">
+                <input id="clientPresentToggle" type="checkbox" onchange="toggleClientSignature()" class="rounded border-slate-300" />
+                V°B° Cliente / Mandante presente
+              </label>
+              <button type="button" onclick="clearSignature('sigClient')" class="text-xs text-rose-600 hover:underline font-medium">Limpiar</button>
+            </div>
+            <div id="clientSignatureBlock" class="space-y-2 hidden">
+              <input id="clienteFirmanteNombre" type="text" placeholder="Nombre y cargo del representante" class="w-full rounded-xl border-slate-300 border px-3 py-1.5 text-xs bg-white" />
+              <canvas id="sigClient" width="420" height="130" class="w-full signature-pad"></canvas>
+            </div>
+            <p id="clientAbsentHint" class="text-xs text-slate-400">Opcional: activar solo si el mandante firma en terreno.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-3 pt-2">
+          <button type="button" onclick="buildReportPreview()" class="px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-600 text-white text-sm font-medium">
+            📄 Actualizar Vista Preliminar
+          </button>
+          <button type="button" onclick="triggerPrintPDF()" class="px-4 py-2 rounded-xl bg-[#0a132c] hover:bg-[#152554] text-white text-sm font-semibold">
+            🖨️ Imprimir / Guardar PDF
+          </button>
+          <button type="button" onclick="exportPackageZIP()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">
+            📦 Descargar Paquete .ZIP
+          </button>
+        </div>
+      </div>
+
+      <!-- Vista Preliminar Imprimible con logo claro -->
+      <div id="reportPreviewContainer" class="w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4"></div>
+    </section>
+  </main>
+
+  <script>
+    const appState = {
+      gps: { lat: null, lon: null, accuracy: null, address: '', timestamp: '' },
+      points: [], // [{ circuito, combinacion, steps: [{ tensionV, valorMOhm, minimoMOhm, spdIntegrado, estado, meterPhoto }], obs, photos, audios }]
+      currentSteps: [],
+      currentMeterPhoto: null,
+      currentPhotos: [],
+      currentAudios: [],
+      editingIndex: null
+    };
+
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecordingAudio = false;
+    let toastTimer = null;
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.classList.remove('hidden', 'bg-[#0a132c]', 'bg-rose-700');
+      el.classList.add(isError ? 'bg-rose-700' : 'bg-[#0a132c]');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 4200);
+    }
+
+    function openConfirmModal(text, onConfirm) {
+      document.getElementById('confirmModalText').textContent = text;
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmModalAccept').onclick = () => {
+        modal.classList.add('hidden');
+        if (typeof onConfirm === 'function') onConfirm();
+      };
+      modal.classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+    }
+
+    function enforceMinZero(el) {
+      if (parseFloat(el.value) < 0) el.value = 0;
+    }
+
+    // Logo oficial MHC: 'dark' para cabecera azul oscura, 'light' para fondo blanco del reporte
+    function getMHCLogoSVG(variant = 'dark') {
+      const isDarkBg = variant === 'dark';
+      const titleFill = isDarkBg ? '#ffffff' : '#0a132c';
+      const subFill = isDarkBg ? '#cbd5e1' : '#334155';
+      const circuitStroke = isDarkBg ? '#38bdf8' : '#0284c7';
+      return `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 236 48" class="h-9 w-auto">
+          <defs>
+            <linearGradient id="mhcBolt06_${variant}" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#22d3ee"/>
+              <stop offset="100%" stop-color="#2563eb"/>
+            </linearGradient>
+          </defs>
+          <path d="M6 12 H14 M6 24 H11 M6 36 H14" stroke="${circuitStroke}" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>
+          <circle cx="6" cy="12" r="1.8" fill="${circuitStroke}"/>
+          <circle cx="6" cy="36" r="1.8" fill="${circuitStroke}"/>
+          <polygon points="22,4 11,25 20,25 16,44 34,20 24,20" fill="url(#mhcBolt06_${variant})"/>
+          <text x="42" y="21" font-family="Inter, sans-serif" font-size="13.5" font-weight="800" letter-spacing="0.3" fill="${titleFill}">MHC INGENIERÍA</text>
+          <text x="42" y="36" font-family="Inter, sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.6" fill="${subFill}">ELÉCTRICA SpA</text>
+        </svg>`;
+    }
+
+    function renderLogos() {
+      document.getElementById('headerLogoBox').innerHTML = getMHCLogoSVG('dark');
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const target = document.getElementById(tabId);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const active = b.dataset.tab === tabId;
+        b.classList.toggle('bg-[#0a132c]', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('text-slate-600', !active);
+      });
+
+      if (tabId === 'tabCierre') buildReportPreview();
+    }
+
+    function onClienteSelectChange() {
+      const val = document.getElementById('clienteSelect').value;
+      document.getElementById('clienteOtro').classList.toggle('hidden', val !== 'Otro');
+    }
+
+    function onResponsableSelectChange() {
+      const val = document.getElementById('responsableSelect').value;
+      document.getElementById('responsableOtro').classList.toggle('hidden', val !== 'Otro');
+      document.getElementById('sigInstallerCaption').textContent = getResponsableName();
+    }
+
+    function onInstrumentPresetChange() {
+      const preset = document.getElementById('instPresetSelect').value;
+      if (preset === 'ETCR3460B') {
+        document.getElementById('instModelo').value = 'ETCR 3460B (50V a 5000V CC)';
+        document.getElementById('instSerie').value = '34690023';
+        document.getElementById('instEnte').value = 'CIDE-USACH (CCE 456-2025)';
+        document.getElementById('instFechaCert').value = '26/06/2025';
+      } else if (preset === 'METREL3136') {
+        document.getElementById('instModelo').value = 'Metrel MI 3136 (Analizador Multifunción · 50V a 1000V CC)';
+        document.getElementById('instSerie').value = '';
+        document.getElementById('instEnte').value = '';
+        document.getElementById('instFechaCert').value = 'Vigente';
+      }
+    }
+
+    function getResponsableName() {
+      const sel = document.getElementById('responsableSelect').value;
+      return sel === 'Otro'
+        ? (document.getElementById('responsableOtro').value.trim() || 'Responsable Técnico')
+        : sel;
+    }
+
+    function getClienteName() {
+      const sel = document.getElementById('clienteSelect').value;
+      return sel === 'Otro'
+        ? (document.getElementById('clienteOtro').value.trim() || 'Mandante')
+        : sel;
+    }
+
+    function syncProjectName() {
+      updateGPSBarText();
+    }
+
+    // Tabla 19.1 RIC N° 19: <= 250V (incluye 50V y 250V) -> >= 0.25 MΩ (o 1.0 MΩ si SPD integrado), 500V -> >= 0.50 MΩ, >= 1000V -> >= 1.00 MΩ
+    function onTensionPuntoChange() {
+      const v = Number(document.getElementById('puntoTensionV').value);
+      const hasSpd = document.getElementById('chkSpdIntegrado').checked;
+      let minReq = 0.50;
+      if (hasSpd) {
+        minReq = 1.00;
+      } else if (v <= 250) {
+        minReq = 0.25;
+      } else if (v <= 500) {
+        minReq = 0.50;
+      } else {
+        minReq = 1.00;
+      }
+      document.getElementById('puntoMinimoMOhm').value = minReq.toFixed(2);
+      onMedicionInput();
+    }
+
+    function evaluatePointStatus(valMOhm, minMOhm) {
+      if (valMOhm === null || isNaN(valMOhm)) return 'Pendiente';
+      if (minMOhm !== null && !isNaN(minMOhm)) {
+        return valMOhm >= minMOhm ? 'OK' : 'Revisar';
+      }
+      return 'OK';
+    }
+
+    function onMedicionInput() {
+      const valInput = document.getElementById('puntoValorMOhm');
+      const minInput = document.getElementById('puntoMinimoMOhm');
+      enforceMinZero(valInput);
+      enforceMinZero(minInput);
+
+      const valNum = valInput.value !== '' ? parseFloat(valInput.value) : null;
+      const minNum = minInput.value !== '' ? parseFloat(minInput.value) : null;
+      const status = evaluatePointStatus(valNum, minNum);
+
+      const badge = document.getElementById('liveEvalBadge');
+      if (!badge) return;
+      badge.className = 'text-xs font-bold px-3 py-1 rounded-xl';
+      if (status === 'OK') {
+        badge.classList.add('bg-emerald-100', 'text-emerald-800');
+        badge.textContent = `Escalón: OK (≥ ${minNum !== null ? minNum.toFixed(2) : '—'} MΩ)`;
+      } else if (status === 'Revisar') {
+        badge.classList.add('bg-rose-100', 'text-rose-800');
+        badge.textContent = `Escalón: Revisar (< ${minNum !== null ? minNum.toFixed(2) : '—'} MΩ)`;
+      } else {
+        badge.classList.add('bg-slate-100', 'text-slate-600');
+        badge.textContent = 'Escalón: Pendiente';
+      }
+    }
+
+    function addStepToCurrentCircuit() {
+      const tensionV = Number(document.getElementById('puntoTensionV').value);
+      const valRaw = document.getElementById('puntoValorMOhm').value;
+      const minRaw = document.getElementById('puntoMinimoMOhm').value;
+      const spdIntegrado = document.getElementById('chkSpdIntegrado').checked;
+
+      if (valRaw === '' || isNaN(parseFloat(valRaw)) || parseFloat(valRaw) < 0) {
+        showToast('Ingresa el valor medido en MΩ antes de agregar el escalón.', true);
+        return;
+      }
+      if (!appState.currentMeterPhoto?.dataUrl) {
+        showToast('Captura la foto obligatoria del display para este escalón de tensión.', true);
+        return;
+      }
+
+      const valorMOhm = parseFloat(valRaw);
+      const minimoMOhm = minRaw !== '' ? parseFloat(minRaw) : null;
+      const estado = evaluatePointStatus(valorMOhm, minimoMOhm);
+
+      const stepObj = {
+        tensionV,
+        valorMOhm,
+        minimoMOhm,
+        spdIntegrado,
+        estado,
+        meterPhoto: { ...appState.currentMeterPhoto }
+      };
+
+      const existingIdx = appState.currentSteps.findIndex(s => s.tensionV === tensionV);
+      if (existingIdx >= 0) {
+        appState.currentSteps[existingIdx] = stepObj;
+      } else {
+        appState.currentSteps.push(stepObj);
+      }
+      appState.currentSteps.sort((a, b) => a.tensionV - b.tensionV);
+
+      // Limpiar inputs del escalón y avanzar automáticamente al siguiente voltaje de escala
+      document.getElementById('puntoValorMOhm').value = '';
+      appState.currentMeterPhoto = null;
+      renderMeterPhotoUI();
+      renderCurrentStepsTable();
+
+      const scaleOrder = [50, 250, 500, 1000, 2500, 5000];
+      const nextV = scaleOrder.find(v => v > tensionV);
+      if (nextV) {
+        document.getElementById('puntoTensionV').value = String(nextV);
+        onTensionPuntoChange();
+      } else {
+        onMedicionInput();
+      }
+      showToast(`Escalón ${tensionV} V CC agregado (${valorMOhm.toFixed(2)} MΩ).`);
+    }
+
+    function removeCurrentStep(idx) {
+      appState.currentSteps.splice(idx, 1);
+      renderCurrentStepsTable();
+    }
+
+    function renderCurrentStepsTable() {
+      const tbody = document.getElementById('currentStepsTableBody');
+      if (!appState.currentSteps.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-3 py-3 text-center text-slate-400">Aún no agregas escalones de tensión a este circuito (ej. 50 V, 250 V, 500 V...).</td></tr>';
+        return;
+      }
+      tbody.innerHTML = appState.currentSteps.map((st, idx) => {
+        const isOk = st.estado === 'OK';
+        return `
+          <tr>
+            <td class="px-3 py-1.5 font-bold text-[#0a132c]">${st.tensionV} V CC</td>
+            <td class="px-3 py-1.5 font-bold text-slate-900">${st.valorMOhm.toFixed(2)} MΩ</td>
+            <td class="px-3 py-1.5 text-slate-600">${st.minimoMOhm !== null ? `≥ ${st.minimoMOhm.toFixed(2)} MΩ` : '—'}</td>
+            <td class="px-3 py-1.5">
+              <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold ${isOk ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                ${st.estado}
+              </span>
+            </td>
+            <td class="px-3 py-1.5 text-emerald-700 font-semibold">✅ Display OK</td>
+            <td class="px-3 py-1.5 text-right">
+              <button type="button" onclick="removeCurrentStep(${idx})" class="text-rose-600 hover:underline font-medium">Quitar</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+    function stampGeotaggedImage(file, tagPrefix, callback) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1280;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          const obra = document.getElementById('proyectoNombre').value.trim() || 'Sede/Obra';
+          const ctoName = document.getElementById('puntCircuito').value.trim() || 'Circuito';
+          const combName = document.getElementById('puntoCombinacion').value.trim() || '';
+          const ctoLabel = combName ? `${ctoName} (${combName})` : ctoName;
+          const vTest = document.getElementById('puntoTensionV').value || '500';
+          const mVal = document.getElementById('puntoValorMOhm').value || '—';
+          const coordsStr = (appState.gps.lat !== null && appState.gps.lon !== null)
+            ? `${appState.gps.lat.toFixed(6)}, ${appState.gps.lon.toFixed(6)}`
+            : 'Sin GPS';
+          const dirStr = appState.gps.address || document.getElementById('ubicacionObra').value.trim() || '';
+          const nowStr = new Date().toLocaleString('es-CL');
+
+          const bannerH = Math.max(54, Math.round(canvas.height * 0.08));
+          ctx.fillStyle = 'rgba(10, 19, 44, 0.85)';
+          ctx.fillRect(0, canvas.height - bannerH, canvas.width, bannerH);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `bold ${Math.max(12, Math.round(bannerH * 0.25))}px Inter, sans-serif`;
+          ctx.fillText(`PRO-MHC-06 (${tagPrefix}) · ${ctoLabel} · ${vTest}VCC · ${mVal}MΩ · ${nowStr}`, 12, canvas.height - bannerH + Math.round(bannerH * 0.38));
+          ctx.font = `${Math.max(11, Math.round(bannerH * 0.22))}px Inter, sans-serif`;
+          ctx.fillText(`Obra: ${obra} · GPS: ${coordsStr}${dirStr ? ' · ' + dirStr : ''}`, 12, canvas.height - bannerH + Math.round(bannerH * 0.72));
+
+          callback(canvas.toDataURL('image/jpeg', 0.86));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function requestGPSLocation() {
+      if (!navigator.geolocation) {
+        showToast('Geolocalización no disponible en este dispositivo.', true);
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const lat = Number(pos.coords.latitude.toFixed(6));
+          const lon = Number(pos.coords.longitude.toFixed(6));
+          appState.gps = {
+            lat,
+            lon,
+            accuracy: Math.round(pos.coords.accuracy || 0),
+            address: appState.gps.address || '',
+            timestamp: new Date().toLocaleString('es-CL')
+          };
+          try {
+            const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`, {
+              headers: { 'Accept-Language': 'es' }
+            });
+            if (resp.ok) {
+              const data = await resp.json();
+              appState.gps.address = data.display_name ? data.display_name.split(',').slice(0, 3).join(',').trim() : '';
+            }
+          } catch (_) {}
+          updateGPSBarText();
+          showToast(`GPS fijado: ${lat.toFixed(6)}, ${lon.toFixed(6)}`);
+        },
+        () => {
+          showToast('No se pudo obtener el GPS. Revisa los permisos de ubicación.', true);
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    function updateGPSBarText() {
+      const coordsEl = document.getElementById('gpsCoordsDisplay');
+      const addrEl = document.getElementById('gpsAddressDisplay');
+      const obra = document.getElementById('proyectoNombre').value.trim();
+      if (appState.gps.lat !== null && appState.gps.lon !== null) {
+        coordsEl.textContent = `GPS: ${appState.gps.lat.toFixed(6)}, ${appState.gps.lon.toFixed(6)} (±${appState.gps.accuracy} m) · ${appState.gps.timestamp}`;
+        addrEl.textContent = `${obra ? 'Obra: ' + obra + ' · ' : ''}Dirección aprox.: ${appState.gps.address || 'No disponible'}`;
+      } else {
+        coordsEl.textContent = `GPS: Sin fijar aún (formato decimal Chile: -33.487611, -70.648389)${obra ? ' · Obra: ' + obra : ''}`;
+        addrEl.textContent = `Dirección: ${appState.gps.address || '—'}`;
+      }
+    }
+
+    function onMeterPhotoSelected(fileInput) {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      stampGeotaggedImage(file, 'DISPLAY MEGÓHMETRO', (dataUrl) => {
+        appState.currentMeterPhoto = { dataUrl, name: 'display_megohmetro.jpg' };
+        renderMeterPhotoUI();
+        showToast('Foto de lectura del display capturada.');
+      });
+      fileInput.value = '';
+    }
+
+    function renderMeterPhotoUI() {
+      const box = document.getElementById('meterPhotoPreviewBox');
+      const label = document.getElementById('meterPhotoLabel');
+      const btnText = document.getElementById('meterPhotoBtnText');
+      if (appState.currentMeterPhoto?.dataUrl) {
+        document.getElementById('meterPhotoThumb').src = appState.currentMeterPhoto.dataUrl;
+        box.classList.remove('hidden');
+        label.className = 'w-full inline-flex items-center justify-center gap-1.5 cursor-pointer px-2.5 py-2 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-bold transition';
+        btnText.textContent = '✅ Display OK';
+      } else {
+        box.classList.add('hidden');
+        label.className = 'w-full inline-flex items-center justify-center gap-1.5 cursor-pointer px-2.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold transition';
+        btnText.textContent = '📷 Display (Oblig.)';
+      }
+    }
+
+    function removeMeterPhoto() {
+      appState.currentMeterPhoto = null;
+      renderMeterPhotoUI();
+    }
+
+    function onPointPhotosSelected(fileInput) {
+      const files = Array.from(fileInput.files || []);
+      if (!files.length) return;
+      files.forEach((file) => {
+        stampGeotaggedImage(file, 'TABLERO / ENTORNO', (dataUrl) => {
+          appState.currentPhotos.push({
+            dataUrl,
+            name: `tablero_${appState.currentPhotos.length + 1}.jpg`
+          });
+          renderCurrentPhotos();
+        });
+      });
+      fileInput.value = '';
+    }
+
+    function renderCurrentPhotos() {
+      document.getElementById('currentPhotoCount').textContent = String(appState.currentPhotos.length);
+      const grid = document.getElementById('currentPhotosGrid');
+      if (!appState.currentPhotos.length) {
+        grid.innerHTML = '';
+        return;
+      }
+      grid.innerHTML = appState.currentPhotos.map((ph, idx) => `
+        <div class="relative border border-slate-200 rounded-xl overflow-hidden bg-white">
+          <img src="${ph.dataUrl}" alt="Evidencia ${idx + 1}" class="w-full h-24 object-cover" />
+          <button type="button" onclick="removeCurrentPhoto(${idx})" class="absolute top-1 right-1 bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-lg font-bold">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function removeCurrentPhoto(idx) {
+      appState.currentPhotos.splice(idx, 1);
+      renderCurrentPhotos();
+    }
+
+    async function toggleAudioRecord() {
+      const btn = document.getElementById('btnRecordAudio');
+      if (!isRecordingAudio) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          audioChunks = [];
+          mediaRecorder = new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = (ev) => {
+            if (ev.data.size > 0) audioChunks.push(ev.data);
+          };
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+            const blobUrl = URL.createObjectURL(blob);
+            const reader = new FileReader();
+            reader.onload = () => {
+              const idx = appState.currentAudios.length + 1;
+              appState.currentAudios.push({
+                id: Date.now() + '_' + idx,
+                name: `audio_${idx}.webm`,
+                blobUrl,
+                dataUrl: reader.result
+              });
+              renderAudioList();
+              showToast(`Nota de voz #${idx} agregada.`);
+            };
+            reader.readAsDataURL(blob);
+            stream.getTracks().forEach(t => t.stop());
+          };
+          mediaRecorder.start();
+          isRecordingAudio = true;
+          btn.textContent = '⏹️ Detener Grabación';
+          btn.classList.replace('bg-amber-600', 'bg-rose-600');
+        } catch (_) {
+          showToast('No se pudo acceder al micrófono del dispositivo.', true);
+        }
+      } else {
+        mediaRecorder?.stop();
+        isRecordingAudio = false;
+        btn.textContent = '🎙️ + Nota Voz';
+        btn.classList.replace('bg-rose-600', 'bg-amber-600');
+      }
+    }
+
+    function renderAudioList() {
+      const container = document.getElementById('audioListContainer');
+      if (!appState.currentAudios.length) {
+        container.innerHTML = '<p class="text-slate-400">Sin notas de voz grabadas en este circuito.</p>';
+        return;
+      }
+      container.innerHTML = appState.currentAudios.map((a, i) => `
+        <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+          <span class="font-medium text-slate-700">Nota #${i + 1}</span>
+          <audio controls src="${a.blobUrl}" class="h-7 max-w-[180px]"></audio>
+          <button type="button" onclick="removeAudio(${i})" class="text-rose-600 hover:underline font-medium">Eliminar</button>
+        </div>
+      `).join('');
+    }
+
+    function removeAudio(idx) {
+      appState.currentAudios.splice(idx, 1);
+      renderAudioList();
+    }
+
+    function saveCurrentPoint() {
+      const circuito = document.getElementById('puntCircuito').value.trim();
+      const combinacion = document.getElementById('puntoCombinacion').value.trim();
+      const obs = document.getElementById('puntoObs').value.trim();
+
+      if (!circuito) {
+        showToast('Ingresa la identificación del circuito.', true);
+        return;
+      }
+      if (!combinacion) {
+        showToast('Ingresa o selecciona la combinación de prueba (ej. L1 - PE).', true);
+        return;
+      }
+
+      // Si el usuario dejó un escalón digitado sin presionar "+ Agregar Escalón", lo incorporamos automáticamente
+      const pendingVal = document.getElementById('puntoValorMOhm').value;
+      if (pendingVal !== '' && !isNaN(parseFloat(pendingVal)) && parseFloat(pendingVal) >= 0) {
+        if (!appState.currentMeterPhoto?.dataUrl) {
+          showToast('Tienes un valor digitado en el escalón actual pero falta su foto de display.', true);
+          return;
+        }
+        addStepToCurrentCircuit();
+      }
+
+      if (!appState.currentSteps.length) {
+        showToast('Agrega al menos un escalón de tensión con su foto de display antes de guardar el circuito.', true);
+        return;
+      }
+      if (!appState.currentPhotos.length) {
+        showToast('Agrega al menos una foto panorámica del tablero/circuito antes de guardar.', true);
+        return;
+      }
+
+      const record = {
+        circuito,
+        combinacion,
+        steps: appState.currentSteps.map(s => ({ ...s, meterPhoto: { ...s.meterPhoto } })),
+        obs,
+        photos: [...appState.currentPhotos],
+        audios: [...appState.currentAudios],
+        gps: { ...appState.gps },
+        timestamp: new Date().toLocaleString('es-CL')
+      };
+
+      if (appState.editingIndex !== null) {
+        appState.points[appState.editingIndex] = record;
+        appState.editingIndex = null;
+        showToast('Circuito y sus escalones de tensión actualizados.');
+      } else {
+        appState.points.push(record);
+        showToast('Circuito con escala de tensiones guardado en el protocolo.');
+      }
+
+      resetCurrentPointForm();
+      updateCounters();
+      renderSavedPointsTable();
+    }
+
+    function resetCurrentPointForm() {
+      document.getElementById('puntCircuito').value = '';
+      document.getElementById('puntoCombinacion').value = '';
+      document.getElementById('puntoValorMOhm').value = '';
+      document.getElementById('puntoObs').value = '';
+      document.getElementById('chkSpdIntegrado').checked = false;
+      appState.currentSteps = [];
+      appState.currentMeterPhoto = null;
+      appState.currentPhotos = [];
+      appState.currentAudios = [];
+      appState.editingIndex = null;
+      renderMeterPhotoUI();
+      renderCurrentStepsTable();
+      renderCurrentPhotos();
+      renderAudioList();
+      document.getElementById('puntoTensionV').value = '50';
+      onTensionPuntoChange();
+    }
+
+    function updateCounters() {
+      document.getElementById('countPuntos').textContent = String(appState.points.length);
+    }
+
+    function renderSavedPointsTable() {
+      const tbody = document.getElementById('savedPointsTableBody');
+      if (!appState.points.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="px-3 py-4 text-center text-slate-400">Aún no hay circuitos de aislación guardados.</td></tr>';
+        return;
+      }
+      const rows = [];
+      appState.points.forEach((pt, idx) => {
+        pt.steps.forEach((st, sIdx) => {
+          const isOk = st.estado === 'OK';
+          const isFirst = sIdx === 0;
+          rows.push(`
+            <tr class="${isFirst ? 'border-t-2 border-slate-300' : ''}">
+              ${isFirst ? `<td rowspan="${pt.steps.length}" class="px-3 py-2 font-bold text-slate-700 align-top">${idx + 1}</td>` : ''}
+              ${isFirst ? `<td rowspan="${pt.steps.length}" class="px-3 py-2 align-top"><div class="font-bold text-slate-900">${pt.circuito}</div><div class="text-xs text-sky-800 font-semibold">${pt.combinacion}</div></td>` : ''}
+              <td class="px-3 py-2 font-semibold text-slate-700">${st.tensionV} V</td>
+              <td class="px-3 py-2 font-bold text-[#0a132c]">${st.valorMOhm.toFixed(2)} MΩ</td>
+              <td class="px-3 py-2 text-slate-600">${st.minimoMOhm !== null ? `≥ ${st.minimoMOhm.toFixed(2)} MΩ` : '—'}</td>
+              <td class="px-3 py-2">
+                <span class="px-2 py-0.5 rounded-lg text-xs font-bold ${isOk ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                  ${st.estado}
+                </span>
+              </td>
+              ${isFirst ? `<td rowspan="${pt.steps.length}" class="px-3 py-2 text-xs text-slate-600 align-top">📟 ${pt.steps.length} · 📷 ${pt.photos.length} · 🎙️ ${pt.audios.length}</td>` : ''}
+              ${isFirst ? `
+                <td rowspan="${pt.steps.length}" class="px-3 py-2 text-right space-x-1 align-top">
+                  <button type="button" onclick="editPoint(${idx})" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs">Editar</button>
+                  <button type="button" onclick="deletePoint(${idx})" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs">Eliminar</button>
+                </td>
+              ` : ''}
+            </tr>
+          `);
+        });
+      });
+      tbody.innerHTML = rows.join('');
+    }
+
+    function editPoint(idx) {
+      const pt = appState.points[idx];
+      if (!pt) return;
+      appState.editingIndex = idx;
+      document.getElementById('puntCircuito').value = pt.circuito;
+      document.getElementById('puntoCombinacion').value = pt.combinacion;
+      document.getElementById('puntoObs').value = pt.obs || '';
+      appState.currentSteps = pt.steps.map(s => ({ ...s, meterPhoto: { ...s.meterPhoto } }));
+      appState.currentMeterPhoto = null;
+      appState.currentPhotos = [...(pt.photos || [])];
+      appState.currentAudios = [...(pt.audios || [])];
+      renderMeterPhotoUI();
+      renderCurrentStepsTable();
+      renderCurrentPhotos();
+      renderAudioList();
+      onMedicionInput();
+      showToast(`Editando circuito #${idx + 1} (${pt.circuito}).`);
+    }
+
+    function deletePoint(idx) {
+      appState.points.splice(idx, 1);
+      updateCounters();
+      renderSavedPointsTable();
+    }
+
+    function initSignaturePads() {
+      ['sigInstaller', 'sigClient'].forEach(id => {
+        const canvas = document.getElementById(id);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#0a132c';
+        let drawing = false;
+
+        const getPos = (ev) => {
+          const rect = canvas.getBoundingClientRect();
+          const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+          const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+          return {
+            x: ((clientX - rect.left) / rect.width) * canvas.width,
+            y: ((clientY - rect.top) / rect.height) * canvas.height
+          };
+        };
+
+        const start = (ev) => {
+          drawing = true;
+          const p = getPos(ev);
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+        };
+        const move = (ev) => {
+          if (!drawing) return;
+          if (ev.touches) ev.preventDefault();
+          const p = getPos(ev);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+        };
+        const stop = () => { drawing = false; };
+
+        canvas.addEventListener('mousedown', start);
+        canvas.addEventListener('mousemove', move);
+        window.addEventListener('mouseup', stop);
+        canvas.addEventListener('touchstart', start, { passive: false });
+        canvas.addEventListener('touchmove', move, { passive: false });
+        window.addEventListener('touchend', stop);
+      });
+    }
+
+    function clearSignature(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function toggleClientSignature() {
+      const present = document.getElementById('clientPresentToggle').checked;
+      document.getElementById('clientSignatureBlock').classList.toggle('hidden', !present);
+      document.getElementById('clientAbsentHint').classList.toggle('hidden', present);
+    }
+
+    function buildReportPreview() {
+      const container = document.getElementById('reportPreviewContainer');
+      const cliente = getClienteName();
+      const obra = document.getElementById('proyectoNombre').value.trim() || '—';
+      const ubic = document.getElementById('ubicacionObra').value.trim() || '—';
+      const eqTablero = document.getElementById('equipoTablero').value.trim() || '—';
+      const resp = getResponsableName();
+      const cargo = document.getElementById('cargoResponsable').value.trim() || '—';
+      const fecha = document.getElementById('fechaEnsayo').value || '—';
+      const clima = document.getElementById('condicionClimatica').value;
+      const temp = document.getElementById('tempAmbiente').value ? `${document.getElementById('tempAmbiente').value} °C` : '—';
+      const hum = document.getElementById('humedadRelativa').value ? `${document.getElementById('humedadRelativa').value} %` : '—';
+      const inst = `${document.getElementById('instModelo').value}${document.getElementById('instSerie').value ? ' (S/N: ' + document.getElementById('instSerie').value + ')' : ''}`;
+      const evalRes = document.getElementById('evaluacionResultados').value.trim() || 'Valores de resistencia de aislamiento conformes a los mínimos exigidos en Tabla 19.1 del RIC N° 19.';
+      const obsTerreno = document.getElementById('observacionesTerreno').value.trim() || 'Circuito desenergizado (LOTO), cargas y protectores SPD desconectados durante el ensayo.';
+      const sigInstUrl = document.getElementById('sigInstaller').toDataURL('image/png');
+      const clientPresent = document.getElementById('clientPresentToggle').checked;
+      const sigCliUrl = clientPresent ? document.getElementById('sigClient').toDataURL('image/png') : '';
+      const cliNombre = document.getElementById('clienteFirmanteNombre').value.trim();
+
+      const rowsList = [];
+      appState.points.forEach((pt, i) => {
+        pt.steps.forEach((st, sIdx) => {
+          const isFirst = sIdx === 0;
+          rowsList.push(`
+            <tr>
+              ${isFirst ? `<td rowspan="${pt.steps.length}" class="border px-2 py-1 font-bold align-top">${i + 1}</td>` : ''}
+              ${isFirst ? `<td rowspan="${pt.steps.length}" class="border px-2 py-1 align-top"><strong>${pt.circuito}</strong><br><span class="text-slate-600">${pt.combinacion}</span></td>` : ''}
+              <td class="border px-2 py-1">${st.tensionV} V</td>
+              <td class="border px-2 py-1 font-semibold">${st.valorMOhm.toFixed(2)} MΩ</td>
+              <td class="border px-2 py-1">${st.minimoMOhm !== null ? `≥ ${st.minimoMOhm.toFixed(2)} MΩ` : '—'}</td>
+              <td class="border px-2 py-1 font-bold">${st.estado}</td>
+            </tr>
+          `);
+        });
+      });
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between border-b border-slate-200 pb-3 gap-3">
+          <div class="flex items-center gap-3">
+            ${getMHCLogoSVG('light')}
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-[#0a132c]">PROTOCOLO PRO-MHC-06 · RESISTENCIA DE AISLACIÓN BT</h3>
+              <p class="text-xs text-slate-500">Marco Normativo: RIC N° 19 · RIC N° 02 · RIC N° 04 SEC · IEC 61557-2</p>
+            </div>
+          </div>
+          <span class="text-xs font-medium text-slate-600">Fecha: ${fecha}</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div><strong>Cliente / Mandante:</strong> ${cliente}</div>
+          <div><strong>Proyecto / Obra:</strong> ${obra}</div>
+          <div><strong>Ubicación:</strong> ${ubic}</div>
+          <div><strong>Equipo / Tablero:</strong> ${eqTablero}</div>
+          <div><strong>Instrumento:</strong> ${inst}</div>
+          <div><strong>Certificación:</strong> ${document.getElementById('instEnte').value} (${document.getElementById('instFechaCert').value})</div>
+          <div><strong>Clima:</strong> ${clima}</div>
+          <div><strong>Temperatura:</strong> ${temp}</div>
+          <div><strong>Humedad Rel.:</strong> ${hum}</div>
+        </div>
+
+        <div>
+          <h4 class="text-sm font-bold text-slate-800 mb-2">Tabla de Registro de Mediciones (Resistencia de Aislación por Escalones)</h4>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-100">
+                  <th class="border px-2 py-1 text-left">N°</th>
+                  <th class="border px-2 py-1 text-left">Identificación del Circuito / Combinación de Prueba</th>
+                  <th class="border px-2 py-1 text-left">Tensión (VCC)</th>
+                  <th class="border px-2 py-1 text-left">Valor Medido (MΩ a 1 min)</th>
+                  <th class="border px-2 py-1 text-left">Mínimo Exigido (Tabla 19.1)</th>
+                  <th class="border px-2 py-1 text-left">Estado</th>
+                </tr>
+              </thead>
+              <tbody>${rowsList.join('') || '<tr><td colspan="6" class="border px-2 py-2 text-center text-slate-400">Sin mediciones registradas</td></tr>'}</tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div>
+            <strong>Evaluación de Resultados (RIC N° 19):</strong>
+            <p class="mt-1 text-slate-700">${evalRes}</p>
+          </div>
+          <div>
+            <strong>Observaciones de Terreno / Desconexión Cargas:</strong>
+            <p class="mt-1 text-slate-700">${obsTerreno}</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-slate-200 text-xs">
+          <div>
+            <p class="font-semibold text-slate-700 mb-1">Medición Efectuada Por</p>
+            <img src="${sigInstUrl}" alt="Firma Instalador" class="h-20 border rounded-xl bg-white p-1" />
+            <p class="mt-1 font-medium text-slate-700">${resp}</p>
+            <p class="text-slate-500">${cargo}</p>
+          </div>
+          ${clientPresent ? `
+            <div>
+              <p class="font-semibold text-slate-700 mb-1">V°B° Cliente / Mandante</p>
+              <img src="${sigCliUrl}" alt="Firma Cliente" class="h-20 border rounded-xl bg-white p-1" />
+              <p class="mt-1 font-medium text-slate-700">${cliNombre || cliente}</p>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function triggerPrintPDF() {
+      buildReportPreview();
+      window.print();
+    }
+
+    async function exportPackageZIP() {
+      if (typeof JSZip === 'undefined' || typeof XLSX === 'undefined') {
+        showToast('Faltan librerías de exportación (.ZIP / Excel). Verifica conexión.', true);
+        return;
+      }
+      if (!appState.points.length) {
+        showToast('Guarda al menos un circuito antes de exportar el .ZIP.', true);
+        return;
+      }
+
+      const zip = new JSZip();
+      const obra = (document.getElementById('proyectoNombre').value.trim() || 'PRO_MHC_06').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const wb = XLSX.utils.book_new();
+
+      const summaryRows = [{
+        Mandante: getClienteName(),
+        Proyecto_Obra: document.getElementById('proyectoNombre').value.trim(),
+        Ubicacion: document.getElementById('ubicacionObra').value.trim(),
+        Equipo_Tablero: document.getElementById('equipoTablero').value.trim(),
+        Responsable: getResponsableName(),
+        Cargo: document.getElementById('cargoResponsable').value.trim(),
+        Fecha: document.getElementById('fechaEnsayo').value,
+        Clima: document.getElementById('condicionClimatica').value,
+        Temperatura_C: document.getElementById('tempAmbiente').value,
+        Humedad_Rel_Pct: document.getElementById('humedadRelativa').value,
+        Instrumento: document.getElementById('instModelo').value,
+        Serie_Calibracion: document.getElementById('instSerie').value,
+        Certificador: document.getElementById('instEnte').value,
+        Fecha_Certificacion: document.getElementById('instFechaCert').value,
+        GPS_Lat: appState.gps.lat ?? '',
+        GPS_Lon: appState.gps.lon ?? '',
+        Direccion_Aprox: appState.gps.address || ''
+      }];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), 'Antecedentes');
+
+      const fotosFolder = zip.folder('Fotos');
+      const audiosFolder = zip.folder('Audios');
+      const dataRows = [];
+
+      appState.points.forEach((pt, i) => {
+        const code = `AISL_${String(i + 1).padStart(2, '0')}`;
+
+        const photoNames = [];
+        (pt.photos || []).forEach((ph, pIdx) => {
+          const fname = `${code}_tablero_${pIdx + 1}.jpg`;
+          photoNames.push(fname);
+          fotosFolder.file(fname, ph.dataUrl.split(',')[1], { base64: true });
+        });
+
+        const audioNames = [];
+        (pt.audios || []).forEach((aud, aIdx) => {
+          const aname = `${code}_nota_${aIdx + 1}.webm`;
+          audioNames.push(aname);
+          audiosFolder.file(aname, aud.dataUrl.split(',')[1], { base64: true });
+        });
+
+        pt.steps.forEach((st) => {
+          let meterPhotoFile = '';
+          if (st.meterPhoto?.dataUrl) {
+            meterPhotoFile = `${code}_display_${st.tensionV}V.jpg`;
+            fotosFolder.file(meterPhotoFile, st.meterPhoto.dataUrl.split(',')[1], { base64: true });
+          }
+          dataRows.push({
+            N: i + 1,
+            Circuito: pt.circuito,
+            Combinacion_Prueba: pt.combinacion,
+            Tension_Ensayo_VCC: st.tensionV,
+            Valor_Medido_MOhm_1min: st.valorMOhm,
+            Minimo_Tabla_19_1_MOhm: st.minimoMOhm ?? '',
+            SPD_Integrado: st.spdIntegrado ? 'Sí' : 'No',
+            Estado: st.estado,
+            Foto_Display_Escalon: meterPhotoFile,
+            Observaciones_Circuito: pt.obs || '',
+            Fotos_Tablero_Entorno: photoNames.join(', '),
+            Notas_Voz: audioNames.join(', ')
+          });
+        });
+      });
+
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dataRows), 'PRO_MHC_06_Aislacion');
+      const xlsxArray = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      zip.file(`${obra}_PRO_MHC_06.xlsx`, xlsxArray);
+
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `${obra}_PRO_MHC_06.zip`;
+      link.click();
+      showToast('Paquete .ZIP de PRO-MHC-06 generado y descargado.');
+    }
+
+    function askClearAllData() {
+      openConfirmModal('¿Deseas limpiar todas las mediciones de aislación y reiniciar el formulario?', () => {
+        appState.points = [];
+        resetCurrentPointForm();
+        updateCounters();
+        renderSavedPointsTable();
+        buildReportPreview();
+        showToast('Formulario y registros reiniciados.');
+      });
+    }
+
+    // Inicialización
+    document.getElementById('fechaEnsayo').valueAsDate = new Date();
+    document.getElementById('puntoTensionV').value = '50';
+    renderLogos();
+    initSignaturePads();
+    onTensionPuntoChange();
+    buildReportPreview();
+  </script>
+</body>
+</html>
