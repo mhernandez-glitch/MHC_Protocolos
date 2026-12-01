@@ -65,18 +65,9 @@
   <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-3">
-        <!-- Logo Corporativo MHC Ingeniería -->
-        <div class="bg-white text-slate-900 px-2.5 py-1.5 rounded-xl shadow-inner flex items-center gap-2 border border-slate-200">
-          <svg class="w-6 h-6 shrink-0" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo MHC Ingeniería">
-            <rect x="2" y="2" width="32" height="32" rx="8" fill="#0f172a"/>
-            <path d="M8 24V12L14.5 19.5L21 12V24" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="26.5" cy="14" r="3" fill="#f59e0b"/>
-            <path d="M24.5 24H28.5" stroke="#34d399" stroke-width="2.4" stroke-linecap="round"/>
-          </svg>
-          <div class="leading-none pr-0.5">
-            <span class="block text-xs font-extrabold tracking-tight text-slate-900">MHC</span>
-            <span class="block text-[9px] font-bold uppercase tracking-wider text-blue-700">Ingeniería</span>
-          </div>
+        <!-- Logo MHC Ingeniería Eléctrica SpA (Banner Superior) -->
+        <div class="bg-white px-2.5 py-1.5 rounded-xl shadow-inner flex items-center justify-center border border-slate-200 shrink-0">
+          <img src="./Logo MHC SpA.jpg" alt="MHC Ingeniería Eléctrica SpA" class="h-9 w-auto object-contain" />
         </div>
 
         <div>
@@ -404,7 +395,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
             <h2 class="text-base sm:text-lg font-bold text-slate-900">Registro de Punto Termográfico (BT / MT)</h2>
-            <p class="text-xs text-slate-500">Ingresa $T_{MAX}$ y $T_{ref}$ para calcular automáticamente $\Delta T$ y el diagnóstico de severidad.</p>
+            <p class="text-xs text-slate-500">Ingresa TMAX y Tref para calcular automáticamente ΔT y el diagnóstico de severidad.</p>
           </div>
           <div class="flex items-center gap-2">
             <button type="button" onclick="repeatLastEquipo()" class="text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-xl transition">Repetir equipo</button>
@@ -690,26 +681,13 @@
         .replace(/'/g, '&#39;');
     }
 
-    function renderMhcLogo(variant = 'light') {
-      const isDarkText = variant === 'light';
-      const boxClass = isDarkText
-        ? 'bg-slate-900 text-white border-slate-800'
-        : 'bg-slate-50 text-slate-900 border-slate-300';
-      const titleColor = isDarkText ? 'text-white' : 'text-slate-900';
-      const subColor = isDarkText ? 'text-sky-300' : 'text-blue-700';
-
+    function renderMhcLogo(variant = 'dark') {
+      if (variant === 'light') {
+        return `<img src="./Logo MHC SpA.jpg" alt="MHC Ingeniería Eléctrica SpA" class="h-9 w-auto object-contain" />`;
+      }
       return `
-        <div class="inline-flex items-center gap-2.5 px-3 py-2 rounded-xl border ${boxClass}">
-          <svg class="w-8 h-8 shrink-0" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo MHC Ingeniería">
-            <rect x="2" y="2" width="32" height="32" rx="8" fill="#0f172a"/>
-            <path d="M8 24V12L14.5 19.5L21 12V24" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="26.5" cy="14" r="3" fill="#f59e0b"/>
-            <path d="M24.5 24H28.5" stroke="#34d399" stroke-width="2.4" stroke-linecap="round"/>
-          </svg>
-          <div class="text-left leading-tight">
-            <span class="block text-sm font-extrabold tracking-tight ${titleColor}">MHC INGENIERÍA</span>
-            <span class="block text-[10px] font-bold uppercase tracking-wider ${subColor}">Ingeniería Eléctrica SpA</span>
-          </div>
+        <div class="bg-slate-900 px-3 py-2 rounded-xl flex items-center justify-center shrink-0">
+          <img src="./Logo MHC SpA Blanco.png" alt="MHC Ingeniería Eléctrica SpA" class="h-10 w-auto object-contain" />
         </div>
       `;
     }
