@@ -1,0 +1,1820 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MHC Ingeniería | PRO-MHC-09 • Inspección y Análisis Termográfico (BT / MT)</title>
+  <!-- Tailwind CSS para diseño responsivo y táctil -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS para generar archivo Excel (.xlsx) real con múltiples hojas -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- JSZip para empaquetar Excel + Carpeta de Fotos y Audios -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <!-- Fuente Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input, select, textarea {
+      font-size: 16px !important; /* Evita zoom automático en iOS Safari */
+    }
+    .tab-active {
+      border-bottom: 3px solid #2563eb;
+      color: #1d4ed8;
+      background-color: #eff6ff;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .sig-canvas {
+      touch-action: none; /* Permite firmar con dedo o stylus sin que la pantalla haga scroll */
+      cursor: crosshair;
+    }
+    @media print {
+      body { background: #ffffff !important; }
+      header, nav, #tabProyecto, #tabTermografia, #cierreControls, #toast, #modalBackup {
+        display: none !important;
+      }
+      #tabCierre {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #printReportArea {
+        display: block !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Barra Superior Fija -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="bg-blue-600 p-2 rounded-xl font-extrabold text-sm tracking-tight shadow-inner">
+          MHC
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold leading-tight">PRO-MHC-09 • Inspección y Análisis Termográfico (BT / MT)</h1>
+          <p class="text-[11px] text-slate-300 flex items-center gap-1.5">
+            <span id="saveIndicator" class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="saveStatusText">Autoguardado local listo</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="openModal('modalBackup')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700 transition">
+          Gestión / Limpiar
+        </button>
+        <button type="button" onclick="exportPackageZIP()" id="btnExportZip" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold shadow transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+          Exportar ZIP
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegación por Pestañas (3 Pestañas Principales) -->
+    <nav class="bg-white text-slate-600 border-b border-slate-200 overflow-x-auto no-scrollbar">
+      <div class="max-w-6xl mx-auto flex">
+        <button type="button" onclick="switchTab('tabProyecto')" id="btn-tabProyecto" class="tab-active flex-1 min-w-[145px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
+          1. Sede & Cámara
+        </button>
+        <button type="button" onclick="switchTab('tabTermografia')" id="btn-tabTermografia" class="flex-1 min-w-[205px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
+          2. Inspección Termográfica (<span id="countTermo">0</span>)
+        </button>
+        <button type="button" onclick="switchTab('tabCierre')" id="btn-tabCierre" class="flex-1 min-w-[145px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap text-indigo-700">
+          3. Cierre & PDF
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Contenedor Principal -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 pb-24">
+
+    <!-- =========================================================
+         PESTAÑA 1: DATOS DE SEDE, CONDICIONES OPERATIVAS Y CÁMARA IR
+         ========================================================= -->
+    <section id="tabProyecto" class="space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Datos Generales del Proyecto y Condiciones de Ensayo</h2>
+            <p class="text-xs text-slate-500">Verificación de régimen de carga (≥ 40% - 60% In durante mín. 30 min) y factores externos según RIC N° 19.</p>
+          </div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-lg">
+            RIC N° 19 • IEEE / IEC
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Proyecto / Nombre de la Sede *</label>
+            <input type="text" id="proj_nombre" oninput="saveProjectData()" placeholder="Ej: Sede Antofagasta / Subestación..." class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Cliente / Mandante *</label>
+            <select id="proj_cliente_sel" onchange="onClienteSelectChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+              <option value="Bureau Veritas">Bureau Veritas</option>
+              <option value="Cesmec">Cesmec</option>
+              <option value="Otro">Otro (Escribir manualmente)</option>
+            </select>
+            <input type="text" id="proj_cliente" oninput="saveProjectData()" value="Bureau Veritas" placeholder="Nombre del mandante" class="hidden mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Ubicación / Dirección</label>
+            <input type="text" id="proj_direccion" oninput="saveProjectData()" placeholder="Ej: Av. Industrial 1234, Antofagasta" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Fecha Inspección</label>
+            <input type="date" id="proj_fecha" oninput="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Personal Responsable</label>
+            <select id="proj_responsable_sel" onchange="onResponsableSelectChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+              <option value="Manuel Hernández Cárcamo — Ingeniero Electricista">Manuel Hernández Cárcamo — Ingeniero Electricista</option>
+              <option value="Manuel Hernández Cárcamo — Jefe de Proyecto MHC">Manuel Hernández Cárcamo — Jefe de Proyecto MHC</option>
+              <option value="Otro">Otro responsable...</option>
+            </select>
+            <input type="text" id="proj_responsable" oninput="saveProjectData()" value="Manuel Hernández Cárcamo — Ingeniero Electricista" placeholder="Nombre y cargo" class="hidden mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Temperatura Ambiente (°C)</label>
+            <input type="number" step="0.1" id="proj_temp" oninput="saveProjectData()" placeholder="Ej: 22.5" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none font-semibold" />
+          </div>
+        </div>
+
+        <!-- Régimen de Carga y Estabilización Térmica -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3.5 pt-3.5 border-t border-slate-100">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Carga Registrada (% In) [Mín. 40% - 60%]</label>
+            <input type="number" min="0" max="150" step="1" id="proj_carga" oninput="enforceNonNegative(this); updateCargaAlert(); saveProjectData();" placeholder="Ej: 55" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none font-bold" />
+            <div id="alertaCargaBaja" class="hidden mt-1.5 rounded-xl bg-amber-50 border border-amber-300 px-2.5 py-1.5 text-[11px] font-semibold text-amber-800">
+              ⚠️ Carga &lt; 40% In: El procedimiento PRO-MHC-09 exige régimen representativo (40%–60% In) por ≥ 30 min para estabilizar perfiles térmicos.
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Estabilización Térmica Previa (min)</label>
+            <input type="number" min="0" step="5" id="proj_estabilizacion" oninput="enforceNonNegative(this); saveProjectData();" value="30" placeholder="Ej: 30" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Control Factores Externos / Entorno</label>
+            <select id="proj_entorno" onchange="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none">
+              <option value="Controlado (Interior, sin corrientes de aire ni sol directo)">Controlado (Interior, sin aire directo)</option>
+              <option value="Exterior Sombra / Cubierta (Sin radiación solar directa)">Exterior Sombra (Sin radiación solar)</option>
+              <option value="Con Corriente de Aire / Ventilación Forzada">Con Corriente de Aire / Ventilación</option>
+              <option value="Exposición Solar Parcial / Intemperie">Exposición Solar / Intemperie</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloque de Cámara Termográfica y Calibración -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <h2 class="text-base sm:text-lg font-bold text-slate-900 mb-1">Cámara Termográfica y Calibración</h2>
+        <p class="text-xs text-slate-500 mb-4">Configuración óptica, emisividad según superficie inspeccionada y trazabilidad metrológica del equipo IR.</p>
+
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Instrumento Termográfico (PRO-MHC-09)</span>
+            <span class="text-[11px] text-slate-500 font-medium">Referencia: ε ≈ 0.95 para componentes eléctricos y tableros</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Marca / Modelo Cámara Termográfica</label>
+              <input type="text" id="cam_modelo" oninput="saveProjectData()" value="UNI-T UTi260B / Flir / Guide" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">N° de Serie</label>
+              <input type="text" id="cam_serie" oninput="saveProjectData()" placeholder="Ej: S/N..." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Emisividad Configurada (ε)</label>
+              <div class="flex gap-1.5">
+                <select id="cam_emisividad_preset" onchange="onEmisividadPresetChange()" class="flex-1 rounded-xl border border-slate-300 px-2.5 py-2 bg-white outline-none text-xs font-semibold">
+                  <option value="0.95">0.95 — Pintado / Plástico / Bornera</option>
+                  <option value="0.85">0.85 — Cable Aislado / PVC</option>
+                  <option value="0.78">0.78 — Cobre Oxidado / Barra</option>
+                  <option value="0.30">0.30 — Aluminio / Metal Oxidado</option>
+                  <option value="CUSTOM">Manual...</option>
+                </select>
+                <input type="number" min="0.01" max="1.00" step="0.01" id="cam_emisividad" oninput="saveProjectData()" value="0.95" class="w-20 rounded-xl border border-slate-300 px-2.5 py-2 bg-white outline-none font-bold text-center" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Calibración Vigente</label>
+              <select id="cam_cal_vigente" onchange="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-bold">
+                <option value="Sí">Sí (Certificado Vigente)</option>
+                <option value="No">No / En trámite</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Ente Certificador</label>
+              <input type="text" id="cam_ente" oninput="saveProjectData()" placeholder="Ej: CIDE USACH / Metrocal / Flir" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha Certificación</label>
+              <input type="date" id="cam_fecha_cal" oninput="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recordatorio EPP y Seguridad -->
+      <div class="bg-amber-50/90 rounded-2xl border border-amber-200 p-4 flex items-start gap-3">
+        <div class="bg-amber-500 text-white font-extrabold text-xs px-2.5 py-1 rounded-lg shrink-0 mt-0.5">EPP</div>
+        <div class="text-xs text-amber-950 space-y-1">
+          <p class="font-bold">Disposiciones Críticas de Seguridad en Inspección Energizada (BT / MT):</p>
+          <p class="text-amber-900 leading-relaxed">
+            Uso obligatorio de casco con pantalla facial anti-arco, guantes dieléctricos según nivel de tensión, calzado de seguridad y ropa ignífuga o de algodón. Prohibido el contacto físico con partes vivas expuestas durante la captura de termogramas; mantener distancia segura en celdas y equipos de Media Tensión.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         PESTAÑA 2: INSPECCIÓN TERMOGRÁFICA (BT / MT)
+         ========================================================= -->
+    <section id="tabTermografia" class="hidden space-y-4">
+
+      <!-- Guía Gráfica Desplegable de Inspección Termográfica (BT / MT) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-4 sm:px-6 bg-slate-900 text-white flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="bg-blue-600 text-white text-xs font-extrabold px-2.5 py-1 rounded-lg">GUÍA IR</span>
+            <div>
+              <h3 class="text-xs sm:text-sm font-bold leading-tight">Diagrama de Inspección Termográfica en Tableros y Equipos (BT / MT)</h3>
+              <p class="text-[11px] text-slate-300">Ángulos de incidencia, distancias seguras, emisividad y criterios ΔT (PRO-MHC-09)</p>
+            </div>
+          </div>
+          <button type="button" onclick="toggleGuiaTermoPanel()" id="btnToggleGuiaTermo" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0">
+            Ocultar Guía ▲
+          </button>
+        </div>
+
+        <div id="guiaTermoBody" class="p-4 sm:p-5 space-y-4 bg-slate-50">
+          <!-- Dos esquemas SVG lado a lado: BT y MT -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- Esquema 1: Baja Tensión (BT) -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-blue-800 uppercase tracking-wider">A. Baja Tensión (BT) — Tableros TG / TD / TDF / CCM</span>
+                <span class="text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-full">Dist. 0.5 m – 1.0 m</span>
+              </div>
+              <svg viewBox="0 0 460 220" class="w-full h-auto rounded-xl bg-slate-900 border border-slate-700">
+                <!-- Fondo cuadrícula técnica -->
+                <rect x="0" y="0" width="460" height="220" fill="#0f172a"/>
+                <text x="230" y="18" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="bold">LOW VOLTAGE (BT) • TABLERO ABIERTO ENERGIZADO</text>
+
+                <!-- Gabinete BT -->
+                <rect x="28" y="30" width="145" height="172" rx="6" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+                <rect x="38" y="40" width="125" height="152" rx="4" fill="#0f172a" stroke="#475569" stroke-width="1.2"/>
+
+                <!-- Interruptor General y Barras R-S-T -->
+                <rect x="52" y="50" width="54" height="36" rx="4" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
+                <text x="79" y="71" text-anchor="middle" fill="#f8fafc" font-size="9" font-weight="bold">IG BT</text>
+
+                <!-- Barras verticales -->
+                <line x1="62" y1="86" x2="62" y2="178" stroke="#ef4444" stroke-width="3"/>
+                <line x1="79" y1="86" x2="79" y2="178" stroke="#eab308" stroke-width="3"/>
+                <line x1="96" y1="86" x2="96" y2="178" stroke="#3b82f6" stroke-width="3"/>
+
+                <!-- Puntos Calientes (Hotspots IR) -->
+                <circle cx="62" cy="94" r="11" fill="#ef4444" fill-opacity="0.35"/>
+                <circle cx="62" cy="94" r="5" fill="#fef08a" stroke="#dc2626" stroke-width="1.5"/>
+                <text x="112" y="92" fill="#fca5a5" font-size="8.5" font-weight="bold">TP1: Borne IG</text>
+
+                <circle cx="79" cy="144" r="10" fill="#f59e0b" fill-opacity="0.35"/>
+                <circle cx="79" cy="144" r="4.5" fill="#fde047" stroke="#d97706" stroke-width="1.5"/>
+                <text x="112" y="147" fill="#fde68a" font-size="8.5" font-weight="bold">TP2: Barra Fase</text>
+
+                <!-- Cono de visión IR -->
+                <polygon points="315,112 72,82 72,155" fill="#38bdf8" fill-opacity="0.16" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="4,3"/>
+
+                <!-- Cámara Termográfica -->
+                <rect x="315" y="92" width="54" height="34" rx="7" fill="#2563eb" stroke="#93c5fd" stroke-width="1.5"/>
+                <rect x="303" y="99" width="12" height="20" rx="3" fill="#1e40af" stroke="#93c5fd"/>
+                <rect x="334" y="126" width="16" height="28" rx="4" fill="#1d4ed8" stroke="#93c5fd"/>
+                <text x="342" y="83" text-anchor="middle" fill="#e0f2fe" font-size="9.5" font-weight="bold">Cámara IR (ε = 0.95)</text>
+
+                <!-- Cotas de ángulo y distancia -->
+                <path d="M 255 96 A 55 55 0 0 0 255 132" fill="none" stroke="#34d399" stroke-width="1.8"/>
+                <text x="246" y="117" text-anchor="end" fill="#34d399" font-size="9" font-weight="bold">30° – 60°</text>
+
+                <line x1="173" y1="184" x2="315" y2="184" stroke="#cbd5e1" stroke-width="1.5"/>
+                <polygon points="173,184 181,180 181,188" fill="#cbd5e1"/>
+                <polygon points="315,184 307,180 307,188" fill="#cbd5e1"/>
+                <text x="244" y="178" text-anchor="middle" fill="#f8fafc" font-size="9" font-weight="bold">Distancia: 0.5 m – 1.0 m</text>
+                <text x="244" y="198" text-anchor="middle" fill="#94a3b8" font-size="8.5">Carga ≥ 40% In • Sin contacto físico</text>
+              </svg>
+            </div>
+
+            <!-- Esquema 2: Media Tensión (MT) -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-rose-800 uppercase tracking-wider">B. Media Tensión (MT) — Celdas / Transformadores / TMC</span>
+                <span class="text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full">EPP Anti-Arco • Dist. Segura</span>
+              </div>
+              <svg viewBox="0 0 460 220" class="w-full h-auto rounded-xl bg-slate-900 border border-slate-700">
+                <rect x="0" y="0" width="460" height="220" fill="#0f172a"/>
+                <text x="230" y="18" text-anchor="middle" fill="#fda4af" font-size="10" font-weight="bold">MEDIUM VOLTAGE (MT) • CELDAS / MUFAS / TRANSFORMADOR</text>
+
+                <!-- Celda MT -->
+                <rect x="28" y="30" width="150" height="172" rx="6" fill="#1e293b" stroke="#f43f5e" stroke-width="1.8"/>
+                <rect x="38" y="40" width="130" height="152" rx="4" fill="#0f172a" stroke="#475569" stroke-width="1.2"/>
+
+                <!-- Seccionador MT -->
+                <rect x="50" y="48" width="52" height="44" rx="4" fill="#334155" stroke="#94a3b8" stroke-width="1.4"/>
+                <text x="76" y="73" text-anchor="middle" fill="#f8fafc" font-size="8.5" font-weight="bold">SECC. MT</text>
+
+                <!-- Mufas terminales MT -->
+                <path d="M 118 75 L 118 175" stroke="#e11d48" stroke-width="4"/>
+                <path d="M 136 85 L 136 175" stroke="#f59e0b" stroke-width="4"/>
+                <path d="M 154 95 L 154 175" stroke="#3b82f6" stroke-width="4"/>
+
+                <!-- Punto crítico en Mufa Terminal -->
+                <circle cx="118" cy="82" r="12" fill="#ef4444" fill-opacity="0.4"/>
+                <circle cx="118" cy="82" r="5" fill="#fef08a" stroke="#dc2626" stroke-width="1.5"/>
+                <text x="82" y="114" text-anchor="middle" fill="#fda4af" font-size="8.5" font-weight="bold">TP3: Mufa</text>
+                <text x="82" y="125" text-anchor="middle" fill="#fda4af" font-size="8.5" font-weight="bold">Terminal</text>
+
+                <!-- Cono de visión IR -->
+                <polygon points="335,105 118,68 118,145" fill="#fb7185" fill-opacity="0.16" stroke="#fb7185" stroke-width="1.2" stroke-dasharray="4,3"/>
+
+                <!-- Operador con EPP Anti-Arco y Cámara -->
+                <circle cx="388" cy="76" r="13" fill="#334155" stroke="#38bdf8" stroke-width="1.8"/>
+                <!-- Careta facial -->
+                <path d="M 375 72 L 382 86 L 388 86" fill="none" stroke="#38bdf8" stroke-width="2"/>
+                <!-- Cuerpo operador -->
+                <rect x="374" y="92" width="28" height="58" rx="8" fill="#1d4ed8" stroke="#93c5fd" stroke-width="1.4"/>
+                <!-- Brazo y cámara -->
+                <line x1="374" y1="106" x2="348" y2="106" stroke="#93c5fd" stroke-width="4" stroke-linecap="round"/>
+                <rect x="330" y="96" width="22" height="16" rx="4" fill="#ef4444" stroke="#fecdd3"/>
+
+                <text x="388" y="54" text-anchor="middle" fill="#bae6fd" font-size="8.5" font-weight="bold">Operador + EPP Arco</text>
+
+                <!-- Cotas Distancia Segura MT -->
+                <line x1="178" y1="184" x2="332" y2="184" stroke="#fda4af" stroke-width="1.5"/>
+                <polygon points="178,184 186,180 186,188" fill="#fda4af"/>
+                <polygon points="332,184 324,180 324,188" fill="#fda4af"/>
+                <text x="255" y="177" text-anchor="middle" fill="#ffe4e6" font-size="9" font-weight="bold">Distancia Segura MT (≥ 1.0–1.5 m)</text>
+                <text x="255" y="198" text-anchor="middle" fill="#94a3b8" font-size="8.5">Ventana IR / Rejilla o Inspección Autorizada</text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Tabla Resumen de Rangos ΔT -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3 flex items-center gap-3">
+              <span class="w-3.5 h-3.5 rounded-full bg-emerald-500 shrink-0"></span>
+              <div class="text-xs">
+                <p class="font-extrabold text-emerald-900">NORMAL (ΔT &lt; 5 °C)</p>
+                <p class="text-emerald-800">Operación óptima, sin anomalías de contacto.</p>
+              </div>
+            </div>
+            <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 flex items-center gap-3">
+              <span class="w-3.5 h-3.5 rounded-full bg-amber-400 shrink-0"></span>
+              <div class="text-xs">
+                <p class="font-extrabold text-amber-900">PRECAUCIÓN (5 °C ≤ ΔT ≤ 15 °C)</p>
+                <p class="text-amber-800">Indicio falso contacto / desequilibrio. Programar revisión.</p>
+              </div>
+            </div>
+            <div class="rounded-xl bg-rose-50 border border-rose-200 p-3 flex items-center gap-3">
+              <span class="w-3.5 h-3.5 rounded-full bg-rose-600 shrink-0"></span>
+              <div class="text-xs">
+                <p class="font-extrabold text-rose-900">CRÍTICO (ΔT &gt; 15 °C)</p>
+                <p class="text-rose-800">Riesgo de falla/arco. Intervención inmediata (reapriete).</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formulario de Registro de Inspección Termográfica -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Registro de Punto Termográfico (BT / MT)</h2>
+            <p class="text-xs text-slate-500">Ingresa $T_{MAX}$ y $T_{ref}$ para calcular automáticamente $\Delta T$ y el diagnóstico de severidad.</p>
+          </div>
+          <button type="button" onclick="resetTermoForm()" class="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-xl">Limpiar campos</button>
+        </div>
+
+        <form onsubmit="addTermoPoint(event)" class="space-y-4">
+          <!-- Nivel de Tensión, Equipo/Tablero y Componente -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nivel de Tensión *</label>
+              <select id="tm_nivel" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none font-bold">
+                <option value="BT">Baja Tensión (BT)</option>
+                <option value="MT">Media Tensión (MT)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Identificación Equipo / Tablero *</label>
+              <input type="text" id="tm_equipo" required placeholder="Ej: TG-01 / Transformador Pad Mounted / Celda MT" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Componente Inspeccionado *</label>
+              <input type="text" id="tm_componente" required placeholder="Ej: Borne Interruptor General Fase R / Mufa Terminal" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+            </div>
+          </div>
+
+          <!-- Temperaturas TMAX, Tref, Cálculo Automático ΔT y Severidad -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200 items-end">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Temp. Máxima TMAX (°C) *</label>
+              <input type="number" step="0.1" id="tm_tmax" required oninput="recalcDeltaT()" placeholder="Ej: 48.5" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-white outline-none font-bold text-slate-900" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-bold text-slate-700">Temp. Referencia Tref (°C) *</label>
+                <button type="button" onclick="copyAmbientToTref()" class="text-[10px] font-extrabold text-blue-700 bg-blue-100 hover:bg-blue-200 px-2 py-0.5 rounded-md transition">
+                  Usar T° Amb.
+                </button>
+              </div>
+              <input type="number" step="0.1" id="tm_tref" required oninput="recalcDeltaT()" placeholder="Ej: 36.0" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-white outline-none font-bold text-slate-900" />
+            </div>
+
+            <!-- Visor en Tiempo Real ΔT -->
+            <div class="bg-white rounded-xl border border-slate-300 px-3 py-2 flex flex-col justify-center">
+              <span class="text-[11px] font-bold text-slate-500">Variación ΔT = TMAX − Tref</span>
+              <div class="flex items-center justify-between mt-0.5">
+                <span id="tm_delta_display" class="text-base font-extrabold text-slate-800">-- °C</span>
+                <span id="tm_nivel_badge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                  Pendiente
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nivel de Anomalía / Diagnóstico</label>
+              <select id="tm_severidad" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-white outline-none font-bold">
+                <option value="AUTO">Automático según ΔT</option>
+                <option value="Normal">Normal (ΔT &lt; 5 °C)</option>
+                <option value="Precaución">Precaución (5 °C ≤ ΔT ≤ 15 °C)</option>
+                <option value="Crítico">Crítico (ΔT &gt; 15 °C / Límite Aisl.)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Estado/Validación y Doble Evidencia Fotográfica (Termograma IR + Foto Visual) -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Estado / Validación</label>
+              <select id="tm_estado" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none font-semibold">
+                <option value="AUTO">Automático según Diagnóstico</option>
+                <option value="Ok">Ok (Operación Normal)</option>
+                <option value="Re-apriete">Re-apriete (Dinamométrico / Bornes)</option>
+                <option value="Ventilación / Revisión">Ventilación / Revisión</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Termograma IR (Imagen Térmica)</label>
+              <label class="flex items-center justify-center gap-2 w-full rounded-xl border-2 border-dashed border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold py-2.5 px-3 cursor-pointer text-xs transition">
+                🌡️ <span id="lbl_foto_ir">Adjuntar Termograma IR</span>
+                <input type="file" id="foto_ir" accept="image/*" multiple onchange="onMultiPhotoSelect('foto_ir', 'lbl_foto_ir', 'Adjuntar Termograma IR')" class="hidden" />
+              </label>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Foto Visual (Luz Día / Referencia)</label>
+              <label class="flex items-center justify-center gap-2 w-full rounded-xl border-2 border-dashed border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold py-2.5 px-3 cursor-pointer text-xs transition">
+                📷 <span id="lbl_foto_vis">Adjuntar Foto Visual</span>
+                <input type="file" id="foto_vis" accept="image/*" multiple onchange="onMultiPhotoSelect('foto_vis', 'lbl_foto_vis', 'Adjuntar Foto Visual')" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Observación y Notas de Voz Múltiples -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Observación / Hallazgo Térmico</label>
+            <div class="flex gap-2">
+              <input type="text" id="tm_obs" placeholder="Ej: Desequilibrio en Fase R (142A vs 98A en S/T), borne superior con sobretemperatura..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:bg-white outline-none" />
+              <button type="button" id="btn_audio_tm" onclick="toggleAudioRecord('tm')" class="shrink-0 bg-slate-800 hover:bg-slate-700 text-white font-bold px-3 py-2.5 rounded-xl text-xs flex items-center gap-1 transition">
+                🎙️ <span id="lbl_audio_tm">Nota Voz</span>
+              </button>
+            </div>
+            <div id="preview_audio_tm" class="mt-1.5 hidden"></div>
+          </div>
+
+          <button type="submit" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold px-6 py-3 rounded-xl shadow transition">
+            + Guardar Punto Termográfico PRO-MHC-09
+          </button>
+        </form>
+      </div>
+
+      <!-- Listado de Puntos Termográficos Registrados -->
+      <div id="listaTermografia" class="space-y-2.5"></div>
+    </section>
+
+    <!-- =========================================================
+         PESTAÑA 3: CIERRE, FIRMAS TÁCTILES/STYLUS Y REPORTE PDF
+         ========================================================= -->
+    <section id="tabCierre" class="hidden space-y-4">
+      <div id="cierreControls" class="space-y-4">
+        <!-- Análisis Técnico y Conclusiones -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Análisis Técnico y Conclusiones PRO-MHC-09</h2>
+            <p class="text-xs text-slate-500">Completa la evaluación general del comportamiento térmico (BT y MT), acciones correctivas y firmas de responsabilidad.</p>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Evaluación General del Comportamiento Térmico (Sistemas de BT y MT)</label>
+              <textarea id="cierre_eval_termica" rows="3" oninput="saveProjectData(); renderPrintableReport();" placeholder="Ej: Los tableros generales y de distribución presentan perfiles térmicos dentro de rangos normales (ΔT < 5°C), exceptuando..." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none text-sm"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Acciones Correctivas y Recomendaciones</label>
+              <textarea id="cierre_acciones" rows="3" oninput="saveProjectData(); renderPrintableReport();" placeholder="Ej: Programar reapriete dinamométrico en bornes de salida TG-01, verificar balanceo de cargas por fase y limpieza de filtros de ventilación..." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white outline-none text-sm"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel de Firmas (Instalador + Cliente Opcional) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Firma 1: Medición Efectuada Por -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Medición Efectuada Por (Instalador / Responsable)</span>
+              <button type="button" onclick="clearSignature('sigInstaller')" class="text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg">
+                Limpiar firma
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input type="text" id="sig_inst_nombre" oninput="saveProjectData(); renderPrintableReport();" value="Manuel Hernández Cárcamo" placeholder="Nombre instalador" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs font-semibold outline-none" />
+              <input type="text" id="sig_inst_cargo" oninput="saveProjectData(); renderPrintableReport();" value="Instalador Autorizado SEC Clase A • MHC Ingeniería" placeholder="Cargo / Licencia SEC" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs outline-none" />
+            </div>
+            <div class="border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 overflow-hidden relative">
+              <canvas id="sigInstaller" class="sig-canvas w-full h-40 block"></canvas>
+              <span class="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400 font-semibold">Firme aquí con lápiz o dedo</span>
+            </div>
+          </div>
+
+          <!-- Firma 2: V°B° / Cliente / Mandante (Opcional) -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <input type="checkbox" id="sig_cli_presente" onchange="toggleClienteSignature()" class="w-4 h-4 accent-emerald-600 rounded" />
+                <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">V°B° / Cliente / Mandante Presente (Opcional)</span>
+              </label>
+              <button type="button" id="btnClearCliSig" onclick="clearSignature('sigClient')" class="hidden text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg">
+                Limpiar firma
+              </button>
+            </div>
+
+            <div id="sigClientDisabledMsg" class="py-12 px-4 text-center rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-500">
+              Si el representante del mandante está en terreno y desea firmar la recepción preliminar, marca la casilla superior.
+            </div>
+
+            <div id="sigClientBox" class="hidden space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input type="text" id="sig_cli_nombre" oninput="saveProjectData(); renderPrintableReport();" placeholder="Nombre representante cliente" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs font-semibold outline-none" />
+                <input type="text" id="sig_cli_cargo" oninput="saveProjectData(); renderPrintableReport();" placeholder="Cargo / Empresa (Ej: Inspector BV)" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs outline-none" />
+              </div>
+              <div class="border-2 border-dashed border-emerald-300 rounded-xl bg-slate-50 overflow-hidden relative">
+                <canvas id="sigClient" class="sig-canvas w-full h-40 block"></canvas>
+                <span class="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400 font-semibold">Firma recepción mandante</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de Acción Vista Preliminar y PDF -->
+        <div class="bg-slate-900 text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-md">
+          <div>
+            <p class="text-sm font-bold">Reporte Preliminar PRO-MHC-09 (Inspección Termográfica BT / MT • RIC N° 19)</p>
+            <p class="text-xs text-slate-300">Revisa abajo la vista previa consolidada o expórtala a PDF para entregar al cliente.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="renderPrintableReport(); showToast('Vista preliminar actualizada');" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition">
+              🔄 Actualizar Vista Previa
+            </button>
+            <button type="button" onclick="triggerPrintPDF()" class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-bold px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow transition flex items-center gap-1.5">
+              📄 Generar / Guardar PDF
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vista Preliminar Imprimible (Documento Formal MHC) -->
+      <div id="printReportArea" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 text-slate-900 space-y-5">
+        <!-- Se rellena dinámicamente mediante renderPrintableReport() -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Notificación Toast Flotante -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-2xl shadow-xl border border-slate-700 transition-all"></div>
+
+  <!-- Modal Gestión / Limpiar Sede -->
+  <div id="modalBackup" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-slate-900">Gestión de Datos Locales</h3>
+        <button type="button" onclick="closeModal('modalBackup')" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Todos los registros termográficos, termogramas IR, fotos visuales y audios se almacenan automáticamente en la memoria interna de este navegador (<strong>IndexedDB</strong>) para operar 100% sin conexión.
+      </p>
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800">
+        <strong>Recomendación:</strong> Antes de iniciar una nueva sede, presiona <em>Exportar ZIP</em> para descargar el respaldo completo de la sede actual.
+      </div>
+      <div class="flex flex-col gap-2 pt-2">
+        <button type="button" onclick="clearAllDataConfirm()" id="btnConfirmClear" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm transition">
+          Borrar todos los datos e iniciar nueva sede
+        </button>
+        <button type="button" onclick="closeModal('modalBackup')" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs sm:text-sm transition">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ESTADO GLOBAL Y BASE DE DATOS LOCAL (INDEXEDDB)
+    // =========================================================================
+    const DB_NAME = 'MHC_PRO09_TERMOGRAFIA_DB_v1';
+    const DB_VERSION = 1;
+    let db = null;
+
+    let appState = {
+      project: {
+        nombre: '',
+        cliente: 'Bureau Veritas',
+        direccion: '',
+        fecha: new Date().toISOString().split('T')[0],
+        responsable: 'Manuel Hernández Cárcamo — Ingeniero Electricista',
+        temp: '',
+        carga: '',
+        estabilizacion: '30',
+        entorno: 'Controlado (Interior, sin corrientes de aire ni sol directo)',
+        cam_modelo: 'UNI-T UTi260B / Flir / Guide',
+        cam_serie: '',
+        cam_emisividad: '0.95',
+        cam_cal_vigente: 'Sí',
+        cam_ente: '',
+        cam_fecha_cal: '',
+        cierre_eval_termica: '',
+        cierre_acciones: '',
+        sig_inst_nombre: 'Manuel Hernández Cárcamo',
+        sig_inst_cargo: 'Instalador Autorizado SEC Clase A • MHC Ingeniería',
+        sig_inst_data: '',
+        sig_cli_presente: false,
+        sig_cli_nombre: '',
+        sig_cli_cargo: '',
+        sig_cli_data: ''
+      },
+      registros: []
+    };
+
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains('state')) {
+            database.createObjectStore('state', { keyPath: 'id' });
+          }
+          if (!database.objectStoreNames.contains('photos')) {
+            database.createObjectStore('photos', { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function loadInitialState() {
+      try {
+        await initDB();
+        const tx = db.transaction('state', 'readonly');
+        const store = tx.objectStore('state');
+        const req = store.get('main');
+        req.onsuccess = () => {
+          if (req.result && req.result.data) {
+            appState = {
+              ...appState,
+              ...req.result.data,
+              project: { ...appState.project, ...(req.result.data.project || {}) },
+              registros: Array.isArray(req.result.data.registros) ? req.result.data.registros : []
+            };
+          }
+          populateProjectFields();
+          initSignaturePads();
+          renderTermoList();
+          renderPrintableReport();
+          updateCounters();
+        };
+      } catch (err) {
+        console.error('Error iniciando DB:', err);
+        populateProjectFields();
+        initSignaturePads();
+        renderTermoList();
+        renderPrintableReport();
+        updateCounters();
+      }
+    }
+
+    function persistState() {
+      if (!db) return;
+      const ind = document.getElementById('saveIndicator');
+      const txt = document.getElementById('saveStatusText');
+      ind.className = 'inline-block w-2 h-2 rounded-full bg-amber-400';
+      txt.textContent = 'Guardando...';
+
+      const tx = db.transaction('state', 'readwrite');
+      const store = tx.objectStore('state');
+      store.put({ id: 'main', data: appState });
+
+      tx.oncomplete = () => {
+        ind.className = 'inline-block w-2 h-2 rounded-full bg-emerald-400';
+        txt.textContent = 'Guardado ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        updateCounters();
+      };
+    }
+
+    function savePhotoToDB(photoId, blob, photoName) {
+      return new Promise((resolve, reject) => {
+        if (!db) return resolve(null);
+        const tx = db.transaction('photos', 'readwrite');
+        tx.objectStore('photos').put({ id: photoId, blob, photoName });
+        tx.oncomplete = () => resolve(photoId);
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function getPhotoFromDB(photoId) {
+      return new Promise((resolve) => {
+        if (!db || !photoId) return resolve(null);
+        const tx = db.transaction('photos', 'readonly');
+        const req = tx.objectStore('photos').get(photoId);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    function deletePhotoFromDB(photoId) {
+      if (!db || !photoId) return;
+      const tx = db.transaction('photos', 'readwrite');
+      tx.objectStore('photos').delete(photoId);
+    }
+
+    // =========================================================================
+    // NAVEGACIÓN, MODALES Y UTILIDADES DE INTERFAZ
+    // =========================================================================
+    function switchTab(tabId) {
+      ['tabProyecto', 'tabTermografia', 'tabCierre'].forEach(id => {
+        const el = document.getElementById(id);
+        const btn = document.getElementById('btn-' + id);
+        if (el) el.classList.add('hidden');
+        if (btn) btn.classList.remove('tab-active');
+      });
+      const activeEl = document.getElementById(tabId);
+      const activeBtn = document.getElementById('btn-' + tabId);
+      if (activeEl) activeEl.classList.remove('hidden');
+      if (activeBtn) activeBtn.classList.add('tab-active');
+      if (tabId === 'tabCierre') {
+        resizeSignatureCanvases();
+        renderPrintableReport();
+      }
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
+    }
+
+    function enforceNonNegative(el) {
+      if (el && el.value !== '' && parseFloat(el.value) < 0) {
+        el.value = '0';
+      }
+    }
+
+    function onClienteSelectChange() {
+      const sel = document.getElementById('proj_cliente_sel');
+      const inp = document.getElementById('proj_cliente');
+      if (sel.value === 'Otro') {
+        inp.value = '';
+        inp.classList.remove('hidden');
+        inp.focus();
+      } else {
+        inp.value = sel.value;
+        inp.classList.add('hidden');
+      }
+      saveProjectData();
+    }
+
+    function onResponsableSelectChange() {
+      const sel = document.getElementById('proj_responsable_sel');
+      const inp = document.getElementById('proj_responsable');
+      if (sel.value === 'Otro') {
+        inp.value = '';
+        inp.classList.remove('hidden');
+        inp.focus();
+      } else {
+        inp.value = sel.value;
+        inp.classList.add('hidden');
+      }
+      saveProjectData();
+    }
+
+    function onEmisividadPresetChange() {
+      const preset = document.getElementById('cam_emisividad_preset').value;
+      const inp = document.getElementById('cam_emisividad');
+      if (preset !== 'CUSTOM') {
+        inp.value = preset;
+      } else {
+        inp.focus();
+      }
+      saveProjectData();
+    }
+
+    function updateCargaAlert() {
+      const valStr = document.getElementById('proj_carga').value;
+      const alertBox = document.getElementById('alertaCargaBaja');
+      if (!alertBox) return;
+      if (valStr !== '' && parseFloat(valStr) < 40) {
+        alertBox.classList.remove('hidden');
+      } else {
+        alertBox.classList.add('hidden');
+      }
+    }
+
+    function sanitizeFileName(str) {
+      return (str || 'Item')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9_-]/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^_|_$/g, '');
+    }
+
+    const pendingPhotoFiles = {};
+
+    function onMultiPhotoSelect(inputId, labelId, defaultText) {
+      const inp = document.getElementById(inputId);
+      const lbl = document.getElementById(labelId);
+      if (!pendingPhotoFiles[inputId]) pendingPhotoFiles[inputId] = [];
+      if (inp.files && inp.files.length > 0) {
+        pendingPhotoFiles[inputId].push(...Array.from(inp.files));
+        inp.value = '';
+      }
+      const count = pendingPhotoFiles[inputId].length;
+      lbl.textContent = count > 0 ? `✓ ${count} imagen${count > 1 ? 'es' : ''} (+)` : (defaultText || 'Adjuntar');
+    }
+
+    function clearPendingPhoto(inputId, labelId, defaultText) {
+      pendingPhotoFiles[inputId] = [];
+      const inp = document.getElementById(inputId);
+      const lbl = document.getElementById(labelId);
+      if (inp) inp.value = '';
+      if (lbl) lbl.textContent = defaultText || 'Adjuntar';
+    }
+
+    function compressImageFile(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1400;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            canvas.toBlob((blob) => resolve(blob || file), 'image/jpeg', 0.88);
+          };
+          img.onerror = () => resolve(file);
+          img.src = e.target.result;
+        };
+        reader.onerror = () => resolve(file);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function processOptionalPhotos(inputId, baseFileName) {
+      const files = pendingPhotoFiles[inputId] || [];
+      if (files.length === 0) return [];
+      const savedList = [];
+      for (let i = 0; i < files.length; i++) {
+        const photoId = 'PH_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 10000);
+        const suffix = files.length > 1 ? `_${i + 1}` : '';
+        const photoName = `${baseFileName}${suffix}.jpg`;
+        const blob = await compressImageFile(files[i]);
+        await savePhotoToDB(photoId, blob, photoName);
+        savedList.push({ photoId, photoName });
+      }
+      pendingPhotoFiles[inputId] = [];
+      return savedList;
+    }
+
+    function normalizePhotoArray(val) {
+      if (!val) return [];
+      return Array.isArray(val) ? val : (val.photoId ? [val] : []);
+    }
+
+    function normalizeAudioArray(item) {
+      if (!item) return [];
+      if (Array.isArray(item.audios)) return item.audios;
+      if (item.audioId) return [{ audioId: item.audioId, audioName: item.audioName || 'audio.webm' }];
+      return [];
+    }
+
+    // =========================================================================
+    // GRABACIÓN DE MÚLTIPLES NOTAS DE VOZ EN OBSERVACIONES
+    // =========================================================================
+    const pendingAudioLists = {};
+    let activeRecorder = null;
+    let activeAudioKey = null;
+    let audioChunks = [];
+
+    function renderPendingAudios(key) {
+      const list = pendingAudioLists[key] || [];
+      const btn = document.getElementById('btn_audio_' + key);
+      const lbl = document.getElementById('lbl_audio_' + key);
+      const prev = document.getElementById('preview_audio_' + key);
+
+      if (btn) {
+        btn.classList.remove('bg-rose-600', 'animate-pulse', 'bg-emerald-700', 'bg-slate-800', 'hover:bg-slate-700');
+        if (list.length > 0) {
+          btn.classList.add('bg-emerald-700', 'hover:bg-emerald-600');
+          lbl.textContent = `✓ ${list.length} Audio${list.length > 1 ? 's' : ''} (+)`;
+        } else {
+          btn.classList.add('bg-slate-800', 'hover:bg-slate-700');
+          lbl.textContent = 'Nota Voz';
+        }
+      }
+
+      if (!prev) return;
+      if (list.length === 0) {
+        prev.innerHTML = '';
+        prev.classList.add('hidden');
+        return;
+      }
+
+      prev.innerHTML = list.map((item, idx) => `
+        <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200 mt-1">
+          <span class="text-[11px] font-bold text-slate-600 px-1">#${idx + 1}</span>
+          <audio controls src="${item.url}" class="h-8 flex-1"></audio>
+          <button type="button" onclick="removePendingAudioItem('${key}', ${idx})" class="text-xs font-bold text-rose-600 px-2">✕</button>
+        </div>
+      `).join('');
+      prev.classList.remove('hidden');
+    }
+
+    function removePendingAudioItem(key, idx) {
+      if (!pendingAudioLists[key]) return;
+      const removed = pendingAudioLists[key].splice(idx, 1);
+      if (removed[0]?.url) URL.revokeObjectURL(removed[0].url);
+      renderPendingAudios(key);
+    }
+
+    async function toggleAudioRecord(key) {
+      if (activeRecorder && activeRecorder.state === 'recording') {
+        const stoppingKey = activeAudioKey;
+        activeRecorder.stop();
+        if (stoppingKey === key) return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Tu navegador no permite grabar micrófono aquí.');
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
+        const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+
+        audioChunks = [];
+        activeRecorder = recorder;
+        activeAudioKey = key;
+
+        const btn = document.getElementById('btn_audio_' + key);
+        const lbl = document.getElementById('lbl_audio_' + key);
+        btn.classList.remove('bg-slate-800', 'hover:bg-slate-700', 'bg-emerald-700', 'hover:bg-emerald-600');
+        btn.classList.add('bg-rose-600', 'animate-pulse');
+        lbl.textContent = 'Detener...';
+
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        recorder.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          const finalType = recorder.mimeType || 'audio/webm';
+          const ext = finalType.includes('mp4') ? 'm4a' : 'webm';
+          const blob = new Blob(audioChunks, { type: finalType });
+          const url = URL.createObjectURL(blob);
+
+          if (!pendingAudioLists[key]) pendingAudioLists[key] = [];
+          pendingAudioLists[key].push({ blob, ext, url });
+
+          activeRecorder = null;
+          activeAudioKey = null;
+          renderPendingAudios(key);
+          showToast(`Nota de voz #${pendingAudioLists[key].length} agregada`);
+        };
+
+        recorder.start();
+      } catch (err) {
+        console.error(err);
+        showToast('Permiso de micrófono denegado o no disponible.');
+      }
+    }
+
+    function clearPendingAudio(key) {
+      (pendingAudioLists[key] || []).forEach(item => {
+        if (item.url) URL.revokeObjectURL(item.url);
+      });
+      pendingAudioLists[key] = [];
+      renderPendingAudios(key);
+    }
+
+    async function processPendingAudios(key, baseFileName) {
+      const list = pendingAudioLists[key] || [];
+      if (list.length === 0) return [];
+      const savedList = [];
+      for (let i = 0; i < list.length; i++) {
+        const audioId = 'AUD_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 10000);
+        const suffix = list.length > 1 ? `_${i + 1}` : '';
+        const audioName = `${baseFileName}${suffix}.${list[i].ext}`;
+        await savePhotoToDB(audioId, list[i].blob, audioName);
+        savedList.push({ audioId, audioName });
+      }
+      clearPendingAudio(key);
+      return savedList;
+    }
+
+    async function playStoredAudio(audioId, containerId) {
+      const rec = await getPhotoFromDB(audioId);
+      const box = document.getElementById(containerId);
+      if (!rec || !rec.blob || !box) {
+        showToast('Audio no encontrado en memoria local');
+        return;
+      }
+      const url = URL.createObjectURL(rec.blob);
+      box.innerHTML = `<audio controls autoplay src="${url}" class="h-8 w-full mt-1"></audio>`;
+      box.classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // PESTAÑA 1: DATOS DE SEDE Y CÁMARA TERMOGRÁFICA
+    // =========================================================================
+    function populateProjectFields() {
+      const p = appState.project;
+      document.getElementById('proj_nombre').value = p.nombre || '';
+
+      const cliSel = document.getElementById('proj_cliente_sel');
+      const cliInp = document.getElementById('proj_cliente');
+      if (p.cliente === 'Bureau Veritas' || p.cliente === 'Cesmec') {
+        cliSel.value = p.cliente;
+        cliInp.value = p.cliente;
+        cliInp.classList.add('hidden');
+      } else {
+        cliSel.value = 'Otro';
+        cliInp.value = p.cliente || '';
+        cliInp.classList.remove('hidden');
+      }
+
+      document.getElementById('proj_direccion').value = p.direccion || '';
+      document.getElementById('proj_fecha').value = p.fecha || new Date().toISOString().split('T')[0];
+
+      const respSel = document.getElementById('proj_responsable_sel');
+      const respInp = document.getElementById('proj_responsable');
+      const respVal = p.responsable || 'Manuel Hernández Cárcamo — Ingeniero Electricista';
+      if ([...respSel.options].some(o => o.value === respVal && o.value !== 'Otro')) {
+        respSel.value = respVal;
+        respInp.value = respVal;
+        respInp.classList.add('hidden');
+      } else {
+        respSel.value = 'Otro';
+        respInp.value = respVal;
+        respInp.classList.remove('hidden');
+      }
+
+      document.getElementById('proj_temp').value = p.temp || '';
+      document.getElementById('proj_carga').value = p.carga || '';
+      document.getElementById('proj_estabilizacion').value = p.estabilizacion || '30';
+      document.getElementById('proj_entorno').value = p.entorno || 'Controlado (Interior, sin corrientes de aire ni sol directo)';
+      updateCargaAlert();
+
+      document.getElementById('cam_modelo').value = p.cam_modelo || 'UNI-T UTi260B / Flir / Guide';
+      document.getElementById('cam_serie').value = p.cam_serie || '';
+      const emVal = p.cam_emisividad || '0.95';
+      document.getElementById('cam_emisividad').value = emVal;
+      const presetSel = document.getElementById('cam_emisividad_preset');
+      if ([...presetSel.options].some(o => o.value === emVal && o.value !== 'CUSTOM')) {
+        presetSel.value = emVal;
+      } else {
+        presetSel.value = 'CUSTOM';
+      }
+      document.getElementById('cam_cal_vigente').value = p.cam_cal_vigente || 'Sí';
+      document.getElementById('cam_ente').value = p.cam_ente || '';
+      document.getElementById('cam_fecha_cal').value = p.cam_fecha_cal || '';
+
+      document.getElementById('cierre_eval_termica').value = p.cierre_eval_termica || '';
+      document.getElementById('cierre_acciones').value = p.cierre_acciones || '';
+      document.getElementById('sig_inst_nombre').value = p.sig_inst_nombre || 'Manuel Hernández Cárcamo';
+      document.getElementById('sig_inst_cargo').value = p.sig_inst_cargo || 'Instalador Autorizado SEC Clase A • MHC Ingeniería';
+      document.getElementById('sig_cli_presente').checked = !!p.sig_cli_presente;
+      document.getElementById('sig_cli_nombre').value = p.sig_cli_nombre || '';
+      document.getElementById('sig_cli_cargo').value = p.sig_cli_cargo || '';
+      toggleClienteSignature(true);
+    }
+
+    function saveProjectData() {
+      appState.project = {
+        ...appState.project,
+        nombre: document.getElementById('proj_nombre').value.trim(),
+        cliente: document.getElementById('proj_cliente').value.trim(),
+        direccion: document.getElementById('proj_direccion').value.trim(),
+        fecha: document.getElementById('proj_fecha').value,
+        responsable: document.getElementById('proj_responsable').value.trim(),
+        temp: document.getElementById('proj_temp').value,
+        carga: document.getElementById('proj_carga').value,
+        estabilizacion: document.getElementById('proj_estabilizacion').value,
+        entorno: document.getElementById('proj_entorno').value,
+        cam_modelo: document.getElementById('cam_modelo').value.trim(),
+        cam_serie: document.getElementById('cam_serie').value.trim(),
+        cam_emisividad: document.getElementById('cam_emisividad').value.trim(),
+        cam_cal_vigente: document.getElementById('cam_cal_vigente').value,
+        cam_ente: document.getElementById('cam_ente').value.trim(),
+        cam_fecha_cal: document.getElementById('cam_fecha_cal').value,
+        cierre_eval_termica: document.getElementById('cierre_eval_termica').value,
+        cierre_acciones: document.getElementById('cierre_acciones').value,
+        sig_inst_nombre: document.getElementById('sig_inst_nombre').value.trim(),
+        sig_inst_cargo: document.getElementById('sig_inst_cargo').value.trim(),
+        sig_cli_presente: document.getElementById('sig_cli_presente').checked,
+        sig_cli_nombre: document.getElementById('sig_cli_nombre').value.trim(),
+        sig_cli_cargo: document.getElementById('sig_cli_cargo').value.trim()
+      };
+      persistState();
+    }
+
+    // =========================================================================
+    // PESTAÑA 2: INSPECCIÓN TERMOGRÁFICA (BT / MT) Y CÁLCULO ΔT
+    // =========================================================================
+    function toggleGuiaTermoPanel() {
+      const body = document.getElementById('guiaTermoBody');
+      const btn = document.getElementById('btnToggleGuiaTermo');
+      if (!body || !btn) return;
+      const isHidden = body.classList.toggle('hidden');
+      btn.textContent = isHidden ? 'Mostrar Guía ▼' : 'Ocultar Guía ▲';
+    }
+
+    function copyAmbientToTref() {
+      const tAmb = document.getElementById('proj_temp').value;
+      if (!tAmb) {
+        showToast('Ingresa primero la Temperatura Ambiente en la pestaña 1.');
+        return;
+      }
+      document.getElementById('tm_tref').value = tAmb;
+      recalcDeltaT();
+      showToast(`Tref establecida en ${tAmb} °C (Temp. Ambiente)`);
+    }
+
+    function classifySeverity(deltaT) {
+      if (deltaT < 5) return 'Normal';
+      if (deltaT <= 15) return 'Precaución';
+      return 'Crítico';
+    }
+
+    function recalcDeltaT() {
+      const tmaxStr = document.getElementById('tm_tmax').value;
+      const trefStr = document.getElementById('tm_tref').value;
+      const deltaDisp = document.getElementById('tm_delta_display');
+      const badge = document.getElementById('tm_nivel_badge');
+
+      if (tmaxStr === '' || trefStr === '') {
+        deltaDisp.textContent = '-- °C';
+        badge.textContent = 'Pendiente';
+        badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200';
+        return;
+      }
+
+      const delta = parseFloat(tmaxStr) - parseFloat(trefStr);
+      const deltaRounded = Math.round(delta * 10) / 10;
+      const sev = classifySeverity(deltaRounded);
+
+      deltaDisp.textContent = `${deltaRounded >= 0 ? '+' : ''}${deltaRounded.toFixed(1)} °C`;
+      badge.textContent = sev;
+
+      if (sev === 'Normal') {
+        badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+      } else if (sev === 'Precaución') {
+        badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300';
+      } else {
+        badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300';
+      }
+    }
+
+    async function addTermoPoint(e) {
+      e.preventDefault();
+      const nivel = document.getElementById('tm_nivel').value;
+      const equipo = document.getElementById('tm_equipo').value.trim();
+      const componente = document.getElementById('tm_componente').value.trim();
+      const tmaxVal = parseFloat(document.getElementById('tm_tmax').value);
+      const trefVal = parseFloat(document.getElementById('tm_tref').value);
+
+      if (isNaN(tmaxVal) || isNaN(trefVal)) {
+        showToast('Debes ingresar TMAX y Tref válidas.');
+        return;
+      }
+
+      const deltaVal = Math.round((tmaxVal - trefVal) * 10) / 10;
+      let severidad = document.getElementById('tm_severidad').value;
+      if (severidad === 'AUTO') {
+        severidad = classifySeverity(deltaVal);
+      }
+
+      let estado = document.getElementById('tm_estado').value;
+      if (estado === 'AUTO') {
+        if (severidad === 'Normal') estado = 'Ok';
+        else if (severidad === 'Precaución') estado = 'Ventilación / Revisión';
+        else estado = 'Re-apriete';
+      }
+
+      const obs = document.getElementById('tm_obs').value.trim();
+      const sede = sanitizeFileName(appState.project.nombre || 'Sede');
+      const eqClean = sanitizeFileName(equipo);
+      const compClean = sanitizeFileName(componente);
+      const idx = appState.registros.length + 1;
+
+      const photosIR = await processOptionalPhotos('foto_ir', `${sede}_${nivel}_${eqClean}_${compClean}_IR_${idx}`);
+      const photosVis = await processOptionalPhotos('foto_vis', `${sede}_${nivel}_${eqClean}_${compClean}_VISUAL_${idx}`);
+      const audioList = await processPendingAudios('tm', `${sede}_AUDIO_${nivel}_${eqClean}_${compClean}_${idx}`);
+
+      appState.registros.push({
+        id: 'tm_' + Date.now(),
+        nivel,
+        equipo,
+        componente,
+        tmax: tmaxVal.toFixed(1),
+        tref: trefVal.toFixed(1),
+        deltaT: deltaVal.toFixed(1),
+        severidad,
+        estado,
+        obs,
+        photosIR,
+        photosVis,
+        audios: audioList,
+        audioId: audioList[0]?.audioId || null,
+        audioName: audioList.map(a => a.audioName).join(', '),
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+
+      persistState();
+      renderTermoList();
+      resetTermoForm();
+      showToast(`Punto ${equipo} — ${componente} (${severidad}) guardado`);
+    }
+
+    function resetTermoForm() {
+      document.getElementById('tm_componente').value = '';
+      document.getElementById('tm_tmax').value = '';
+      document.getElementById('tm_tref').value = '';
+      document.getElementById('tm_severidad').value = 'AUTO';
+      document.getElementById('tm_estado').value = 'AUTO';
+      document.getElementById('tm_obs').value = '';
+      recalcDeltaT();
+      clearPendingAudio('tm');
+      clearPendingPhoto('foto_ir', 'lbl_foto_ir', 'Adjuntar Termograma IR');
+      clearPendingPhoto('foto_vis', 'lbl_foto_vis', 'Adjuntar Foto Visual');
+    }
+
+    function deleteTermoPoint(index) {
+      const item = appState.registros[index];
+      normalizePhotoArray(item.photosIR).forEach(p => deletePhotoFromDB(p.photoId));
+      normalizePhotoArray(item.photosVis).forEach(p => deletePhotoFromDB(p.photoId));
+      normalizeAudioArray(item).forEach(a => deletePhotoFromDB(a.audioId));
+      appState.registros.splice(index, 1);
+      persistState();
+      renderTermoList();
+      showToast('Registro termográfico eliminado');
+    }
+
+    // =========================================================================
+    // RENDERIZADO DE LISTAS Y CONTADORES
+    // =========================================================================
+    function updateCounters() {
+      const el = document.getElementById('countTermo');
+      if (el) el.textContent = appState.registros.length;
+    }
+
+    function getSeveridadBadgeClass(sev) {
+      if (sev === 'Normal') return 'bg-emerald-100 text-emerald-800 border-emerald-300';
+      if (sev === 'Precaución') return 'bg-amber-100 text-amber-800 border-amber-300';
+      return 'bg-rose-100 text-rose-800 border-rose-300';
+    }
+
+    function renderTermoList() {
+      const cont = document.getElementById('listaTermografia');
+      if (!cont) return;
+
+      if (appState.registros.length === 0) {
+        cont.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 bg-white rounded-2xl border border-dashed border-slate-300">Aún no hay puntos termográficos registrados en esta sede.</div>`;
+        return;
+      }
+
+      cont.innerHTML = appState.registros.map((r, idx) => {
+        const sevClass = getSeveridadBadgeClass(r.severidad);
+        const nivelBadge = r.nivel === 'MT'
+          ? 'bg-rose-700 text-white'
+          : 'bg-blue-700 text-white';
+        const irNames = normalizePhotoArray(r.photosIR).map(p => p.photoName);
+        const visNames = normalizePhotoArray(r.photosVis).map(p => p.photoName);
+        const allPhotoNames = [...irNames, ...visNames];
+
+        return `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-slate-800 text-white">#${idx + 1}</span>
+                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-lg ${nivelBadge}">${r.nivel}</span>
+                <span class="font-bold text-sm text-slate-900">${r.equipo}</span>
+                <span class="text-xs font-semibold text-slate-600">— ${r.componente}</span>
+                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${sevClass}">${r.severidad}</span>
+                <span class="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-lg border border-slate-200">${r.estado}</span>
+              </div>
+
+              <div class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-700">
+                <span><strong>TMAX:</strong> ${r.tmax} °C</span>
+                <span><strong>Tref:</strong> ${r.tref} °C</span>
+                <span><strong>Variación ΔT:</strong> <strong class="${parseFloat(r.deltaT) > 15 ? 'text-rose-700' : (parseFloat(r.deltaT) >= 5 ? 'text-amber-700' : 'text-emerald-700')}">${parseFloat(r.deltaT) >= 0 ? '+' : ''}${r.deltaT} °C</strong></span>
+              </div>
+
+              ${r.obs ? `<p class="text-xs text-slate-500 italic">"${r.obs}"</p>` : ''}
+
+              ${normalizeAudioArray(r).length ? `
+                <div class="flex flex-wrap gap-1.5">
+                  ${normalizeAudioArray(r).map((a, aIdx) => `
+                    <button type="button" onclick="playStoredAudio('${a.audioId}', 'aud_box_${r.id}')" class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">
+                      🎙️ Audio #${aIdx + 1} (${a.audioName})
+                    </button>
+                  `).join('')}
+                </div>
+                <div id="aud_box_${r.id}" class="hidden"></div>
+              ` : ''}
+
+              ${allPhotoNames.length ? `<p class="text-[11px] text-emerald-700 font-semibold">🌡️/📷 ${allPhotoNames.length} imagen(es): ${allPhotoNames.join(' • ')}</p>` : ''}
+            </div>
+
+            <button type="button" onclick="deleteTermoPoint(${idx})" class="self-end sm:self-center text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-3 py-2 rounded-xl">
+              Eliminar
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // LIMPIAR BASE LOCAL PARA NUEVA SEDE
+    // =========================================================================
+    let clearConfirmStep = false;
+    function clearAllDataConfirm() {
+      const btn = document.getElementById('btnConfirmClear');
+      if (!clearConfirmStep) {
+        clearConfirmStep = true;
+        btn.textContent = '¿Seguro? Presiona de nuevo para borrar TODO';
+        setTimeout(() => {
+          clearConfirmStep = false;
+          btn.textContent = 'Borrar todos los datos e iniciar nueva sede';
+        }, 4000);
+        return;
+      }
+
+      if (db) {
+        const tx = db.transaction(['state', 'photos'], 'readwrite');
+        tx.objectStore('state').clear();
+        tx.objectStore('photos').clear();
+      }
+      appState.registros = [];
+      appState.project.nombre = '';
+      appState.project.direccion = '';
+      appState.project.fecha = new Date().toISOString().split('T')[0];
+      appState.project.temp = '';
+      appState.project.carga = '';
+      appState.project.cierre_eval_termica = '';
+      appState.project.cierre_acciones = '';
+      appState.project.sig_inst_data = '';
+      appState.project.sig_cli_presente = false;
+      appState.project.sig_cli_nombre = '';
+      appState.project.sig_cli_cargo = '';
+      appState.project.sig_cli_data = '';
+
+      populateProjectFields();
+      clearSignature('sigInstaller', true);
+      clearSignature('sigClient', true);
+      persistState();
+      renderTermoList();
+      renderPrintableReport();
+      closeModal('modalBackup');
+      clearConfirmStep = false;
+      btn.textContent = 'Borrar todos los datos e iniciar nueva sede';
+      showToast('Base limpia. Lista para nueva sede.');
+    }
+
+    // =========================================================================
+    // LIENZOS DE FIRMA TÁCTIL / STYLUS Y REPORTE PRELIMINAR PDF
+    // =========================================================================
+    function toggleClienteSignature(skipSave) {
+      const checked = document.getElementById('sig_cli_presente').checked;
+      document.getElementById('sigClientBox').classList.toggle('hidden', !checked);
+      document.getElementById('btnClearCliSig').classList.toggle('hidden', !checked);
+      document.getElementById('sigClientDisabledMsg').classList.toggle('hidden', checked);
+      if (checked) {
+        setTimeout(() => resizeSingleCanvas('sigClient', appState.project.sig_cli_data), 30);
+      }
+      if (!skipSave) {
+        saveProjectData();
+        renderPrintableReport();
+      }
+    }
+
+    function initSignaturePads() {
+      setupSignatureCanvas('sigInstaller', 'sig_inst_data');
+      setupSignatureCanvas('sigClient', 'sig_cli_data');
+    }
+
+    function setupSignatureCanvas(canvasId, stateKey) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let drawing = false;
+
+      const getCoords = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: clientX - rect.left,
+          y: clientY - rect.top
+        };
+      };
+
+      const startDraw = (e) => {
+        e.preventDefault();
+        drawing = true;
+        const { x, y } = getCoords(e);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+      };
+
+      const moveDraw = (e) => {
+        if (!drawing) return;
+        e.preventDefault();
+        const { x, y } = getCoords(e);
+        ctx.lineWidth = e.pointerType === 'pen' ? 2.2 : 2.6;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      };
+
+      const endDraw = () => {
+        if (!drawing) return;
+        drawing = false;
+        appState.project[stateKey] = canvas.toDataURL('image/png');
+        persistState();
+        renderPrintableReport();
+      };
+
+      canvas.addEventListener('pointerdown', startDraw);
+      canvas.addEventListener('pointermove', moveDraw);
+      window.addEventListener('pointerup', endDraw);
+    }
+
+    function resizeSingleCanvas(canvasId, savedDataUrl) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas || canvas.offsetWidth === 0) return;
+      const ratio = Math.max(window.devicePixelRatio || 1, 1);
+      const w = canvas.offsetWidth;
+      const h = canvas.offsetHeight;
+      canvas.width = w * ratio;
+      canvas.height = h * ratio;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(ratio, ratio);
+      if (savedDataUrl) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, w, h);
+        img.src = savedDataUrl;
+      }
+    }
+
+    function resizeSignatureCanvases() {
+      resizeSingleCanvas('sigInstaller', appState.project.sig_inst_data);
+      if (appState.project.sig_cli_presente) {
+        resizeSingleCanvas('sigClient', appState.project.sig_cli_data);
+      }
+    }
+
+    function clearSignature(canvasId, skipSave) {
+      const canvas = document.getElementById(canvasId);
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      const key = canvasId === 'sigInstaller' ? 'sig_inst_data' : 'sig_cli_data';
+      appState.project[key] = '';
+      if (!skipSave) {
+        persistState();
+        renderPrintableReport();
+      }
+    }
+
+    function renderPrintableReport() {
+      const area = document.getElementById('printReportArea');
+      if (!area) return;
+      const p = appState.project;
+
+      const registrosHtml = appState.registros.length === 0
+        ? `<tr><td colspan="7" class="border border-slate-300 px-2 py-3 text-center text-slate-400">Sin registros termográficos ingresados</td></tr>`
+        : appState.registros.map((r, i) => {
+          const sevColor = r.severidad === 'Normal'
+            ? 'text-emerald-700'
+            : (r.severidad === 'Precaución' ? 'text-amber-700' : 'text-rose-700');
+          return `
+            <tr>
+              <td class="border border-slate-300 px-2 py-1.5 text-center font-bold">${i + 1}</td>
+              <td class="border border-slate-300 px-2 py-1.5">
+                <span class="font-bold">[${r.nivel}] ${r.equipo}</span> — ${r.componente}
+                ${r.obs ? `<br><span class="text-[10px] text-slate-500 italic">${r.obs}</span>` : ''}
+              </td>
+              <td class="border border-slate-300 px-2 py-1.5 text-center font-semibold">${r.tmax} °C</td>
+              <td class="border border-slate-300 px-2 py-1.5 text-center">${r.tref} °C</td>
+              <td class="border border-slate-300 px-2 py-1.5 text-center font-bold">${parseFloat(r.deltaT) >= 0 ? '+' : ''}${r.deltaT} °C</td>
+              <td class="border border-slate-300 px-2 py-1.5 text-center font-extrabold ${sevColor}">${r.severidad}</td>
+              <td class="border border-slate-300 px-2 py-1.5 text-center font-semibold">${r.estado}</td>
+            </tr>
+          `;
+        }).join('');
+
+      area.innerHTML = `
+        <!-- Encabezado Formal -->
+        <div class="flex flex-wrap items-start justify-between border-b-2 border-slate-900 pb-3 gap-2">
+          <div>
+            <p class="text-xs font-extrabold tracking-widest text-blue-700 uppercase">MHC Ingeniería Eléctrica SpA</p>
+            <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">INFORME PRELIMINAR • PRO-MHC-09 (INSPECCIÓN TERMOGRÁFICA BT / MT)</h3>
+            <p class="text-xs text-slate-600">Pliego Técnico Normativo RIC N° 19 • Estándares IEEE / IEC</p>
+          </div>
+          <div class="text-right text-xs">
+            <p><strong>Fecha:</strong> ${p.fecha || '-'}</p>
+            <p><strong>Temp. Amb.:</strong> ${p.temp ? p.temp + ' °C' : '-'}</p>
+            <p><strong>Carga Reg.:</strong> ${p.carga ? p.carga + ' % In' : '-'} (${p.estabilizacion || '30'} min)</p>
+          </div>
+        </div>
+
+        <!-- Antecedentes Generales -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <p><strong>Proyecto / Obra:</strong> ${p.nombre || 'No especificado'}</p>
+          <p><strong>Cliente / Mandante:</strong> ${p.cliente || 'No especificado'}</p>
+          <p><strong>Ubicación / Dirección:</strong> ${p.direccion || 'No especificada'}</p>
+          <p><strong>Personal Responsable:</strong> ${p.responsable || '-'}</p>
+          <p class="sm:col-span-2"><strong>Condiciones de Entorno:</strong> ${p.entorno || '-'}</p>
+        </div>
+
+        <!-- Tabla Cámara Termográfica -->
+        <div>
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">1. Cámara Termográfica y Parámetros Ópticos</h4>
+          <table class="w-full text-[11px] border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-left">
+                <th class="border border-slate-300 px-2 py-1">Cámara Termográfica</th>
+                <th class="border border-slate-300 px-2 py-1">N° Serie</th>
+                <th class="border border-slate-300 px-2 py-1">Emisividad Config.</th>
+                <th class="border border-slate-300 px-2 py-1">Calibración Vigente</th>
+                <th class="border border-slate-300 px-2 py-1">Ente / Fecha Cal.</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="border border-slate-300 px-2 py-1 font-semibold">${p.cam_modelo || '-'}</td>
+                <td class="border border-slate-300 px-2 py-1">${p.cam_serie || '-'}</td>
+                <td class="border border-slate-300 px-2 py-1 font-bold">${p.cam_emisividad || '0.95'}</td>
+                <td class="border border-slate-300 px-2 py-1">${p.cam_cal_vigente || 'Sí'}</td>
+                <td class="border border-slate-300 px-2 py-1">${[p.cam_ente, p.cam_fecha_cal].filter(Boolean).join(' • ') || '-'}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Tabla de Registro Termográfico -->
+        <div class="overflow-x-auto">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">2. Tabla de Registro de Inspección Termográfica (BT / MT) — (${appState.registros.length})</h4>
+          <table class="w-full text-[11px] border-collapse">
+            <thead>
+              <tr class="bg-slate-100">
+                <th class="border border-slate-300 px-2 py-1">N°</th>
+                <th class="border border-slate-300 px-2 py-1 text-left">Identificación Equipo | Tablero | Componente (BT - MT)</th>
+                <th class="border border-slate-300 px-2 py-1">Temp. Máx (TMAX)</th>
+                <th class="border border-slate-300 px-2 py-1">Temp. Ref (Tref)</th>
+                <th class="border border-slate-300 px-2 py-1">Variación (ΔT)</th>
+                <th class="border border-slate-300 px-2 py-1">Nivel Anomalía</th>
+                <th class="border border-slate-300 px-2 py-1">Estado / Validación</th>
+              </tr>
+            </thead>
+            <tbody>${registrosHtml}</tbody>
+          </table>
+        </div>
+
+        <!-- Análisis Técnico y Conclusiones -->
+        <div class="text-xs space-y-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <p><strong>Evaluación General del Comportamiento Térmico (Sistemas de BT y MT):</strong><br>${p.cierre_eval_termica || 'Sin observaciones adicionales registradas.'}</p>
+          <p><strong>Acciones Correctivas y Recomendaciones:</strong><br>${p.cierre_acciones || 'Sin acciones correctivas adicionales registradas.'}</p>
+        </div>
+
+        <!-- Bloque de Firmas -->
+        <div class="grid ${p.sig_cli_presente ? 'grid-cols-2' : 'grid-cols-1 max-w-sm mx-auto'} gap-6 pt-4">
+          <div class="text-center border-t border-slate-400 pt-2">
+            <p class="text-[10px] font-bold uppercase text-slate-500 mb-1">Medición Efectuada Por</p>
+            <div class="h-24 flex items-center justify-center">
+              ${p.sig_inst_data ? `<img src="${p.sig_inst_data}" alt="Firma Instalador" class="max-h-24 object-contain" />` : '<span class="text-[11px] text-slate-400 italic">[Sin firma digital]</span>'}
+            </div>
+            <p class="text-xs font-bold text-slate-900">${p.sig_inst_nombre || 'Manuel Hernández Cárcamo'}</p>
+            <p class="text-[11px] text-slate-600">${p.sig_inst_cargo || 'Responsable Técnico MHC Ingeniería'}</p>
+          </div>
+
+          ${p.sig_cli_presente ? `
+          <div class="text-center border-t border-slate-400 pt-2">
+            <p class="text-[10px] font-bold uppercase text-slate-500 mb-1">V°B° / Cliente / Mandante</p>
+            <div class="h-24 flex items-center justify-center">
+              ${p.sig_cli_data ? `<img src="${p.sig_cli_data}" alt="Firma Cliente" class="max-h-24 object-contain" />` : '<span class="text-[11px] text-slate-400 italic">[Sin firma cliente]</span>'}
+            </div>
+            <p class="text-xs font-bold text-slate-900">${p.sig_cli_nombre || 'Representante Mandante'}</p>
+            <p class="text-[11px] text-slate-600">${p.sig_cli_cargo || p.cliente || 'V°B° Cliente / Mandante'}</p>
+          </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function triggerPrintPDF() {
+      renderPrintableReport();
+      setTimeout(() => {
+        window.print();
+      }, 150);
+    }
+
+    // =========================================================================
+    // EXPORTACIÓN CONSOLIDADA EN .ZIP (EXCEL MULTIPESTAÑA + FOTOS + AUDIOS)
+    // =========================================================================
+    async function exportPackageZIP() {
+      const btn = document.getElementById('btnExportZip');
+      btn.disabled = true;
+      btn.textContent = 'Generando ZIP...';
+
+      try {
+        const p = appState.project;
+        const sedeClean = sanitizeFileName(p.nombre || 'Sede_MHC');
+        const fechaClean = p.fecha || new Date().toISOString().split('T')[0];
+
+        const wb = XLSX.utils.book_new();
+
+        // Hoja 1: Datos Sede y Cámara Termográfica
+        const wsResumenData = [
+          ['MHC INGENIERÍA ELÉCTRICA SpA - PRO-MHC-09 INSPECCIÓN Y ANÁLISIS TERMOGRÁFICO (BT / MT)'],
+          ['Proyecto / Obra', p.nombre, 'Fecha Inspección', p.fecha],
+          ['Cliente / Mandante', p.cliente, 'Temperatura Ambiente (°C)', p.temp],
+          ['Ubicación / Dirección', p.direccion, 'Carga Registrada (% In)', p.carga],
+          ['Personal Responsable', p.responsable, 'Estabilización Térmica (min)', p.estabilizacion],
+          ['Control Entorno / Factores Externos', p.entorno, 'Cliente Presente Firma', p.sig_cli_presente ? `${p.sig_cli_nombre} (${p.sig_cli_cargo})` : 'No presente'],
+          ['Evaluación Comportamiento Térmico', p.cierre_eval_termica || '', 'Acciones Correctivas', p.cierre_acciones || ''],
+          [],
+          ['CÁMARA TERMOGRÁFICA Y CALIBRACIÓN'],
+          ['Marca / Modelo Cámara', 'N° de Serie', 'Emisividad Configurada', 'Calibración Vigente', 'Ente Certificador', 'Fecha Certificación'],
+          [p.cam_modelo, p.cam_serie, p.cam_emisividad, p.cam_cal_vigente, p.cam_ente, p.cam_fecha_cal]
+        ];
+        const wsResumen = XLSX.utils.aoa_to_sheet(wsResumenData);
+        XLSX.utils.book_append_sheet(wb, wsResumen, '1_Datos_Sede_Camara');
+
+        // Hoja 2: Registro Termográfico BT / MT
+        const wsTermoRows = appState.registros.map((r, i) => ({
+          'N°': i + 1,
+          'Nivel Tensión': r.nivel,
+          'Equipo / Tablero': r.equipo,
+          'Componente Inspeccionado': r.componente,
+          'Temperatura Máxima TMAX (°C)': r.tmax,
+          'Temperatura Referencia Tref (°C)': r.tref,
+          'Variación Temperatura ΔT (°C)': r.deltaT,
+          'Nivel de Anomalía / Diagnóstico': r.severidad,
+          'Estado / Validación': r.estado,
+          'Observaciones': r.obs,
+          'Archivo Termograma IR': normalizePhotoArray(r.photosIR).map(x => x.photoName).join(', ') || 'Sin IR',
+          'Archivo Foto Visual': normalizePhotoArray(r.photosVis).map(x => x.photoName).join(', ') || 'Sin Visual',
+          'Nota de Voz': r.audioName || 'Sin audio'
+        }));
+        const wsTermo = XLSX.utils.json_to_sheet(wsTermoRows.length ? wsTermoRows : [{ 'Info': 'Sin registros termográficos' }]);
+        XLSX.utils.book_append_sheet(wb, wsTermo, '2_PRO-MHC-09_Termografia');
+
+        const excelBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+
+        // Empaquetar en ZIP con JSZip
+        const zip = new JSZip();
+        const rootFolderName = `${sedeClean}_${fechaClean}_PRO_MHC_09_Termografia`;
+        const rootFolder = zip.folder(rootFolderName);
+        const photosFolder = rootFolder.folder('Fotos');
+        const audiosFolder = rootFolder.folder('Audios');
+
+        rootFolder.file(`PRO_MHC_09_Termografia_${sedeClean}_${fechaClean}.xlsx`, excelBuffer);
+
+        const allPhotoRefs = appState.registros.flatMap(r => [
+          ...normalizePhotoArray(r.photosIR),
+          ...normalizePhotoArray(r.photosVis)
+        ]);
+
+        for (const item of allPhotoRefs) {
+          const photoRecord = await getPhotoFromDB(item.photoId);
+          if (photoRecord && photoRecord.blob) {
+            photosFolder.file(item.photoName, photoRecord.blob);
+          }
+        }
+
+        const allAudioRefs = appState.registros.flatMap(r => normalizeAudioArray(r));
+
+        for (const item of allAudioRefs) {
+          const audioRecord = await getPhotoFromDB(item.audioId);
+          if (audioRecord && audioRecord.blob) {
+            audiosFolder.file(item.audioName, audioRecord.blob);
+          }
+        }
+
+        if (p.sig_inst_data && p.sig_inst_data.includes(',')) {
+          rootFolder.file(`Firma_Instalador_${sedeClean}.png`, p.sig_inst_data.split(',')[1], { base64: true });
+        }
+        if (p.sig_cli_presente && p.sig_cli_data && p.sig_cli_data.includes(',')) {
+          rootFolder.file(`Firma_Cliente_${sedeClean}.png`, p.sig_cli_data.split(',')[1], { base64: true });
+        }
+
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(zipBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${rootFolderName}.zip`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showToast(`✓ Paquete ${rootFolderName}.zip descargado`);
+      } catch (err) {
+        console.error(err);
+        showToast('Error al generar ZIP. Revisa los datos.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg> Exportar ZIP`;
+      }
+    }
+
+    // Iniciar aplicación al cargar ventana
+    window.onload = loadInitialState;
+  </script>
+</body>
+</html>
