@@ -61,15 +61,15 @@
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
-  <!-- Barra Superior Fija (Logo Blanco) -->
-  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+  <!-- Barra Superior Fija (Logo Blanco sobre Banner Azul/Oscuro) -->
+  <header class="bg-blue-950 text-white sticky top-0 z-30 shadow-md">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-3 min-w-0">
         <!-- Logo MHC Blanco en Banner Superior -->
         <img src="./Logo MHC SpA Blanco.png" alt="MHC Ingeniería Eléctrica SpA" class="h-10 w-auto object-contain shrink-0 border-0 bg-transparent" />
         <div class="min-w-0">
           <h1 class="text-sm sm:text-base font-bold leading-tight truncate">PRO-MHC-11 • Medición de Corrientes de Fuga</h1>
-          <p class="text-[11px] text-slate-300 flex items-center gap-1.5">
+          <p class="text-[11px] text-blue-200 flex items-center gap-1.5">
             <span id="saveIndicator" class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
             <span id="saveStatusText">Autoguardado local listo</span>
           </p>
@@ -77,7 +77,7 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        <button type="button" onclick="openModal('modalBackup')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700 transition">
+        <button type="button" onclick="openModal('modalBackup')" class="bg-blue-900 hover:bg-blue-800 text-blue-100 px-3 py-2 rounded-xl text-xs font-semibold border border-blue-800 transition">
           Gestión / Limpiar
         </button>
         <button type="button" onclick="exportPackageZIP()" id="btnExportZip" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold shadow transition flex items-center gap-1.5">
@@ -509,7 +509,7 @@
         </div>
       </div>
 
-      <!-- Vista Preliminar Imprimible (Logo Azul) -->
+      <!-- Vista Preliminar Imprimible sobre Hoja Blanca (Logo Azul) -->
       <div id="printReportArea" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 text-slate-900 space-y-5"></div>
     </section>
 
@@ -1450,7 +1450,7 @@
         `).join('');
 
       area.innerHTML = `
-        <!-- Encabezado Formal con Logo MHC Azul -->
+        <!-- Encabezado Formal sobre Hoja Blanca con Logo MHC Azul -->
         <div class="flex flex-wrap items-start justify-between border-b-2 border-slate-900 pb-3 gap-3">
           <div class="flex flex-wrap items-center gap-3">
             <img src="./Logo MHC SpA.jpg" alt="MHC Ingeniería Eléctrica SpA" class="h-10 w-auto object-contain shrink-0 border-0 bg-transparent" />
