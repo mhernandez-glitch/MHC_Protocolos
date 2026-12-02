@@ -27,10 +27,24 @@
       touch-action: none;
       cursor: crosshair;
     }
+    .logo-pdf-white {
+      display: none;
+    }
     @media print {
       body { background: #ffffff !important; }
       header, nav, #tabProyecto, #tabMediciones, #cierreControls, #toast, #modalBackup {
         display: none !important;
+      }
+      .logo-pdf-dark {
+        display: none !important;
+      }
+      .logo-pdf-white {
+        display: inline-block !important;
+        background: #0a132c !important;
+        padding: 6px 10px !important;
+        border-radius: 8px !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
       }
       #tabCierre {
         display: block !important;
@@ -48,46 +62,11 @@
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
-  <!-- Barra Superior Fija -->
+  <!-- Barra Superior Fija (Logo Azul MHC) -->
   <header class="bg-[#0a132c] text-white sticky top-0 z-30 shadow-md">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-3">
-        <!-- Logo Oficial MHC Ingeniería Eléctrica SpA (Versión Fondo Azul Oscuro) -->
-        <div class="shrink-0">
-          <svg class="h-10 sm:h-11 w-auto" viewBox="0 0 265 82" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="mhcBoltGradDark" x1="20" y1="8" x2="62" y2="74" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#22d3ee"/>
-                <stop offset="55%" stop-color="#0ea5e9"/>
-                <stop offset="100%" stop-color="#1d4ed8"/>
-              </linearGradient>
-            </defs>
-            <!-- Pistas de circuito izquierda -->
-            <g stroke="#0ea5e9" stroke-width="1.6" stroke-linecap="round">
-              <path d="M35 20L26 11H21"/><circle cx="19" cy="11" r="2"/>
-              <path d="M31 28H15"/><circle cx="12.5" cy="28" r="2"/>
-              <path d="M28 36H11"/><circle cx="8.5" cy="36" r="2"/>
-              <path d="M26 44H15L10 49H7"/><circle cx="5" cy="49" r="2"/>
-              <path d="M33 53H22L16 59H11"/><circle cx="8.5" cy="59" r="2"/>
-              <path d="M35 61L26 70H21"/><circle cx="19" cy="70" r="2"/>
-            </g>
-            <!-- Pistas de circuito derecha -->
-            <g stroke="#0ea5e9" stroke-width="1.6" stroke-linecap="round">
-              <path d="M51 20L60 11H65"/><circle cx="67" cy="11" r="2"/>
-              <path d="M55 28H71"/><circle cx="73.5" cy="28" r="2"/>
-              <path d="M58 36H75"/><circle cx="77.5" cy="36" r="2"/>
-              <path d="M56 44H69L74 49H77"/><circle cx="79" cy="49" r="2"/>
-              <path d="M51 53H63L69 59H74"/><circle cx="76.5" cy="59" r="2"/>
-              <path d="M49 61L58 70H63"/><circle cx="65" cy="70" r="2"/>
-            </g>
-            <!-- Rayo MHC -->
-            <path d="M49 6L23 44H41L34 76L63 36H45L49 6Z" fill="url(#mhcBoltGradDark)"/>
-            <!-- Texto MHC Ingeniería Eléctrica SpA -->
-            <text x="64" y="45" fill="#ffffff" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="31" letter-spacing="1">MHC</text>
-            <text x="65" y="59" fill="#e2e8f0" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="9.2" letter-spacing="1.8">INGENIERÍA ELÉCTRICA</text>
-            <text x="65" y="71" fill="#e2e8f0" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="9.2" letter-spacing="1.8">SPA</text>
-          </svg>
-        </div>
+        <img src="./Logo MHC SpA.jpg" alt="MHC Ingeniería Eléctrica SpA" class="h-10 sm:h-11 w-auto object-contain shrink-0 border-0 bg-transparent" />
         <div class="border-l border-slate-700 pl-3">
           <h1 class="text-xs sm:text-sm font-bold leading-tight text-emerald-300">PRO-MHC-01 • SPAT 62%</h1>
           <p class="text-[11px] text-slate-300 flex items-center gap-1.5">
@@ -116,13 +95,13 @@
     <nav class="bg-white text-slate-600 border-b border-slate-200 overflow-x-auto no-scrollbar">
       <div class="max-w-6xl mx-auto flex">
         <button onclick="switchTab('tabProyecto')" id="btn-tabProyecto" class="tab-active flex-1 min-w-[140px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
-          1. Sede & Telurómetro
+1. Sede & Telurómetro
         </button>
         <button onclick="switchTab('tabMediciones')" id="btn-tabMediciones" class="flex-1 min-w-[165px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
-          2. Mallas & Curva 62% (<span id="countMallas">0</span>)
+2. Mallas & Curva 62% (<span id="countMallas">0</span>)
         </button>
         <button onclick="switchTab('tabCierre')" id="btn-tabCierre" class="flex-1 min-w-[145px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap text-indigo-700">
-          3. Cierre & PDF
+3. Cierre & PDF
         </button>
       </div>
     </nav>
@@ -141,9 +120,8 @@
             <h2 class="text-base sm:text-lg font-bold text-slate-900">Antecedentes de la Obra y Condiciones de Terreno</h2>
             <p class="text-xs text-slate-500">Protocolo PRO-MHC-01 • Pliego Técnico RIC N° 06 / IEEE Std 81.</p>
           </div>
-          <!-- Carga opcional de Logo Corporativo PNG/JPG -->
           <label class="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold py-1.5 px-3 cursor-pointer text-xs">
-            🖼️ <span id="lbl_custom_logo">Logo MHC (SVG activo)</span>
+            🖼️ <span id="lbl_custom_logo">Logo PDF Blanco (opcional)</span>
             <input type="file" id="inp_custom_logo" accept="image/*" onchange="onCustomLogoUpload(event)" class="hidden" />
           </label>
         </div>
@@ -222,7 +200,7 @@
           <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Telurómetro de 3 Polos / Caída de Potencial</span>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Marca / Modelo</label>
-            <input type="text" id="inst_modelo" oninput="saveProjectData()" value="Telurómetro AEMC 6471" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 outline-none font-semibold" />
+            <input type="text" id="inst_modelo" oninput="saveProjectData(); renderConnectionDiagram();" value="Telurómetro AEMC 6471" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 outline-none font-semibold" />
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div>
@@ -262,6 +240,20 @@
          PESTAÑA 2: MEDICIÓN SPAT 62% Y CURVA DE ESTABILIZACIÓN
          ========================================================= -->
     <section id="tabMediciones" class="hidden space-y-4">
+      <!-- Diagrama de Conexión del Telurómetro (EXCLUSIVO DE ESTA PESTAÑA / SEGUNDA HOJA) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">Esquema de Conexión en Terreno — Método del 62% (3 Polos)</h3>
+            <p class="text-xs text-slate-500">Referencia visual de bornes <strong class="text-amber-700">E / C1</strong> (Malla), <strong class="text-blue-700">P / P2</strong> (Estaca Potencial al 62%) y <strong class="text-emerald-700">H / C2</strong> (Estaca Corriente al 100%, $Z \ge 6 \times D$).</p>
+          </div>
+          <span class="text-[11px] font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">IEEE Std 81 / RIC N° 06</span>
+        </div>
+        <div id="connectionDiagramBox" class="rounded-xl border border-slate-200 bg-slate-50 p-2 overflow-x-auto">
+          <!-- Renderizado por renderConnectionDiagram() -->
+        </div>
+      </div>
+
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
@@ -272,7 +264,6 @@
         </div>
 
         <form onsubmit="addMalla(event)" class="space-y-4">
-          <!-- Identificación, Geometría y Foto de Escotilla / Cámara -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Identificación SPAT / Malla *</label>
@@ -303,7 +294,6 @@
             </div>
           </div>
 
-          <!-- Cálculo Geométrico Destacado (D y d >= 6D) + Foto Disposición Estacas -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 bg-emerald-50 p-4 rounded-2xl border-2 border-emerald-300 items-center">
             <div class="lg:col-span-5 flex items-center justify-between sm:justify-start gap-4 bg-white p-3 rounded-xl border border-emerald-200 shadow-xs">
               <div>
@@ -329,7 +319,6 @@
             </div>
           </div>
 
-          <!-- Tabla de Lecturas por Distancia (Triada Obligatoria 52%-62%-72% con Foto Obligatoria debajo de cada ingreso) -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
             <div class="lg:col-span-6 space-y-3">
               <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-3.5 space-y-3">
@@ -342,7 +331,6 @@
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  <!-- Punto 52% -->
                   <div class="bg-white p-2.5 rounded-xl border border-slate-200 space-y-2">
                     <label class="block text-xs font-bold text-slate-700">52% (<span id="lbl_d52">0.0m</span>) *</label>
                     <input type="number" min="0" step="0.01" id="m_r52" required oninput="enforceNonNegative(this); recalcGeometryAndChart();" placeholder="Ω *" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 bg-slate-50 focus:bg-white outline-none font-bold" />
@@ -352,7 +340,6 @@
                     </label>
                   </div>
 
-                  <!-- Punto 62% Oficial -->
                   <div class="bg-emerald-50/70 p-2.5 rounded-xl border-2 border-emerald-500 space-y-2">
                     <label class="block text-xs font-extrabold text-emerald-900">62% Oficial (<span id="lbl_d62">0.0m</span>) *</label>
                     <input type="number" min="0" step="0.01" id="m_r62" required oninput="enforceNonNegative(this); recalcGeometryAndChart();" placeholder="Ω *" class="w-full rounded-xl border-2 border-emerald-500 px-2.5 py-2 bg-white outline-none font-black text-emerald-950" />
@@ -362,7 +349,6 @@
                     </label>
                   </div>
 
-                  <!-- Punto 72% -->
                   <div class="bg-white p-2.5 rounded-xl border border-slate-200 space-y-2">
                     <label class="block text-xs font-bold text-slate-700">72% (<span id="lbl_d72">0.0m</span>) *</label>
                     <input type="number" min="0" step="0.01" id="m_r72" required oninput="enforceNonNegative(this); recalcGeometryAndChart();" placeholder="Ω *" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 bg-slate-50 focus:bg-white outline-none font-bold" />
@@ -374,7 +360,6 @@
                 </div>
               </div>
 
-              <!-- Puntos Adicionales para Trazar Curva Completa (10% a 90%) -->
               <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
                 <span class="text-xs font-bold text-slate-700 block">Puntos Adicionales de Curva (Opcionales para perfil completo)</span>
                 <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
@@ -406,7 +391,6 @@
               </div>
             </div>
 
-            <!-- Gráfico en Tiempo Real de Curva de Caída de Potencial y Zona de Estabilización -->
             <div class="lg:col-span-6 bg-slate-900 text-white rounded-2xl p-3.5 shadow-inner space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs font-bold text-emerald-400">Curva de Caída de Potencial (Vista en Vivo)</span>
@@ -414,16 +398,13 @@
                   Ingresa lecturas 52% - 62% - 72%
                 </span>
               </div>
-              <div id="liveCurveContainer" class="bg-white rounded-xl p-2 text-slate-900">
-                <!-- SVG dinámico -->
-              </div>
+              <div id="liveCurveContainer" class="bg-white rounded-xl p-2 text-slate-900"></div>
               <p id="live_plateau_detail" class="text-[11px] text-slate-300 leading-snug">
                 La franja verde indica la zona teórica de meseta (52% a 72% de Z). Una variación ≤ 5% entre 52%, 62% y 72% confirma estabilización.
               </p>
             </div>
           </div>
 
-          <!-- Estado, Criterio SEC y Observación + Audio (Corregido ancho completo y legible) -->
           <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-slate-100">
             <div class="md:col-span-4">
               <label class="block text-xs font-bold text-slate-700 mb-1">Criterio Aceptación SEC / Proyecto</label>
@@ -456,7 +437,6 @@
         </form>
       </div>
 
-      <!-- Lista de Mallas Guardadas -->
       <div id="listaMallas" class="space-y-3"></div>
     </section>
 
@@ -482,7 +462,6 @@
           </div>
         </div>
 
-        <!-- Panel de Firmas -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
             <div class="flex items-center justify-between">
@@ -542,7 +521,6 @@
         </div>
       </div>
 
-      <!-- Vista Preliminar Imprimible -->
       <div id="printReportArea" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 text-slate-900 space-y-5"></div>
     </section>
 
@@ -573,9 +551,6 @@
   </div>
 
   <script>
-    // =========================================================================
-    // ESTADO GLOBAL, BASE DE DATOS LOCAL (INDEXEDDB) Y UTILIDADES BASE
-    // =========================================================================
     const DB_NAME = 'MHC_PRO01_SPAT62_DB_v1';
     const DB_VERSION = 1;
     let db = null;
@@ -617,17 +592,10 @@
         const req = indexedDB.open(DB_NAME, DB_VERSION);
         req.onupgradeneeded = (e) => {
           const database = e.target.result;
-          if (!database.objectStoreNames.contains('state')) {
-            database.createObjectStore('state', { keyPath: 'id' });
-          }
-          if (!database.objectStoreNames.contains('photos')) {
-            database.createObjectStore('photos', { keyPath: 'id' });
-          }
+          if (!database.objectStoreNames.contains('state')) database.createObjectStore('state', { keyPath: 'id' });
+          if (!database.objectStoreNames.contains('photos')) database.createObjectStore('photos', { keyPath: 'id' });
         };
-        req.onsuccess = (e) => {
-          db = e.target.result;
-          resolve(db);
-        };
+        req.onsuccess = (e) => { db = e.target.result; resolve(db); };
         req.onerror = (e) => reject(e.target.error);
       });
     }
@@ -636,8 +604,7 @@
       try {
         await initDB();
         const tx = db.transaction('state', 'readonly');
-        const store = tx.objectStore('state');
-        const req = store.get('main');
+        const req = tx.objectStore('state').get('main');
         req.onsuccess = () => {
           if (req.result && req.result.data) {
             appState = {
@@ -649,6 +616,7 @@
           populateProjectFields();
           initSignaturePads();
           onGeomTypeChange();
+          renderConnectionDiagram();
           renderMallasList();
           renderPrintableReport();
           updateCounters();
@@ -659,6 +627,7 @@
         populateProjectFields();
         initSignaturePads();
         onGeomTypeChange();
+        renderConnectionDiagram();
         renderMallasList();
         renderPrintableReport();
         updateCounters();
@@ -719,7 +688,10 @@
       if (activeEl) activeEl.classList.remove('hidden');
       if (activeBtn) activeBtn.classList.add('tab-active');
 
-      if (tabId === 'tabMediciones') recalcGeometryAndChart();
+      if (tabId === 'tabMediciones') {
+        renderConnectionDiagram();
+        recalcGeometryAndChart();
+      }
       if (tabId === 'tabCierre') {
         resizeSignatureCanvases();
         renderPrintableReport();
@@ -755,21 +727,16 @@
     }
 
     function enforceNonNegative(el) {
-      if (el && el.value !== '' && parseFloat(el.value) < 0) {
-        el.value = '0';
-      }
+      if (el && el.value !== '' && parseFloat(el.value) < 0) el.value = '0';
     }
 
     function onClienteSelectChange() {
       const sel = document.getElementById('proj_cliente_sel');
       const inp = document.getElementById('proj_cliente');
       if (sel.value === 'Otro') {
-        inp.value = '';
-        inp.classList.remove('hidden');
-        inp.focus();
+        inp.value = ''; inp.classList.remove('hidden'); inp.focus();
       } else {
-        inp.value = sel.value;
-        inp.classList.add('hidden');
+        inp.value = sel.value; inp.classList.add('hidden');
       }
       saveProjectData();
     }
@@ -778,12 +745,9 @@
       const sel = document.getElementById('proj_responsable_sel');
       const inp = document.getElementById('proj_responsable');
       if (sel.value === 'Otro') {
-        inp.value = '';
-        inp.classList.remove('hidden');
-        inp.focus();
+        inp.value = ''; inp.classList.remove('hidden'); inp.focus();
       } else {
-        inp.value = sel.value;
-        inp.classList.add('hidden');
+        inp.value = sel.value; inp.classList.add('hidden');
       }
       saveProjectData();
     }
@@ -794,53 +758,92 @@
       const reader = new FileReader();
       reader.onload = (e) => {
         appState.project.customLogoData = e.target.result;
-        document.getElementById('lbl_custom_logo').textContent = '✓ Logo cargado';
+        document.getElementById('lbl_custom_logo').textContent = '✓ Logo PDF cargado';
         saveProjectData();
         renderPrintableReport();
-        showToast('Logo corporativo actualizado');
+        showToast('Logo blanco para PDF/exportación cargado');
       };
       reader.readAsDataURL(file);
     }
 
-    function getMHCLogoHTML() {
+    // Logo para reporte/PDF: usa logo azul en pantalla y logo blanco al imprimir/exportar
+    function getReportLogoHTML() {
       if (appState.project.customLogoData) {
-        return `<img src="${appState.project.customLogoData}" alt="Logo MHC" class="h-14 w-auto object-contain" />`;
+        return `
+          <img src="./Logo MHC SpA.jpg" alt="MHC Ingeniería Eléctrica SpA" class="logo-pdf-dark h-12 w-auto object-contain border-0 bg-transparent" />
+          <img src="${appState.project.customLogoData}" alt="MHC Ingeniería Eléctrica SpA" class="logo-pdf-white h-12 w-auto object-contain" />
+        `;
       }
       return `
-        <svg class="h-12 w-auto" viewBox="0 0 265 82" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="mhcBoltGradLight" x1="20" y1="8" x2="62" y2="74" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#0ea5e9"/>
-              <stop offset="60%" stop-color="#1d4ed8"/>
-              <stop offset="100%" stop-color="#0a132c"/>
-            </linearGradient>
-          </defs>
-          <g stroke="#0284c7" stroke-width="1.6" stroke-linecap="round">
-            <path d="M35 20L26 11H21"/><circle cx="19" cy="11" r="2"/>
-            <path d="M31 28H15"/><circle cx="12.5" cy="28" r="2"/>
-            <path d="M28 36H11"/><circle cx="8.5" cy="36" r="2"/>
-            <path d="M26 44H15L10 49H7"/><circle cx="5" cy="49" r="2"/>
-            <path d="M33 53H22L16 59H11"/><circle cx="8.5" cy="59" r="2"/>
-            <path d="M35 61L26 70H21"/><circle cx="19" cy="70" r="2"/>
-          </g>
-          <g stroke="#0284c7" stroke-width="1.6" stroke-linecap="round">
-            <path d="M51 20L60 11H65"/><circle cx="67" cy="11" r="2"/>
-            <path d="M55 28H71"/><circle cx="73.5" cy="28" r="2"/>
-            <path d="M58 36H75"/><circle cx="77.5" cy="36" r="2"/>
-            <path d="M56 44H69L74 49H77"/><circle cx="79" cy="49" r="2"/>
-            <path d="M51 53H63L69 59H74"/><circle cx="76.5" cy="59" r="2"/>
-            <path d="M49 61L58 70H63"/><circle cx="65" cy="70" r="2"/>
-          </g>
-          <path d="M49 6L23 44H41L34 76L63 36H45L49 6Z" fill="url(#mhcBoltGradLight)"/>
-          <text x="64" y="45" fill="#0a132c" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="31" letter-spacing="1">MHC</text>
-          <text x="65" y="59" fill="#334155" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="9.2" letter-spacing="1.8">INGENIERÍA ELÉCTRICA</text>
-          <text x="65" y="71" fill="#334155" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="9.2" letter-spacing="1.8">SPA</text>
+        <img src="./Logo MHC SpA.jpg" alt="MHC Ingeniería Eléctrica SpA" class="logo-pdf-dark h-12 w-auto object-contain border-0 bg-transparent" />
+        <img src="./Logo MHC SpA.jpg" alt="MHC Ingeniería Eléctrica SpA" class="logo-pdf-white h-12 w-auto object-contain" />
+      `;
+    }
+
+    // =========================================================================
+    // DIAGRAMA DE CONEXIÓN CORREGIDO (SIN SOLAPAMIENTO EN E: MALLA / BORNE)
+    // =========================================================================
+    function renderConnectionDiagram() {
+      const box = document.getElementById('connectionDiagramBox');
+      if (!box) return;
+      const modelo = appState.project.inst_modelo || 'Telurómetro AEMC 6471';
+
+      box.innerHTML = `
+        <svg viewBox="0 0 920 265" class="w-full min-w-[680px] h-auto block" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="920" height="265" rx="12" fill="#f8fafc"/>
+
+          <!-- Caja Telurómetro 3 Polos -->
+          <rect x="28" y="16" width="236" height="106" rx="14" fill="#0a132c"/>
+          <text x="146" y="37" text-anchor="middle" fill="#34d399" font-size="11" font-weight="800" font-family="Inter, Arial, sans-serif">TELURÓMETRO 3 POLOS</text>
+          <text x="146" y="52" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="600" font-family="Inter, Arial, sans-serif">${modelo}</text>
+
+          <!-- Bornes E/C1, P/P2, H/C2 -->
+          <rect x="42" y="64" width="62" height="44" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+          <text x="73" y="82" text-anchor="middle" fill="#92400e" font-size="11" font-weight="800" font-family="Inter, Arial, sans-serif">E / C1</text>
+          <text x="73" y="97" text-anchor="middle" fill="#b45309" font-size="9.5" font-weight="700" font-family="Inter, Arial, sans-serif">Malla</text>
+
+          <rect x="115" y="64" width="62" height="44" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+          <text x="146" y="82" text-anchor="middle" fill="#1e40af" font-size="11" font-weight="800" font-family="Inter, Arial, sans-serif">P / P2</text>
+          <text x="146" y="97" text-anchor="middle" fill="#1d4ed8" font-size="9.5" font-weight="700" font-family="Inter, Arial, sans-serif">Pot. 62%</text>
+
+          <rect x="188" y="64" width="62" height="44" rx="8" fill="#d1fae5" stroke="#059669" stroke-width="2"/>
+          <text x="219" y="82" text-anchor="middle" fill="#065f46" font-size="11" font-weight="800" font-family="Inter, Arial, sans-serif">H / C2</text>
+          <text x="219" y="97" text-anchor="middle" fill="#047857" font-size="9.5" font-weight="700" font-family="Inter, Arial, sans-serif">Corr. Z</text>
+
+          <!-- Línea de superficie de terreno (carril limpio) -->
+          <line x1="28" y1="168" x2="892" y2="168" stroke="#94a3b8" stroke-width="2" stroke-dasharray="7 6"/>
+          <text x="36" y="185" fill="#475569" font-size="10.5" font-weight="800" font-family="Inter, Arial, sans-serif">SUPERFICIE / ALINEACIÓN DE ESTACAS (P y H)</text>
+
+          <!-- Conexión E / C1 hacia el cuadro E: MALLA / BORNE (ubicado arriba/izquierda sin pisar el texto de superficie) -->
+          <path d="M73 108 L73 128 L135 128" fill="none" stroke="#d97706" stroke-width="2.5"/>
+          <rect x="135" y="114" width="146" height="32" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+          <text x="208" y="134" text-anchor="middle" fill="#78350f" font-size="10.5" font-weight="800" font-family="Inter, Arial, sans-serif">E: MALLA / BORNE</text>
+          <text x="208" y="158" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="600" font-family="Inter, Arial, sans-serif">(Desconectada / Sin tensión)</text>
+
+          <!-- Conexión P / P2 hacia Estaca Potencial (62%) -->
+          <path d="M146 108 L146 138 L555 138 L555 162" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="6 4"/>
+          <rect x="478" y="149" width="154" height="24" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+          <circle cx="555" cy="161" r="4" fill="#1d4ed8"/>
+          <line x1="555" y1="165" x2="555" y2="188" stroke="#1d4ed8" stroke-width="2.5"/>
+          <text x="555" y="203" text-anchor="middle" fill="#1e3a8a" font-size="11" font-weight="800" font-family="Inter, Arial, sans-serif">P: ESTACA POTENCIAL (62%)</text>
+          <text x="555" y="216" text-anchor="middle" fill="#2563eb" font-size="9.5" font-weight="700" font-family="Inter, Arial, sans-serif">0.62 × Z (Oficial) • Barrido 52%–72%</text>
+
+          <!-- Conexión H / C2 hacia Estaca Corriente (100%) -->
+          <path d="M219 108 L219 124 L805 124 L805 156" fill="none" stroke="#059669" stroke-width="2.5"/>
+          <polygon points="805,152 800,162 810,162" fill="#059669"/>
+          <line x1="805" y1="162" x2="805" y2="188" stroke="#059669" stroke-width="2.5"/>
+          <text x="805" y="203" text-anchor="middle" fill="#065f46" font-size="11" font-weight="800" font-family="Inter, Arial, sans-serif">H: ESTACA CORRIENTE (100%)</text>
+          <text x="805" y="216" text-anchor="middle" fill="#047857" font-size="9.5" font-weight="700" font-family="Inter, Arial, sans-serif">Z ≥ 6×D (100%) • D = Diagonal Mayor</text>
+
+          <!-- Cota inferior de referencia -->
+          <line x1="208" y1="238" x2="805" y2="238" stroke="#475569" stroke-width="1.5"/>
+          <text x="506" y="253" text-anchor="middle" fill="#334155" font-size="10.5" font-weight="700" font-family="Inter, Arial, sans-serif">Distancia de referencia desde malla/borne hacia electrodo auxiliar H (Z ≥ 6×D)</text>
         </svg>
       `;
     }
 
     // =========================================================================
-    // GEOLOCALIZACIÓN GPS AUTOMÁTICA (FORMATO DECIMAL CHILE + DIRECCIÓN APROX.)
+    // GPS, FOTOS ESTAMPADAS Y NOTAS DE VOZ
     // =========================================================================
     let lastKnownGPS = null;
 
@@ -899,9 +902,7 @@
               if (txt) txt.textContent = `${dec} • ${approx}`;
             }
 
-            if (manualClick) {
-              showToast(`✓ GPS: ${dec} (${approx || 'Coordenadas fijadas'} ±${acc}m)`);
-            }
+            if (manualClick) showToast(`✓ GPS: ${dec} (${approx || 'Coordenadas fijadas'} ±${acc}m)`);
             resolve(lastKnownGPS);
           },
           () => {
@@ -914,9 +915,6 @@
       });
     }
 
-    // =========================================================================
-    // FOTOS GEORREFERENCIADAS Y ESTAMPADAS + NOTAS DE VOZ
-    // =========================================================================
     const pendingPhotoFiles = {};
 
     function onMultiPhotoSelect(inputId, labelId, defaultText) {
@@ -928,9 +926,7 @@
         inp.value = '';
       }
       const count = pendingPhotoFiles[inputId].length;
-      if (lbl) {
-        lbl.textContent = count > 0 ? `✓ ${count} foto${count > 1 ? 's' : ''} lista${count > 1 ? 's' : ''}` : (defaultText || 'Foto');
-      }
+      if (lbl) lbl.textContent = count > 0 ? `✓ ${count} foto${count > 1 ? 's' : ''} lista${count > 1 ? 's' : ''}` : (defaultText || 'Foto');
     }
 
     function clearPendingPhoto(inputId, labelId, defaultText) {
@@ -948,24 +944,16 @@
           const img = new Image();
           img.onload = () => {
             const maxDim = 1400;
-            let w = img.width;
-            let h = img.height;
+            let w = img.width, h = img.height;
             if (w > maxDim || h > maxDim) {
-              if (w > h) {
-                h = Math.round((h * maxDim) / w);
-                w = maxDim;
-              } else {
-                w = Math.round((w * maxDim) / h);
-                h = maxDim;
-              }
+              if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
             }
             const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
+            canvas.width = w; canvas.height = h;
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, w, h);
 
-            // Banda inferior enriquecida: Obra/Proyecto, Etapa, Fecha/Hora, Dirección Aprox. y GPS Decimal Chile
             const barH = Math.max(66, Math.round(h * 0.095));
             ctx.fillStyle = 'rgba(10, 19, 44, 0.88)';
             ctx.fillRect(0, h - barH, w, barH);
@@ -978,9 +966,7 @@
               year: 'numeric', month: '2-digit', day: '2-digit',
               hour: '2-digit', minute: '2-digit', second: '2-digit'
             });
-            const gpsStr = gpsObj
-              ? `Coordenadas: ${gpsObj.dec}`
-              : 'Coordenadas: Sin señal satelital';
+            const gpsStr = gpsObj ? `Coordenadas: ${gpsObj.dec}` : 'Coordenadas: Sin señal satelital';
 
             ctx.fillStyle = '#ffffff';
             ctx.font = `bold ${fontSize}px Inter, Arial, sans-serif`;
@@ -1021,16 +1007,13 @@
     }
 
     const pendingAudioLists = {};
-    let activeRecorder = null;
-    let activeAudioKey = null;
-    let audioChunks = [];
+    let activeRecorder = null, activeAudioKey = null, audioChunks = [];
 
     function renderPendingAudios(key) {
       const list = pendingAudioLists[key] || [];
       const btn = document.getElementById('btn_audio_' + key);
       const lbl = document.getElementById('lbl_audio_' + key);
       const prev = document.getElementById('preview_audio_' + key);
-
       if (btn) {
         btn.classList.remove('bg-rose-600', 'animate-pulse', 'bg-emerald-700', 'bg-slate-800', 'hover:bg-slate-700');
         if (list.length > 0) {
@@ -1042,11 +1025,7 @@
         }
       }
       if (!prev) return;
-      if (list.length === 0) {
-        prev.innerHTML = '';
-        prev.classList.add('hidden');
-        return;
-      }
+      if (list.length === 0) { prev.innerHTML = ''; prev.classList.add('hidden'); return; }
       prev.innerHTML = list.map((item, idx) => `
         <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200 mt-1">
           <span class="text-[11px] font-bold text-slate-600 px-1">#${idx + 1}</span>
@@ -1078,7 +1057,6 @@
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
         const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-
         audioChunks = [];
         activeRecorder = recorder;
         activeAudioKey = key;
@@ -1091,21 +1069,16 @@
         }
         if (lbl) lbl.textContent = 'Detener...';
 
-        recorder.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) audioChunks.push(e.data);
-        };
+        recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
         recorder.onstop = () => {
           stream.getTracks().forEach(t => t.stop());
           const finalType = recorder.mimeType || 'audio/webm';
           const ext = finalType.includes('mp4') ? 'm4a' : 'webm';
           const blob = new Blob(audioChunks, { type: finalType });
           const url = URL.createObjectURL(blob);
-
           if (!pendingAudioLists[key]) pendingAudioLists[key] = [];
           pendingAudioLists[key].push({ blob, ext, url });
-
-          activeRecorder = null;
-          activeAudioKey = null;
+          activeRecorder = null; activeAudioKey = null;
           renderPendingAudios(key);
           showToast(`Nota de voz #${pendingAudioLists[key].length} agregada`);
         };
@@ -1117,9 +1090,7 @@
     }
 
     function clearPendingAudio(key) {
-      (pendingAudioLists[key] || []).forEach(item => {
-        if (item.url) URL.revokeObjectURL(item.url);
-      });
+      (pendingAudioLists[key] || []).forEach(item => { if (item.url) URL.revokeObjectURL(item.url); });
       pendingAudioLists[key] = [];
       renderPendingAudios(key);
     }
@@ -1142,10 +1113,7 @@
     async function playStoredAudio(audioId, containerId) {
       const rec = await getPhotoFromDB(audioId);
       const box = document.getElementById(containerId);
-      if (!rec || !rec.blob || !box) {
-        showToast('Audio no encontrado en memoria local');
-        return;
-      }
+      if (!rec || !rec.blob || !box) { showToast('Audio no encontrado en memoria local'); return; }
       const url = URL.createObjectURL(rec.blob);
       box.innerHTML = `<audio controls autoplay src="${url}" class="h-8 w-full mt-1"></audio>`;
       box.classList.remove('hidden');
@@ -1161,13 +1129,9 @@
       const cliSel = document.getElementById('proj_cliente_sel');
       const cliInp = document.getElementById('proj_cliente');
       if (p.cliente === 'Bureau Veritas' || p.cliente === 'Cesmec') {
-        cliSel.value = p.cliente;
-        cliInp.value = p.cliente;
-        cliInp.classList.add('hidden');
+        cliSel.value = p.cliente; cliInp.value = p.cliente; cliInp.classList.add('hidden');
       } else {
-        cliSel.value = 'Otro';
-        cliInp.value = p.cliente || '';
-        cliInp.classList.remove('hidden');
+        cliSel.value = 'Otro'; cliInp.value = p.cliente || ''; cliInp.classList.remove('hidden');
       }
 
       document.getElementById('proj_direccion').value = p.direccion || '';
@@ -1178,13 +1142,9 @@
       const respInp = document.getElementById('proj_responsable');
       const respVal = p.responsable || 'Manuel Hernández Cárcamo — Ingeniero Electricista';
       if ([...respSel.options].some(o => o.value === respVal && o.value !== 'Otro')) {
-        respSel.value = respVal;
-        respInp.value = respVal;
-        respInp.classList.add('hidden');
+        respSel.value = respVal; respInp.value = respVal; respInp.classList.add('hidden');
       } else {
-        respSel.value = 'Otro';
-        respInp.value = respVal;
-        respInp.classList.remove('hidden');
+        respSel.value = 'Otro'; respInp.value = respVal; respInp.classList.remove('hidden');
       }
 
       document.getElementById('proj_temp').value = p.temp || '';
@@ -1200,9 +1160,7 @@
       document.getElementById('chk_desconex').checked = p.chk_desconex !== false;
       document.getElementById('chk_camara').checked = !!p.chk_camara;
 
-      if (p.customLogoData) {
-        document.getElementById('lbl_custom_logo').textContent = '✓ Logo cargado';
-      }
+      if (p.customLogoData) document.getElementById('lbl_custom_logo').textContent = '✓ Logo PDF cargado';
 
       document.getElementById('cierre_eval').value = p.cierre_eval || '';
       document.getElementById('cierre_obs').value = p.cierre_obs || '';
@@ -1245,7 +1203,7 @@
     }
 
     // =========================================================================
-    // CÁLCULO GEOMÉTRICO, VALIDACIÓN DE MESETA 62% Y GRÁFICO SVG EN VIVO
+    // CÁLCULO GEOMÉTRICO, MESETA 62% Y GRÁFICO SVG
     // =========================================================================
     const PCT_KEYS = [10, 20, 30, 40, 52, 62, 72, 80, 90];
 
@@ -1264,9 +1222,7 @@
     }
 
     function evaluatePlateau(readings) {
-      const r52 = readings[52];
-      const r62 = readings[62];
-      const r72 = readings[72];
+      const r52 = readings[52], r62 = readings[62], r72 = readings[72];
       const tolEl = document.getElementById('m_tol_meseta');
       const tolPct = tolEl ? parseFloat(tolEl.value) || 5 : 5;
 
@@ -1277,7 +1233,6 @@
           detail: `La franja verde indica la zona teórica de meseta (52% a 72% de Z). Una variación ≤ ${tolPct}% entre 52%, 62% y 72% confirma estabilización.`
         };
       }
-
       if (r62 <= 0) {
         return {
           status: 'unstable',
@@ -1285,7 +1240,6 @@
           detail: 'La lectura oficial al 62% debe ser mayor a 0 Ω para calcular la desviación porcentual de la meseta.'
         };
       }
-
       const d52 = Math.abs(r52 - r62) / r62 * 100;
       const d72 = Math.abs(r72 - r62) / r62 * 100;
       const maxDev = Math.max(d52, d72);
@@ -1308,15 +1262,12 @@
     function generateCurveSVG(distZ, readings) {
       const W = 520, H = 220;
       const padL = 48, padR = 20, padT = 18, padB = 34;
-      const plotW = W - padL - padR;
-      const plotH = H - padT - padB;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
 
       const pts = [];
       PCT_KEYS.forEach(pct => {
         const val = readings[pct];
-        if (val != null && !isNaN(val)) {
-          pts.push({ pct, val: parseFloat(val) });
-        }
+        if (val != null && !isNaN(val)) pts.push({ pct, val: parseFloat(val) });
       });
 
       const maxVal = pts.length ? Math.max(...pts.map(p => p.val), 1) : 10;
@@ -1325,10 +1276,7 @@
       const xPos = (pct) => padL + (pct / 100) * plotW;
       const yPos = (val) => padT + plotH - (val / yMax) * plotH;
 
-      // Franja verde de meseta 52% - 72%
-      const x52 = xPos(52);
-      const x72 = xPos(72);
-      const x62 = xPos(62);
+      const x52 = xPos(52), x72 = xPos(72), x62 = xPos(62);
 
       let gridLines = '';
       for (let i = 0; i <= 4; i++) {
@@ -1344,21 +1292,16 @@
         const distLbl = distZ > 0 ? `${((distZ * pct) / 100).toFixed(0)}m` : `${pct}%`;
         xTicks += `<line x1="${x.toFixed(1)}" y1="${padT + plotH}" x2="${x.toFixed(1)}" y2="${padT + plotH + 4}" stroke="#94a3b8" stroke-width="1"/>`;
         xTicks += `<text x="${x.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="9" font-weight="${pct === 62 ? 'bold' : 'normal'}" fill="${pct === 62 ? '#047857' : '#475569'}" font-family="Inter, Arial, sans-serif">${pct}%</text>`;
-        if (distZ > 0) {
-          xTicks += `<text x="${x.toFixed(1)}" y="${H - 2}" text-anchor="middle" font-size="8" fill="#94a3b8" font-family="Inter, Arial, sans-serif">${distLbl}</text>`;
-        }
+        if (distZ > 0) xTicks += `<text x="${x.toFixed(1)}" y="${H - 2}" text-anchor="middle" font-size="8" fill="#94a3b8" font-family="Inter, Arial, sans-serif">${distLbl}</text>`;
       });
 
-      let polyline = '';
-      let circles = '';
+      let polyline = '', circles = '';
       if (pts.length >= 2) {
         const coords = pts.map(p => `${xPos(p.pct).toFixed(1)},${yPos(p.val).toFixed(1)}`).join(' ');
         polyline = `<polyline fill="none" stroke="#0284c7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${coords}"/>`;
       }
       pts.forEach(p => {
-        const cx = xPos(p.pct).toFixed(1);
-        const cy = yPos(p.val).toFixed(1);
-        const is62 = p.pct === 62;
+        const cx = xPos(p.pct).toFixed(1), cy = yPos(p.val).toFixed(1), is62 = p.pct === 62;
         circles += `<circle cx="${cx}" cy="${cy}" r="${is62 ? 5.5 : 3.8}" fill="${is62 ? '#059669' : '#0284c7'}" stroke="#ffffff" stroke-width="1.5"/>`;
         circles += `<text x="${cx}" y="${(parseFloat(cy) - 8).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="bold" fill="${is62 ? '#065f46' : '#0f172a'}" font-family="Inter, Arial, sans-serif">${p.val}Ω</text>`;
       });
@@ -1367,11 +1310,9 @@
         <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto block" xmlns="http://www.w3.org/2000/svg">
           <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff" rx="8"/>
           ${gridLines}
-          <!-- Zona Meseta 52% - 72% -->
           <rect x="${x52.toFixed(1)}" y="${padT}" width="${(x72 - x52).toFixed(1)}" height="${plotH}" fill="#d1fae5" opacity="0.65"/>
           <line x1="${x62.toFixed(1)}" y1="${padT}" x2="${x62.toFixed(1)}" y2="${padT + plotH}" stroke="#059669" stroke-width="1.3" stroke-dasharray="4 3"/>
           <text x="${x62.toFixed(1)}" y="${padT + 10}" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#047857" font-family="Inter, Arial, sans-serif">62% Oficial</text>
-          <!-- Ejes -->
           <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#64748b" stroke-width="1.2"/>
           <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#64748b" stroke-width="1.2"/>
           <text x="12" y="${padT + plotH / 2}" transform="rotate(-90 12 ${padT + plotH / 2})" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#334155" font-family="Inter, Arial, sans-serif">Resistencia (Ω)</text>
@@ -1386,9 +1327,7 @@
       const map = {};
       PCT_KEYS.forEach(pct => {
         const el = document.getElementById('m_r' + pct);
-        if (el && el.value.trim() !== '') {
-          map[pct] = parseFloat(el.value);
-        }
+        if (el && el.value.trim() !== '') map[pct] = parseFloat(el.value);
       });
       return map;
     }
@@ -1397,17 +1336,9 @@
       const tipo = document.getElementById('m_tipo_geom').value;
       const ancho = parseFloat(document.getElementById('m_ancho').value) || 0;
       const largo = parseFloat(document.getElementById('m_largo').value) || 0;
-      let diagD = 0;
-      if (tipo === 'Barra Cooperweld') {
-        diagD = largo;
-      } else if (ancho > 0 && largo > 0) {
-        diagD = Math.sqrt(ancho * ancho + largo * largo);
-      } else {
-        diagD = Math.max(ancho, largo);
-      }
-      const minZ = diagD * 6;
+      let diagD = tipo === 'Barra Cooperweld' ? largo : (ancho > 0 && largo > 0 ? Math.sqrt(ancho * ancho + largo * largo) : Math.max(ancho, largo));
       document.getElementById('calc_diag_D').textContent = `${diagD.toFixed(2)} m`;
-      document.getElementById('calc_min_Z').textContent = `${minZ.toFixed(1)} m`;
+      document.getElementById('calc_min_Z').textContent = `${(diagD * 6).toFixed(1)} m`;
 
       const distZ = parseFloat(document.getElementById('m_dist_Z').value) || 0;
       PCT_KEYS.forEach(pct => {
@@ -1447,7 +1378,6 @@
         return;
       }
 
-      // Validación de fotos obligatorias en cada etapa de la hoja 2
       const requiredPhotoGroups = [
         ['foto_escotilla', '1. Foto Escotilla / Cámara E'],
         ['foto_estacas', '2. Foto Disposición / Tendido de Estacas'],
@@ -1463,7 +1393,6 @@
       }
 
       const gpsNow = await requestGPSLocation(false);
-
       let diagD = tipoGeom === 'Barra Cooperweld' ? largo : (ancho > 0 && largo > 0 ? Math.sqrt(ancho * ancho + largo * largo) : Math.max(ancho, largo));
       const readings = readCurrentFormReadings();
       const plateau = evaluatePlateau(readings);
@@ -1582,7 +1511,7 @@
     }
 
     // =========================================================================
-    // FIRMAS TÁCTILES / STYLUS Y REPORTE PRELIMINAR CON GRÁFICOS
+    // FIRMAS Y REPORTE PRELIMINAR (SIN DIAGRAMA DE CONEXIÓN AQUÍ)
     // =========================================================================
     function toggleClienteSignature(skipSave) {
       const checked = document.getElementById('sig_cli_presente').checked;
@@ -1690,9 +1619,8 @@
       `).join('');
 
       area.innerHTML = `
-        <!-- Encabezado con Logo -->
         <div class="flex flex-wrap items-center justify-between border-b-2 border-slate-900 pb-3 gap-3">
-          <div>${getMHCLogoHTML()}</div>
+          <div>${getReportLogoHTML()}</div>
           <div class="text-center flex-1 min-w-[220px]">
             <h3 class="text-base sm:text-lg font-extrabold text-slate-900">PROTOCOLO DE MEDICIÓN DE SPAT — MÉTODO DEL 62%</h3>
             <p class="text-xs text-slate-600 font-semibold">PRO-MHC-01 • Caída de Potencial (RIC N° 06 SEC / IEEE Std 81)</p>
@@ -1704,7 +1632,6 @@
           </div>
         </div>
 
-        <!-- Antecedentes e Instrumento -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
           <p><strong>Proyecto / Sede:</strong> ${p.nombre || 'No especificado'}</p>
           <p><strong>Cliente / Mandante:</strong> ${p.cliente || 'No especificado'}</p>
@@ -1714,7 +1641,6 @@
           <p><strong>Certificación:</strong> ${p.inst_ente || '-'} (${p.inst_fecha || '-'})</p>
         </div>
 
-        <!-- Tabla de Resultados -->
         <div class="overflow-x-auto">
           <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">1. Registro de Mediciones y Validación de Meseta</h4>
           <table class="w-full text-[11px] border-collapse">
@@ -1734,20 +1660,17 @@
           </table>
         </div>
 
-        <!-- Gráficos de Curva de Estabilización -->
         ${appState.mallas.length ? `
         <div class="space-y-3">
           <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">2. Gráficos de Curva de Caída de Potencial y Zona de Estabilización</h4>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">${graficosHtml}</div>
         </div>` : ''}
 
-        <!-- Análisis Técnico -->
         <div class="text-xs space-y-1.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
           <p><strong>Análisis Técnico (RIC N° 06):</strong> ${p.cierre_eval || '-'}</p>
           ${p.cierre_obs ? `<p><strong>Observaciones de Terreno:</strong> ${p.cierre_obs}</p>` : ''}
         </div>
 
-        <!-- Firmas -->
         <div class="grid ${p.sig_cli_presente ? 'grid-cols-2' : 'grid-cols-1 max-w-sm mx-auto'} gap-6 pt-4">
           <div class="text-center border-t border-slate-400 pt-2">
             <div class="h-24 flex items-center justify-center">
@@ -1772,11 +1695,8 @@
       renderPrintableReport();
       showToast('Abriendo diálogo de impresión / Guardar como PDF...');
       setTimeout(() => {
-        try {
-          window.print();
-        } catch (err) {
-          showToast('Si el visor bloquea la impresión, usa "Descargar Reporte (Imprimir/PDF)".');
-        }
+        try { window.print(); }
+        catch (err) { showToast('Si el visor bloquea la impresión, usa "Descargar Reporte (Imprimir/PDF)".'); }
       }, 200);
     }
 
@@ -1796,6 +1716,8 @@
   ${scriptOpen}
   <style>
     body { font-family: Arial, sans-serif; padding: 24px; color: #0f172a; }
+    .logo-pdf-dark { display: none !important; }
+    .logo-pdf-white { display: inline-block !important; background: #0a132c !important; padding: 6px 10px !important; border-radius: 8px !important; }
     @media print { .no-print { display: none !important; } body { padding: 0; } }
   </style>
 </head>
@@ -1821,7 +1743,7 @@
     }
 
     // =========================================================================
-    // EXPORTACIÓN .ZIP (EXCEL + FOTOS + AUDIOS + GRÁFICOS SVG + FIRMAS)
+    // EXPORTACIÓN .ZIP
     // =========================================================================
     async function exportPackageZIP() {
       const btn = document.getElementById('btnExportZip');
