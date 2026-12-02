@@ -766,17 +766,12 @@
       reader.readAsDataURL(file);
     }
 
-    // Logo para reporte/PDF: usa logo azul en pantalla y logo blanco al imprimir/exportar
+    // Logo para reporte/PDF: usa logo azul en pantalla y logo_mhc_blanco.png al imprimir/exportar
     function getReportLogoHTML() {
-      if (appState.project.customLogoData) {
-        return `
-          <img src="./Logo MHC SpA.jpg" alt="MHC Ingeniería Eléctrica SpA" class="logo-pdf-dark h-12 w-auto object-contain border-0 bg-transparent" />
-          <img src="${appState.project.customLogoData}" alt="MHC Ingeniería Eléctrica SpA" class="logo-pdf-white h-12 w-auto object-contain" />
-        `;
-      }
+      const whiteSrc = appState.project.customLogoData || './logo_mhc_blanco.png';
       return `
         <img src="./Logo MHC SpA.jpg" alt="MHC Ingeniería Eléctrica SpA" class="logo-pdf-dark h-12 w-auto object-contain border-0 bg-transparent" />
-        <img src="./Logo MHC SpA.jpg" alt="MHC Ingeniería Eléctrica SpA" class="logo-pdf-white h-12 w-auto object-contain" />
+        <img src="${whiteSrc}" alt="MHC Ingeniería Eléctrica SpA" class="logo-pdf-white h-12 w-auto object-contain" />
       `;
     }
 
@@ -814,7 +809,7 @@
           <line x1="28" y1="168" x2="892" y2="168" stroke="#94a3b8" stroke-width="2" stroke-dasharray="7 6"/>
           <text x="36" y="185" fill="#475569" font-size="10.5" font-weight="800" font-family="Inter, Arial, sans-serif">SUPERFICIE / ALINEACIÓN DE ESTACAS (P y H)</text>
 
-          <!-- Conexión E / C1 hacia el cuadro E: MALLA / BORNE (ubicado arriba/izquierda sin pisar el texto de superficie) -->
+          <!-- Conexión E / C1 hacia el cuadro E: MALLA / BORNE -->
           <path d="M73 108 L73 128 L135 128" fill="none" stroke="#d97706" stroke-width="2.5"/>
           <rect x="135" y="114" width="146" height="32" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
           <text x="208" y="134" text-anchor="middle" fill="#78350f" font-size="10.5" font-weight="800" font-family="Inter, Arial, sans-serif">E: MALLA / BORNE</text>
