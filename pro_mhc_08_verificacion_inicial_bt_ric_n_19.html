@@ -179,13 +179,13 @@
           <h2 class="text-base sm:text-lg font-bold text-slate-900">Instrumento de Verificación BT y Calibración</h2>
           <span class="text-[11px] font-extrabold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full">Equipo: Metrel MI 3136</span>
         </div>
-        <p class="text-xs text-slate-500 mb-4">Completa el <strong>número de serie</strong>, el <strong>ente certificador</strong> y la <strong>fecha de certificación</strong> del comprobador multifunción empleado en PRO-MHC-08.</p>
+        <p class="text-xs text-slate-500 mb-4">Datos cargados desde el certificado de calibración del <strong>Metrel MI 3136</strong> (editables si requieres actualizarlos):</p>
 
         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Comprobador Multifunción / Verificación BT (PRO-MHC-08)</span>
             <button type="button" onclick="applyMetrel3136Preset()" class="text-[11px] font-bold bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded-lg transition">
-              Seleccionar Metrel MI 3136
+              Cargar Datos Certificado MI 3136
             </button>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -199,11 +199,11 @@
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">N° de Serie *</label>
-              <input type="text" id="inst_multi_serie" oninput="saveProjectData()" placeholder="Ej: 23140089" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
+              <input type="text" id="inst_multi_serie" oninput="saveProjectData()" placeholder="Ej: 26382182" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Ente Certificador *</label>
-              <input type="text" id="inst_multi_ente" oninput="saveProjectData()" placeholder="Ej: CIDE USACH / UdeC / Metrocal" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
+              <input type="text" id="inst_multi_ente" oninput="saveProjectData()" placeholder="Ej: METREL d.o.o." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Fecha Certificación *</label>
@@ -219,15 +219,15 @@
             </div>
             <div class="bg-white rounded-lg px-2.5 py-1.5 border border-slate-200">
               <span class="block text-[10px] uppercase text-slate-400 font-bold">N° Serie</span>
-              <span id="trace_serie" class="font-bold text-blue-800">Sin ingresar</span>
+              <span id="trace_serie" class="font-bold text-blue-800">26382182</span>
             </div>
             <div class="bg-white rounded-lg px-2.5 py-1.5 border border-slate-200">
               <span class="block text-[10px] uppercase text-slate-400 font-bold">Ente Certificador</span>
-              <span id="trace_ente" class="font-bold text-blue-800">Sin ingresar</span>
+              <span id="trace_ente" class="font-bold text-blue-800">METREL d.o.o.</span>
             </div>
             <div class="bg-white rounded-lg px-2.5 py-1.5 border border-slate-200">
               <span class="block text-[10px] uppercase text-slate-400 font-bold">Fecha Certificación</span>
-              <span id="trace_fecha" class="font-bold text-blue-800">Sin ingresar</span>
+              <span id="trace_fecha" class="font-bold text-blue-800">2026-10-29</span>
             </div>
           </div>
         </div>
@@ -412,15 +412,15 @@
           </div>
           <div>
             <span class="block text-[10px] font-bold uppercase text-blue-700">N° de Serie</span>
-            <span id="r19_inst_serie" class="font-extrabold text-slate-900">Sin ingresar</span>
+            <span id="r19_inst_serie" class="font-extrabold text-slate-900">26382182</span>
           </div>
           <div>
             <span class="block text-[10px] font-bold uppercase text-blue-700">Ente Certificador</span>
-            <span id="r19_inst_ente" class="font-extrabold text-slate-900">Sin ingresar</span>
+            <span id="r19_inst_ente" class="font-extrabold text-slate-900">METREL d.o.o.</span>
           </div>
           <div>
             <span class="block text-[10px] font-bold uppercase text-blue-700">Fecha Certificación</span>
-            <span id="r19_inst_fecha" class="font-extrabold text-slate-900">Sin ingresar</span>
+            <span id="r19_inst_fecha" class="font-extrabold text-slate-900">2026-10-29</span>
           </div>
         </div>
 
@@ -852,6 +852,14 @@
       if (headerBox) headerBox.innerHTML = getMHCLogoIMG('dark');
     }
 
+    // Datos oficiales de calibración del equipo Metrel MI 3136
+    const METREL_3136_CERT = {
+      modelo: 'Metrel MI 3136',
+      serie: '26382182',
+      ente: 'METREL d.o.o.',
+      fecha: '2026-10-29'
+    };
+
     // =========================================================================
     // ESTADO GLOBAL Y BASE DE DATOS LOCAL (INDEXEDDB)
     // =========================================================================
@@ -870,10 +878,10 @@
         temp: '',
         hum: '',
         clima: 'Soleado',
-        inst_multi_modelo: 'Metrel MI 3136',
-        inst_multi_serie: '',
-        inst_multi_ente: '',
-        inst_multi_fecha: '',
+        inst_multi_modelo: METREL_3136_CERT.modelo,
+        inst_multi_serie: METREL_3136_CERT.serie,
+        inst_multi_ente: METREL_3136_CERT.ente,
+        inst_multi_fecha: METREL_3136_CERT.fecha,
         cierre_eval_bt: '',
         cierre_eval_obs: '',
         sig_inst_nombre: 'Manuel Hernández Cárcamo',
@@ -917,10 +925,18 @@
         const req = store.get('main');
         req.onsuccess = () => {
           if (req.result && req.result.data) {
+            const loadedProj = req.result.data.project || {};
             appState = {
               ...appState,
               ...req.result.data,
-              project: { ...appState.project, ...(req.result.data.project || {}) }
+              project: {
+                ...appState.project,
+                ...loadedProj,
+                inst_multi_modelo: loadedProj.inst_multi_modelo || METREL_3136_CERT.modelo,
+                inst_multi_serie: loadedProj.inst_multi_serie || METREL_3136_CERT.serie,
+                inst_multi_ente: loadedProj.inst_multi_ente || METREL_3136_CERT.ente,
+                inst_multi_fecha: loadedProj.inst_multi_fecha || METREL_3136_CERT.fecha
+              }
             };
           }
           populateProjectFields();
@@ -1064,12 +1080,13 @@
     }
 
     function applyMetrel3136Preset() {
-      const sel = document.getElementById('inst_multi_sel');
-      const inp = document.getElementById('inst_multi_modelo');
-      sel.value = 'Metrel MI 3136';
-      inp.value = 'Metrel MI 3136';
+      document.getElementById('inst_multi_sel').value = 'Metrel MI 3136';
+      document.getElementById('inst_multi_modelo').value = METREL_3136_CERT.modelo;
+      document.getElementById('inst_multi_serie').value = METREL_3136_CERT.serie;
+      document.getElementById('inst_multi_ente').value = METREL_3136_CERT.ente;
+      document.getElementById('inst_multi_fecha').value = METREL_3136_CERT.fecha;
       saveProjectData();
-      showToast('Metrel MI 3136 seleccionado como comprobador multifunción');
+      showToast('Datos del certificado Metrel MI 3136 (Serie 26382182) cargados');
     }
 
     function onInstrumentSelectChange() {
@@ -1078,14 +1095,13 @@
       if (sel.value === 'Otro') {
         inp.focus();
       } else {
-        inp.value = sel.value;
-        saveProjectData();
+        applyMetrel3136Preset();
       }
     }
 
     function updateInstrumentTraceabilityUI() {
       const p = appState.project;
-      const modelo = p.inst_multi_modelo || 'Metrel MI 3136';
+      const modelo = p.inst_multi_modelo || METREL_3136_CERT.modelo;
       const serie = p.inst_multi_serie || 'Sin ingresar';
       const ente = p.inst_multi_ente || 'Sin ingresar';
       const fecha = p.inst_multi_fecha || 'Sin ingresar';
@@ -1392,14 +1408,14 @@
       document.getElementById('proj_hum').value = p.hum || '';
       document.getElementById('proj_clima').value = p.clima || 'Soleado';
 
-      const instModelo = p.inst_multi_modelo || 'Metrel MI 3136';
+      const instModelo = p.inst_multi_modelo || METREL_3136_CERT.modelo;
       const instSel = document.getElementById('inst_multi_sel');
       document.getElementById('inst_multi_modelo').value = instModelo;
       instSel.value = (instModelo === 'Metrel MI 3136' || instModelo.toLowerCase().includes('3136')) ? 'Metrel MI 3136' : 'Otro';
 
-      document.getElementById('inst_multi_serie').value = p.inst_multi_serie || '';
-      document.getElementById('inst_multi_ente').value = p.inst_multi_ente || '';
-      document.getElementById('inst_multi_fecha').value = p.inst_multi_fecha || '';
+      document.getElementById('inst_multi_serie').value = p.inst_multi_serie || METREL_3136_CERT.serie;
+      document.getElementById('inst_multi_ente').value = p.inst_multi_ente || METREL_3136_CERT.ente;
+      document.getElementById('inst_multi_fecha').value = p.inst_multi_fecha || METREL_3136_CERT.fecha;
 
       document.getElementById('cierre_eval_bt').value = p.cierre_eval_bt || '';
       document.getElementById('cierre_eval_obs').value = p.cierre_eval_obs || p.cierre_eval_spat || '';
@@ -1661,10 +1677,10 @@
         rcdPolos, rcdAmp, rcdSens, rcdTipo, rcdResumen,
         polaridad,
         cont, aisl, suelo, pared, zline, zs, psc, pfc, rcdMa, rcdMs,
-        instModelo: appState.project.inst_multi_modelo || 'Metrel MI 3136',
-        instSerie: appState.project.inst_multi_serie || '',
-        instEnte: appState.project.inst_multi_ente || '',
-        instFecha: appState.project.inst_multi_fecha || '',
+        instModelo: appState.project.inst_multi_modelo || METREL_3136_CERT.modelo,
+        instSerie: appState.project.inst_multi_serie || METREL_3136_CERT.serie,
+        instEnte: appState.project.inst_multi_ente || METREL_3136_CERT.ente,
+        instFecha: appState.project.inst_multi_fecha || METREL_3136_CERT.fecha,
         estado: estadoFinal, obs,
         audios: audioList,
         audioId: audioList[0]?.audioId || null,
@@ -2055,10 +2071,10 @@
       if (appState.ric19.length === 0) {
         contR19.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 bg-white rounded-2xl border border-dashed border-slate-300">Aún no hay mediciones PRO-MHC-08 registradas.</div>`;
       } else {
-        const curMod = appState.project.inst_multi_modelo || 'Metrel MI 3136';
-        const curSer = appState.project.inst_multi_serie || 'Sin ingresar';
-        const curEnt = appState.project.inst_multi_ente || 'Sin ingresar';
-        const curFec = appState.project.inst_multi_fecha || 'Sin ingresar';
+        const curMod = appState.project.inst_multi_modelo || METREL_3136_CERT.modelo;
+        const curSer = appState.project.inst_multi_serie || METREL_3136_CERT.serie;
+        const curEnt = appState.project.inst_multi_ente || METREL_3136_CERT.ente;
+        const curFec = appState.project.inst_multi_fecha || METREL_3136_CERT.fecha;
 
         contR19.innerHTML = appState.ric19.map((r, idx) => {
           const badgeClass = r.estado === 'Ok' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-amber-100 text-amber-800 border-amber-200';
@@ -2081,7 +2097,7 @@
                 <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${badgeClass}">${r.estado}</span>
               </div>
               <p class="text-[11px] text-blue-900 bg-blue-50/70 px-2.5 py-1 rounded-lg border border-blue-100">
-                <strong>Equipo PRO-MHC-08:</strong> ${iMod} • <strong>Serie:</strong> ${iSer || 'Sin ingresar'} • <strong>Ente Certificador:</strong> ${iEnt || 'Sin ingresar'} • <strong>Fecha Cert.:</strong> ${iFec || 'Sin ingresar'}
+                <strong>Equipo PRO-MHC-08:</strong> ${iMod} • <strong>Serie:</strong> ${iSer} • <strong>Ente Certificador:</strong> ${iEnt} • <strong>Fecha Cert.:</strong> ${iFec}
               </p>
               <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
                 ${r.cont ? `<span><strong>Cont. PE:</strong> ${r.cont} Ω</span>` : ''}
@@ -2131,10 +2147,10 @@
       appState.project.nombre = '';
       appState.project.direccion = '';
       appState.project.fecha = new Date().toISOString().split('T')[0];
-      appState.project.inst_multi_modelo = 'Metrel MI 3136';
-      appState.project.inst_multi_serie = '';
-      appState.project.inst_multi_ente = '';
-      appState.project.inst_multi_fecha = '';
+      appState.project.inst_multi_modelo = METREL_3136_CERT.modelo;
+      appState.project.inst_multi_serie = METREL_3136_CERT.serie;
+      appState.project.inst_multi_ente = METREL_3136_CERT.ente;
+      appState.project.inst_multi_fecha = METREL_3136_CERT.fecha;
       appState.project.cierre_eval_bt = '';
       appState.project.cierre_eval_obs = '';
       appState.project.sig_inst_data = '';
@@ -2268,7 +2284,7 @@
       const area = document.getElementById('printReportArea');
       if (!area) return;
       const p = appState.project;
-      const modTxt = p.inst_multi_modelo || 'Metrel MI 3136';
+      const modTxt = p.inst_multi_modelo || METREL_3136_CERT.modelo;
       const serTxt = p.inst_multi_serie || 'Sin ingresar';
       const entTxt = p.inst_multi_ente || 'Sin ingresar';
       const fecTxt = p.inst_multi_fecha || 'Sin ingresar';
@@ -2458,7 +2474,7 @@
           [],
           ['INSTRUMENTACIÓN Y CERTIFICACIÓN (PRO-MHC-08)'],
           ['Equipo / Protocolo', 'Marca / Modelo', 'N° de Serie', 'Ente Certificador', 'Fecha Certificación'],
-          ['Comprobador Multifunción BT (PRO-MHC-08)', p.inst_multi_modelo || 'Metrel MI 3136', p.inst_multi_serie, p.inst_multi_ente, p.inst_multi_fecha]
+          ['Comprobador Multifunción BT (PRO-MHC-08)', p.inst_multi_modelo || METREL_3136_CERT.modelo, p.inst_multi_serie, p.inst_multi_ente, p.inst_multi_fecha]
         ];
         const wsResumen = XLSX.utils.aoa_to_sheet(wsResumenData);
         XLSX.utils.book_append_sheet(wb, wsResumen, '1_Datos_Sede');
@@ -2517,7 +2533,7 @@
           'Polaridad / Giro Fases': r.polaridad,
           'Estado / Validación': r.estado,
           'Observaciones': r.obs,
-          'Equipo PRO-MHC-08': r.instModelo || p.inst_multi_modelo || 'Metrel MI 3136',
+          'Equipo PRO-MHC-08': r.instModelo || p.inst_multi_modelo || METREL_3136_CERT.modelo,
           'N° Serie Equipo': r.instSerie || p.inst_multi_serie || '',
           'Ente Certificador': r.instEnte || p.inst_multi_ente || '',
           'Fecha Certificación': r.instFecha || p.inst_multi_fecha || '',
