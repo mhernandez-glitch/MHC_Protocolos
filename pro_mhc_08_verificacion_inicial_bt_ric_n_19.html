@@ -175,23 +175,35 @@
 
       <!-- Bloque de Instrumento de Verificación BT y Calibración -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
-        <h2 class="text-base sm:text-lg font-bold text-slate-900 mb-1">Instrumento de Verificación BT y Calibración</h2>
-        <p class="text-xs text-slate-500 mb-4">Registra los datos del comprobador multifunción / medidor de aislación, continuidad y bucle empleado en PRO-MHC-08.</p>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Instrumento de Verificación BT y Calibración</h2>
+          <span class="text-[11px] font-extrabold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full">Equipo activo: Metrel MI 3136</span>
+        </div>
+        <p class="text-xs text-slate-500 mb-4">Registra los datos del comprobador multifunción <strong>Metrel MI 3136</strong> (aislación, continuidad, bucle y RCD) empleado en PRO-MHC-08.</p>
 
         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-          <span class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Comprobador Multifunción / Verificación BT (PRO-MHC-08)</span>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-blue-700">Comprobador Multifunción / Verificación BT (PRO-MHC-08)</span>
+            <button type="button" onclick="applyMetrel3136Preset()" class="text-[11px] font-bold bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded-lg transition">
+              Seleccionar Metrel MI 3136
+            </button>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Marca / Modelo</label>
+              <select id="inst_multi_sel" onchange="onInstrumentSelectChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold text-xs mb-1.5">
+                <option value="Metrel MI 3136">Metrel MI 3136</option>
+                <option value="Otro">Otro modelo...</option>
+              </select>
               <input type="text" id="inst_multi_modelo" oninput="saveProjectData()" value="Metrel MI 3136" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">N° de Serie</label>
-              <input type="text" id="inst_multi_serie" oninput="saveProjectData()" placeholder="Ej: S/N..." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              <label class="block text-xs font-semibold text-slate-600 mb-1">N° de Serie (Metrel MI 3136)</label>
+              <input type="text" id="inst_multi_serie" oninput="saveProjectData()" placeholder="Ej: S/N MI3136..." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Ente Certificador</label>
-              <input type="text" id="inst_multi_ente" oninput="saveProjectData()" placeholder="Ej: CIDE USACH / Metrocal" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              <input type="text" id="inst_multi_ente" oninput="saveProjectData()" placeholder="Ej: CIDE USACH / UdeC / Metrocal" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha Certificación</label>
@@ -367,7 +379,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
             <h2 class="text-base sm:text-lg font-bold text-slate-900">PRO-MHC-08 • Verificación Inicial BT (RIC N° 19)</h2>
-            <p class="text-xs text-slate-500">Magnitudes ≥ 0 y evidencia fotográfica dedicada por cada ensayo realizado.</p>
+            <p class="text-xs text-slate-500">Magnitudes ≥ 0 y evidencia fotográfica dedicada por cada ensayo realizado (Metrel MI 3136).</p>
           </div>
           <button type="button" onclick="resetRIC19Form()" class="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-xl">Limpiar campos</button>
         </div>
@@ -618,9 +630,9 @@
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         <div class="p-4 sm:px-6 bg-slate-900 text-white flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5">
-            <span class="bg-blue-600 text-white text-xs font-extrabold px-2.5 py-1 rounded-lg">GUÍA CONEXIÓN</span>
+            <span class="bg-blue-600 text-white text-xs font-extrabold px-2.5 py-1 rounded-lg">METREL MI 3136</span>
             <div>
-              <h3 class="text-xs sm:text-sm font-bold leading-tight">Esquemas de Conexión del Equipo • RIC N° 19</h3>
+              <h3 class="text-xs sm:text-sm font-bold leading-tight">Esquemas de Conexión • Metrel MI 3136 (RIC N° 19)</h3>
               <p class="text-[11px] text-slate-300">Selecciona el ensayo para ver el conexionado en terreno y criterios normativos</p>
             </div>
           </div>
@@ -1008,6 +1020,26 @@
       saveProjectData();
     }
 
+    function applyMetrel3136Preset() {
+      const sel = document.getElementById('inst_multi_sel');
+      const inp = document.getElementById('inst_multi_modelo');
+      sel.value = 'Metrel MI 3136';
+      inp.value = 'Metrel MI 3136';
+      saveProjectData();
+      showToast('Metrel MI 3136 seleccionado como comprobador multifunción');
+    }
+
+    function onInstrumentSelectChange() {
+      const sel = document.getElementById('inst_multi_sel');
+      const inp = document.getElementById('inst_multi_modelo');
+      if (sel.value === 'Otro') {
+        inp.focus();
+      } else {
+        inp.value = sel.value;
+        saveProjectData();
+      }
+    }
+
     function sanitizeFileName(str) {
       return (str || 'Item')
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -1289,7 +1321,11 @@
       document.getElementById('proj_hum').value = p.hum || '';
       document.getElementById('proj_clima').value = p.clima || 'Soleado';
 
-      document.getElementById('inst_multi_modelo').value = p.inst_multi_modelo || 'Metrel MI 3136';
+      const instModelo = p.inst_multi_modelo || 'Metrel MI 3136';
+      const instSel = document.getElementById('inst_multi_sel');
+      document.getElementById('inst_multi_modelo').value = instModelo;
+      instSel.value = (instModelo === 'Metrel MI 3136' || instModelo.toLowerCase().includes('3136')) ? 'Metrel MI 3136' : 'Otro';
+
       document.getElementById('inst_multi_serie').value = p.inst_multi_serie || '';
       document.getElementById('inst_multi_ente').value = p.inst_multi_ente || '';
       document.getElementById('inst_multi_fecha').value = p.inst_multi_fecha || '';
@@ -1305,6 +1341,12 @@
     }
 
     function saveProjectData() {
+      const modeloVal = document.getElementById('inst_multi_modelo').value.trim();
+      const instSel = document.getElementById('inst_multi_sel');
+      if (instSel) {
+        instSel.value = (modeloVal === 'Metrel MI 3136' || modeloVal.toLowerCase().includes('3136')) ? 'Metrel MI 3136' : 'Otro';
+      }
+
       appState.project = {
         ...appState.project,
         nombre: document.getElementById('proj_nombre').value.trim(),
@@ -1316,7 +1358,7 @@
         temp: document.getElementById('proj_temp').value,
         hum: document.getElementById('proj_hum').value,
         clima: document.getElementById('proj_clima').value,
-        inst_multi_modelo: document.getElementById('inst_multi_modelo').value.trim(),
+        inst_multi_modelo: modeloVal,
         inst_multi_serie: document.getElementById('inst_multi_serie').value.trim(),
         inst_multi_ente: document.getElementById('inst_multi_ente').value.trim(),
         inst_multi_fecha: document.getElementById('inst_multi_fecha').value,
@@ -1617,7 +1659,7 @@
     const ESQUEMAS_RIC19 = {
       cont: {
         titulo: '1. Continuidad de Conductores de Protección (PE y Equipotencial)',
-        badge: 'SIN TENSIÓN • I ≥ 200 mA CC',
+        badge: 'METREL MI 3136 • SIN TENSIÓN • I ≥ 200 mA CC',
         badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
         criterio: 'Resistencia máxima aceptable ≤ 1,0 Ω (descontando resistencia de puntas de prueba).',
         pasos: [
@@ -1652,7 +1694,7 @@
       },
       aisl: {
         titulo: '2. Resistencia de Aislación de Conductores (RIC N° 19)',
-        badge: 'SIN TENSIÓN • 500 V CC',
+        badge: 'METREL MI 3136 • SIN TENSIÓN • 500 V CC',
         badgeColor: 'bg-amber-100 text-amber-800 border-amber-200',
         criterio: 'Para sistemas hasta 500 V: tensión de ensayo 500 V CC, resistencia mínima ≥ 0,5 MΩ (estándar RIC 19 ≥ 1,0 MΩ).',
         pasos: [
@@ -1698,7 +1740,7 @@
           'Humedece un paño limpio (sin exceso de agua) y colócalo sobre la superficie del suelo o muro a ensayar.',
           'Ubica encima la placa metálica cuadrada de 250 × 250 mm.',
           'Aplica una fuerza de presión aproximada de 750 N (~75 kg) en suelos o 250 N (~25 kg) en paredes.',
-          'Conecta una punta del megóhmetro a la placa metálica y la otra al conductor de protección (PE) del tablero.'
+          'Conecta una punta del Metrel MI 3136 a la placa metálica y la otra al conductor de protección (PE) del tablero.'
         ],
         svg: `
           <svg viewBox="0 0 460 210" class="w-full h-auto rounded-xl bg-white border border-slate-200 p-2">
@@ -1727,7 +1769,7 @@
       },
       bucle: {
         titulo: '4. Impedancia de Línea (Zline → PSC) y Bucle de Falla (Zs → PFC)',
-        badge: 'CON TENSIÓN • 230/400 V CA',
+        badge: 'METREL MI 3136 • CON TENSIÓN • 230/400 V CA',
         badgeColor: 'bg-rose-100 text-rose-800 border-rose-200',
         criterio: 'Verifica que la corriente de falla (PFC / PSC) dispare la protección en ≤ 0,4 s (circuitos terminales 230 V) y que PSC < capacidad de ruptura (kA) del MCB.',
         pasos: [
@@ -1765,7 +1807,7 @@
       },
       rcd: {
         titulo: '5. Prueba de Disparo de Protector Diferencial (RCD)',
-        badge: 'AGUAS ABAJO DEL RCD • mA / ms',
+        badge: 'METREL MI 3136 • AGUAS ABAJO DEL RCD • mA / ms',
         badgeColor: 'bg-blue-100 text-blue-800 border-blue-200',
         criterio: 'Corriente disparo en rampa entre 0,5·IΔn y 1,0·IΔn (ej. 15–30 mA). Tiempo máximo a 1·IΔn ≤ 300 ms (instantáneo) y a 5·IΔn ≤ 40 ms.',
         pasos: [
@@ -1805,7 +1847,7 @@
       },
       polaridad: {
         titulo: '6. Verificación de Polaridad y Secuencia de Fases (Giro R-S-T)',
-        badge: 'RIC N° 19 • SEC. 3.6',
+        badge: 'METREL MI 3136 • RIC N° 19 • SEC. 3.6',
         badgeColor: 'bg-teal-100 text-teal-800 border-teal-200',
         criterio: 'Todo interruptor unipolar debe cortar exclusivamente la Fase (nunca el Neutro). En sistemas trifásicos, rotación horaria L1-L2-L3 (1-2-3).',
         pasos: [
@@ -1998,6 +2040,8 @@
       appState.project.nombre = '';
       appState.project.direccion = '';
       appState.project.fecha = new Date().toISOString().split('T')[0];
+      appState.project.inst_multi_modelo = 'Metrel MI 3136';
+      appState.project.inst_multi_serie = '';
       appState.project.cierre_eval_bt = '';
       appState.project.cierre_eval_obs = '';
       appState.project.sig_inst_data = '';
@@ -2203,7 +2247,7 @@
             <tbody>
               <tr>
                 <td class="border border-slate-300 px-2 py-1 font-semibold">PRO-MHC-08 (Verificación BT)</td>
-                <td class="border border-slate-300 px-2 py-1">${p.inst_multi_modelo || '-'}</td>
+                <td class="border border-slate-300 px-2 py-1">${p.inst_multi_modelo || 'Metrel MI 3136'}</td>
                 <td class="border border-slate-300 px-2 py-1">${p.inst_multi_serie || '-'}</td>
                 <td class="border border-slate-300 px-2 py-1">${p.inst_multi_ente || '-'}</td>
                 <td class="border border-slate-300 px-2 py-1">${p.inst_multi_fecha || '-'}</td>
@@ -2314,7 +2358,7 @@
           [],
           ['INSTRUMENTACIÓN Y CERTIFICACIÓN (PRO-MHC-08)'],
           ['Equipo / Protocolo', 'Marca / Modelo', 'N° de Serie', 'Ente Certificador', 'Fecha Certificación'],
-          ['Comprobador Multifunción BT (PRO-MHC-08)', p.inst_multi_modelo, p.inst_multi_serie, p.inst_multi_ente, p.inst_multi_fecha]
+          ['Comprobador Multifunción BT (PRO-MHC-08)', p.inst_multi_modelo || 'Metrel MI 3136', p.inst_multi_serie, p.inst_multi_ente, p.inst_multi_fecha]
         ];
         const wsResumen = XLSX.utils.aoa_to_sheet(wsResumenData);
         XLSX.utils.book_append_sheet(wb, wsResumen, '1_Datos_Sede');
