@@ -52,37 +52,13 @@
   <header class="bg-[#0a132c] text-white sticky top-0 z-30 shadow-md">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-3">
-        <!-- Logo Oficial MHC Ingeniería Eléctrica SpA -->
+        <!-- Logo Oficial MHC Ingeniería Eléctrica SpA (Encabezado Oscuro / GitHub) -->
         <div class="shrink-0">
-          <svg class="h-10 sm:h-11 w-auto" viewBox="0 0 265 82" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="mhcBoltGradDark" x1="20" y1="8" x2="62" y2="74" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#22d3ee"/>
-                <stop offset="55%" stop-color="#0ea5e9"/>
-                <stop offset="100%" stop-color="#1d4ed8"/>
-              </linearGradient>
-            </defs>
-            <g stroke="#0ea5e9" stroke-width="1.6" stroke-linecap="round">
-              <path d="M35 20L26 11H21"/><circle cx="19" cy="11" r="2"/>
-              <path d="M31 28H15"/><circle cx="12.5" cy="28" r="2"/>
-              <path d="M28 36H11"/><circle cx="8.5" cy="36" r="2"/>
-              <path d="M26 44H15L10 49H7"/><circle cx="5" cy="49" r="2"/>
-              <path d="M33 53H22L16 59H11"/><circle cx="8.5" cy="59" r="2"/>
-              <path d="M35 61L26 70H21"/><circle cx="19" cy="70" r="2"/>
-            </g>
-            <g stroke="#0ea5e9" stroke-width="1.6" stroke-linecap="round">
-              <path d="M51 20L60 11H65"/><circle cx="67" cy="11" r="2"/>
-              <path d="M55 28H71"/><circle cx="73.5" cy="28" r="2"/>
-              <path d="M58 36H75"/><circle cx="77.5" cy="36" r="2"/>
-              <path d="M56 44H69L74 49H77"/><circle cx="79" cy="49" r="2"/>
-              <path d="M51 53H63L69 59H74"/><circle cx="76.5" cy="59" r="2"/>
-              <path d="M49 61L58 70H63"/><circle cx="65" cy="70" r="2"/>
-            </g>
-            <path d="M49 6L23 44H41L34 76L63 36H45L49 6Z" fill="url(#mhcBoltGradDark)"/>
-            <text x="64" y="45" fill="#ffffff" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="31" letter-spacing="1">MHC</text>
-            <text x="65" y="59" fill="#e2e8f0" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="9.2" letter-spacing="1.8">INGENIERÍA ELÉCTRICA</text>
-            <text x="65" y="71" fill="#e2e8f0" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="9.2" letter-spacing="1.8">SPA</text>
-          </svg>
+          <img
+            src="https://raw.githubusercontent.com/TU_USUARIO/TU_REPO/main/Logo%20MHC%20SpA%20Blanco.png"
+            alt="MHC Ingeniería Eléctrica SpA"
+            class="h-10 sm:h-11 w-auto object-contain border-0 bg-transparent"
+          />
         </div>
         <div class="border-l border-slate-700 pl-3">
           <h1 class="text-xs sm:text-sm font-bold leading-tight text-sky-300">PRO-MHC-02 • Resistividad Wenner</h1>
@@ -112,13 +88,13 @@
     <nav class="bg-white text-slate-600 border-b border-slate-200 overflow-x-auto no-scrollbar">
       <div class="max-w-6xl mx-auto flex">
         <button onclick="switchTab('tabProyecto')" id="btn-tabProyecto" class="tab-active flex-1 min-w-[140px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
-          1. Sede & Suelo
+1. Sede & Suelo
         </button>
         <button onclick="switchTab('tabMediciones')" id="btn-tabMediciones" class="flex-1 min-w-[175px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
-          2. Sondajes Wenner (<span id="countLineas">0</span>)
+2. Sondajes Wenner (<span id="countLineas">0</span>)
         </button>
         <button onclick="switchTab('tabCierre')" id="btn-tabCierre" class="flex-1 min-w-[145px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap text-indigo-700">
-          3. Cierre & PDF
+3. Cierre & PDF
         </button>
       </div>
     </nav>
@@ -138,7 +114,7 @@
             <p class="text-xs text-slate-500">Protocolo PRO-MHC-02 • Método de Wenner 4 Electrodos (RIC N° 06 SEC / IEEE Std 81).</p>
           </div>
           <label class="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold py-1.5 px-3 cursor-pointer text-xs">
-            🖼️ <span id="lbl_custom_logo">Logo MHC (SVG activo)</span>
+            🖼️ <span id="lbl_custom_logo">Logo MHC (GitHub activo)</span>
             <input type="file" id="inp_custom_logo" accept="image/*" onchange="onCustomLogoUpload(event)" class="hidden" />
           </label>
         </div>
@@ -635,7 +611,7 @@
     }
 
     // =========================================================================
-    // NAVEGACIÓN, UTILIDADES Y LOGO MHC
+    // NAVEGACIÓN, UTILIDADES Y LOGO MHC (GITHUB)
     // =========================================================================
     function switchTab(tabId) {
       ['tabProyecto', 'tabMediciones', 'tabCierre'].forEach(id => {
@@ -726,39 +702,9 @@
 
     function getMHCLogoHTML() {
       if (appState.project.customLogoData) {
-        return `<img src="${appState.project.customLogoData}" alt="Logo MHC" class="h-14 w-auto object-contain" />`;
+        return `<img src="${appState.project.customLogoData}" alt="MHC Ingeniería Eléctrica SpA" class="h-16 sm:h-20 w-auto object-contain border-0 bg-transparent" />`;
       }
-      return `
-        <svg class="h-12 w-auto" viewBox="0 0 265 82" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="mhcBoltGradLight" x1="20" y1="8" x2="62" y2="74" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#0ea5e9"/>
-              <stop offset="60%" stop-color="#1d4ed8"/>
-              <stop offset="100%" stop-color="#0a132c"/>
-            </linearGradient>
-          </defs>
-          <g stroke="#0284c7" stroke-width="1.6" stroke-linecap="round">
-            <path d="M35 20L26 11H21"/><circle cx="19" cy="11" r="2"/>
-            <path d="M31 28H15"/><circle cx="12.5" cy="28" r="2"/>
-            <path d="M28 36H11"/><circle cx="8.5" cy="36" r="2"/>
-            <path d="M26 44H15L10 49H7"/><circle cx="5" cy="49" r="2"/>
-            <path d="M33 53H22L16 59H11"/><circle cx="8.5" cy="59" r="2"/>
-            <path d="M35 61L26 70H21"/><circle cx="19" cy="70" r="2"/>
-          </g>
-          <g stroke="#0284c7" stroke-width="1.6" stroke-linecap="round">
-            <path d="M51 20L60 11H65"/><circle cx="67" cy="11" r="2"/>
-            <path d="M55 28H71"/><circle cx="73.5" cy="28" r="2"/>
-            <path d="M58 36H75"/><circle cx="77.5" cy="36" r="2"/>
-            <path d="M56 44H69L74 49H77"/><circle cx="79" cy="49" r="2"/>
-            <path d="M51 53H63L69 59H74"/><circle cx="76.5" cy="59" r="2"/>
-            <path d="M49 61L58 70H63"/><circle cx="65" cy="70" r="2"/>
-          </g>
-          <path d="M49 6L23 44H41L34 76L63 36H45L49 6Z" fill="url(#mhcBoltGradLight)"/>
-          <text x="64" y="45" fill="#0a132c" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="31" letter-spacing="1">MHC</text>
-          <text x="65" y="59" fill="#334155" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="9.2" letter-spacing="1.8">INGENIERÍA ELÉCTRICA</text>
-          <text x="65" y="71" fill="#334155" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="9.2" letter-spacing="1.8">SPA</text>
-        </svg>
-      `;
+      return `<img src="https://raw.githubusercontent.com/TU_USUARIO/TU_REPO/main/Logo%20MHC%20SpA%20Blanco.png" alt="MHC Ingeniería Eléctrica SpA" class="h-16 sm:h-20 w-auto object-contain border-0 bg-transparent" />`;
     }
 
     // =========================================================================
@@ -1319,7 +1265,6 @@
         return;
       }
 
-      // Validar que CADA distancia con lectura RS-ES tenga su foto obligatoria adjunta
       const missingPhotosD = points
         .filter(pt => !pendingPhotoFiles[`foto_w_${pt.d}`] || pendingPhotoFiles[`foto_w_${pt.d}`].length === 0)
         .map(pt => `d=${pt.d}m`);
