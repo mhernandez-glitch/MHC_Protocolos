@@ -177,9 +177,9 @@
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
           <h2 class="text-base sm:text-lg font-bold text-slate-900">Instrumento de Verificación BT y Calibración</h2>
-          <span class="text-[11px] font-extrabold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full">Equipo activo: Metrel MI 3136</span>
+          <span class="text-[11px] font-extrabold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full">Equipo: Metrel MI 3136</span>
         </div>
-        <p class="text-xs text-slate-500 mb-4">Registra los datos del comprobador multifunción <strong>Metrel MI 3136</strong> (aislación, continuidad, bucle y RCD) empleado en PRO-MHC-08.</p>
+        <p class="text-xs text-slate-500 mb-4">Completa el <strong>número de serie</strong>, el <strong>ente certificador</strong> y la <strong>fecha de certificación</strong> del comprobador multifunción empleado en PRO-MHC-08.</p>
 
         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -198,17 +198,25 @@
               <input type="text" id="inst_multi_modelo" oninput="saveProjectData()" value="Metrel MI 3136" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">N° de Serie (Metrel MI 3136)</label>
-              <input type="text" id="inst_multi_serie" oninput="saveProjectData()" placeholder="Ej: S/N MI3136..." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              <label class="block text-xs font-bold text-slate-700 mb-1">N° de Serie *</label>
+              <input type="text" id="inst_multi_serie" oninput="saveProjectData()" placeholder="Ej: 23140089" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Ente Certificador</label>
-              <input type="text" id="inst_multi_ente" oninput="saveProjectData()" placeholder="Ej: CIDE USACH / UdeC / Metrocal" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              <label class="block text-xs font-bold text-slate-700 mb-1">Ente Certificador *</label>
+              <input type="text" id="inst_multi_ente" oninput="saveProjectData()" placeholder="Ej: CIDE USACH / UdeC / Metrocal" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha Certificación</label>
-              <input type="date" id="inst_multi_fecha" oninput="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              <label class="block text-xs font-bold text-slate-700 mb-1">Fecha Certificación *</label>
+              <input type="date" id="inst_multi_fecha" oninput="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
             </div>
+          </div>
+
+          <!-- Resumen visible en tiempo real de Serie, Ente y Fecha -->
+          <div id="instTraceabilityBar" class="mt-2 pt-2.5 border-t border-slate-200 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-700">
+            <span><strong>Equipo:</strong> <span id="trace_modelo">Metrel MI 3136</span></span>
+            <span><strong>N° Serie:</strong> <span id="trace_serie" class="font-bold text-blue-800">Sin ingresar</span></span>
+            <span><strong>Ente Certificador:</strong> <span id="trace_ente" class="font-bold text-blue-800">Sin ingresar</span></span>
+            <span><strong>Fecha Certificación:</strong> <span id="trace_fecha" class="font-bold text-blue-800">Sin ingresar</span></span>
           </div>
         </div>
       </div>
@@ -379,7 +387,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
             <h2 class="text-base sm:text-lg font-bold text-slate-900">PRO-MHC-08 • Verificación Inicial BT (RIC N° 19)</h2>
-            <p class="text-xs text-slate-500">Magnitudes ≥ 0 y evidencia fotográfica dedicada por cada ensayo realizado (Metrel MI 3136).</p>
+            <p id="r19InstrumentSummary" class="text-xs text-slate-500">Equipo: Metrel MI 3136 • S/N: Sin ingresar • Ente: Sin ingresar • Fecha: Sin ingresar</p>
           </div>
           <button type="button" onclick="resetRIC19Form()" class="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-xl">Limpiar campos</button>
         </div>
@@ -959,7 +967,10 @@
       const activeBtn = document.getElementById('btn-' + tabId);
       if (activeEl) activeEl.classList.remove('hidden');
       if (activeBtn) activeBtn.classList.add('tab-active');
-      if (tabId === 'tabRIC19') syncTableroSelects();
+      if (tabId === 'tabRIC19') {
+        syncTableroSelects();
+        updateInstrumentTraceabilityUI();
+      }
       if (tabId === 'tabCierre') {
         resizeSignatureCanvases();
         renderPrintableReport();
@@ -1037,6 +1048,28 @@
       } else {
         inp.value = sel.value;
         saveProjectData();
+      }
+    }
+
+    function updateInstrumentTraceabilityUI() {
+      const p = appState.project;
+      const modelo = p.inst_multi_modelo || 'Metrel MI 3136';
+      const serie = p.inst_multi_serie || 'Sin ingresar';
+      const ente = p.inst_multi_ente || 'Sin ingresar';
+      const fecha = p.inst_multi_fecha || 'Sin ingresar';
+
+      const elMod = document.getElementById('trace_modelo');
+      const elSer = document.getElementById('trace_serie');
+      const elEnt = document.getElementById('trace_ente');
+      const elFec = document.getElementById('trace_fecha');
+      const elR19 = document.getElementById('r19InstrumentSummary');
+
+      if (elMod) elMod.textContent = modelo;
+      if (elSer) elSer.textContent = serie;
+      if (elEnt) elEnt.textContent = ente;
+      if (elFec) elFec.textContent = fecha;
+      if (elR19) {
+        elR19.textContent = `Equipo: ${modelo} • S/N: ${serie} • Ente: ${ente} • Fecha Cert.: ${fecha}`;
       }
     }
 
@@ -1338,6 +1371,7 @@
       document.getElementById('sig_cli_nombre').value = p.sig_cli_nombre || '';
       document.getElementById('sig_cli_cargo').value = p.sig_cli_cargo || '';
       toggleClienteSignature(true);
+      updateInstrumentTraceabilityUI();
     }
 
     function saveProjectData() {
@@ -1370,6 +1404,8 @@
         sig_cli_nombre: document.getElementById('sig_cli_nombre').value.trim(),
         sig_cli_cargo: document.getElementById('sig_cli_cargo').value.trim()
       };
+      updateInstrumentTraceabilityUI();
+      renderPrintableReport();
       persistState();
     }
 
@@ -2042,6 +2078,8 @@
       appState.project.fecha = new Date().toISOString().split('T')[0];
       appState.project.inst_multi_modelo = 'Metrel MI 3136';
       appState.project.inst_multi_serie = '';
+      appState.project.inst_multi_ente = '';
+      appState.project.inst_multi_fecha = '';
       appState.project.cierre_eval_bt = '';
       appState.project.cierre_eval_obs = '';
       appState.project.sig_inst_data = '';
@@ -2241,16 +2279,16 @@
                 <th class="border border-slate-300 px-2 py-1">Marca / Modelo</th>
                 <th class="border border-slate-300 px-2 py-1">N° Serie</th>
                 <th class="border border-slate-300 px-2 py-1">Ente Certificador</th>
-                <th class="border border-slate-300 px-2 py-1">Fecha Cal.</th>
+                <th class="border border-slate-300 px-2 py-1">Fecha Certificación</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td class="border border-slate-300 px-2 py-1 font-semibold">PRO-MHC-08 (Verificación BT)</td>
                 <td class="border border-slate-300 px-2 py-1">${p.inst_multi_modelo || 'Metrel MI 3136'}</td>
-                <td class="border border-slate-300 px-2 py-1">${p.inst_multi_serie || '-'}</td>
-                <td class="border border-slate-300 px-2 py-1">${p.inst_multi_ente || '-'}</td>
-                <td class="border border-slate-300 px-2 py-1">${p.inst_multi_fecha || '-'}</td>
+                <td class="border border-slate-300 px-2 py-1 font-bold">${p.inst_multi_serie || '-'}</td>
+                <td class="border border-slate-300 px-2 py-1 font-bold">${p.inst_multi_ente || '-'}</td>
+                <td class="border border-slate-300 px-2 py-1 font-bold">${p.inst_multi_fecha || '-'}</td>
               </tr>
             </tbody>
           </table>
