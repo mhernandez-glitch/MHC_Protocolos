@@ -27,26 +27,10 @@
       touch-action: none;
       cursor: crosshair;
     }
-    .report-logo-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background-color: #0a132c;
-      padding: 8px 14px;
-      border-radius: 10px;
-      min-height: 52px;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-    }
     @media print {
       body { background: #ffffff !important; }
       header, nav, #tabProyecto, #tabMediciones, #cierreControls, #toast, #modalBackup {
         display: none !important;
-      }
-      .report-logo-badge {
-        background-color: #0a132c !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
       }
       #tabCierre {
         display: block !important;
@@ -196,26 +180,33 @@
         </div>
       </div>
 
-      <!-- Telurómetro AEMC 6471 y Condiciones de Seguridad -->
+      <!-- Telurómetro / Comprobador y Condiciones de Seguridad -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-3">
-          <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Telurómetro de 3 Polos / Caída de Potencial</span>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Equipo Caída de Potencial (3 Polos)</span>
+            <select id="inst_preset_sel" onchange="onInstrumentPresetChange()" class="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-950 outline-none">
+              <option value="aemc6471">AEMC 6471 (S/N 189387QFDV)</option>
+              <option value="metrel3136">Metrel MI 3136 (S/N 26382182)</option>
+              <option value="custom">Personalizado / Manual</option>
+            </select>
+          </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Marca / Modelo</label>
-            <input type="text" id="inst_modelo" oninput="saveProjectData(); renderConnectionDiagram();" value="Telurómetro AEMC 6471" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 outline-none font-semibold" />
+            <input type="text" id="inst_modelo" oninput="onManualInstrumentInput(); renderConnectionDiagram();" value="Telurómetro AEMC 6471" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 outline-none font-semibold" />
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">N° de Serie</label>
-              <input type="text" id="inst_serie" oninput="saveProjectData()" value="189387QFDV" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 outline-none" />
+              <input type="text" id="inst_serie" oninput="onManualInstrumentInput()" value="189387QFDV" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 outline-none" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Ente Certificador</label>
-              <input type="text" id="inst_ente" oninput="saveProjectData()" value="CIDE USACH (CCE 455-2025)" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 outline-none" />
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Ente / Cert. Calibración</label>
+              <input type="text" id="inst_ente" oninput="onManualInstrumentInput()" value="CIDE USACH (CCE 455-2025)" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 outline-none" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha Certificación</label>
-              <input type="date" id="inst_fecha" oninput="saveProjectData()" value="2025-06-18" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 outline-none" />
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha Calibración</label>
+              <input type="date" id="inst_fecha" oninput="onManualInstrumentInput()" value="2025-06-18" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 outline-none" />
             </div>
           </div>
         </div>
@@ -505,7 +496,7 @@
         <div class="bg-slate-900 text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-md">
           <div>
             <p class="text-sm font-bold">Reporte Preliminar PRO-MHC-01 (Con Gráficos de Estabilización)</p>
-            <p class="text-xs text-slate-300">Logo blanco en el imprimible, tabla de distancias, curvas 62% y firmas.</p>
+            <p class="text-xs text-slate-300">Logo blanco sobre hoja blanca, tabla de distancias, curvas 62% y firmas.</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="renderPrintableReport(); showToast('Vista preliminar actualizada');" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition">
@@ -555,6 +546,21 @@
     const DB_VERSION = 1;
     let db = null;
 
+    const INSTRUMENT_PRESETS = {
+      aemc6471: {
+        modelo: 'Telurómetro AEMC 6471',
+        serie: '189387QFDV',
+        ente: 'CIDE USACH (CCE 455-2025)',
+        fecha: '2025-06-18'
+      },
+      metrel3136: {
+        modelo: 'Metrel MI 3136 (EurotestCOMBO XC)',
+        serie: '26382182',
+        ente: 'METREL d.o.o. (Cert. N° 26382182)',
+        fecha: '2026-10-29'
+      }
+    };
+
     let appState = {
       project: {
         nombre: '',
@@ -566,6 +572,7 @@
         temp: '',
         hum: '',
         clima: 'Soleado',
+        inst_preset: 'aemc6471',
         inst_modelo: 'Telurómetro AEMC 6471',
         inst_serie: '189387QFDV',
         inst_ente: 'CIDE USACH (CCE 455-2025)',
@@ -752,6 +759,33 @@
       saveProjectData();
     }
 
+    function onInstrumentPresetChange() {
+      const sel = document.getElementById('inst_preset_sel');
+      const preset = INSTRUMENT_PRESETS[sel.value];
+      if (preset) {
+        document.getElementById('inst_modelo').value = preset.modelo;
+        document.getElementById('inst_serie').value = preset.serie;
+        document.getElementById('inst_ente').value = preset.ente;
+        document.getElementById('inst_fecha').value = preset.fecha;
+        renderConnectionDiagram();
+      }
+      saveProjectData();
+    }
+
+    function onManualInstrumentInput() {
+      const modelo = document.getElementById('inst_modelo').value.trim();
+      const serie = document.getElementById('inst_serie').value.trim();
+      const sel = document.getElementById('inst_preset_sel');
+      if (modelo === INSTRUMENT_PRESETS.aemc6471.modelo && serie === INSTRUMENT_PRESETS.aemc6471.serie) {
+        sel.value = 'aemc6471';
+      } else if (modelo === INSTRUMENT_PRESETS.metrel3136.modelo && serie === INSTRUMENT_PRESETS.metrel3136.serie) {
+        sel.value = 'metrel3136';
+      } else {
+        sel.value = 'custom';
+      }
+      saveProjectData();
+    }
+
     function onCustomLogoUpload(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
@@ -766,24 +800,12 @@
       reader.readAsDataURL(file);
     }
 
-    // Imprimible / PDF: logo blanco desde la raíz del repo o logo personalizado cargado
+    // Imprimible / PDF: logo blanco directamente sobre hoja blanca, mismas dimensiones del logo del banner
     function getReportLogoHTML() {
       if (appState.project.customLogoData) {
-        return `
-          <span class="report-logo-badge">
-            <img src="${appState.project.customLogoData}" alt="MHC Ingeniería Eléctrica SpA" class="h-10 w-auto object-contain border-0 bg-transparent" />
-          </span>
-        `;
+        return `<img src="${appState.project.customLogoData}" alt="MHC Ingeniería Eléctrica SpA" class="h-10 sm:h-11 w-auto object-contain shrink-0 border-0 bg-transparent" />`;
       }
-      return `
-        <span class="report-logo-badge">
-          <img
-            src="./Logo MHC SpA Blanco.png"
-            alt="MHC Ingeniería Eléctrica SpA"
-            class="h-10 w-auto object-contain border-0 bg-transparent"
-          />
-        </span>
-      `;
+      return `<img src="./Logo MHC SpA Blanco.png" alt="MHC Ingeniería Eléctrica SpA" class="h-10 sm:h-11 w-auto object-contain shrink-0 border-0 bg-transparent" />`;
     }
 
     // =========================================================================
@@ -1155,6 +1177,17 @@
       document.getElementById('inst_ente').value = p.inst_ente || 'CIDE USACH (CCE 455-2025)';
       document.getElementById('inst_fecha').value = p.inst_fecha || '2025-06-18';
 
+      const instSel = document.getElementById('inst_preset_sel');
+      if (p.inst_preset && INSTRUMENT_PRESETS[p.inst_preset]) {
+        instSel.value = p.inst_preset;
+      } else if (p.inst_serie === INSTRUMENT_PRESETS.metrel3136.serie) {
+        instSel.value = 'metrel3136';
+      } else if (p.inst_serie === INSTRUMENT_PRESETS.aemc6471.serie) {
+        instSel.value = 'aemc6471';
+      } else {
+        instSel.value = 'custom';
+      }
+
       document.getElementById('chk_borne').checked = p.chk_borne !== false;
       document.getElementById('chk_desconex').checked = p.chk_desconex !== false;
       document.getElementById('chk_camara').checked = !!p.chk_camara;
@@ -1183,6 +1216,7 @@
         temp: document.getElementById('proj_temp').value,
         hum: document.getElementById('proj_hum').value,
         clima: document.getElementById('proj_clima').value,
+        inst_preset: document.getElementById('inst_preset_sel').value,
         inst_modelo: document.getElementById('inst_modelo').value.trim(),
         inst_serie: document.getElementById('inst_serie').value.trim(),
         inst_ente: document.getElementById('inst_ente').value.trim(),
@@ -1510,7 +1544,7 @@
     }
 
     // =========================================================================
-    // FIRMAS Y REPORTE PRELIMINAR (CON LOGO BLANCO EN IMPRIMIBLE)
+    // FIRMAS Y REPORTE PRELIMINAR (LOGO BLANCO SOBRE HOJA BLANCA)
     // =========================================================================
     function toggleClienteSignature(skipSave) {
       const checked = document.getElementById('sig_cli_presente').checked;
@@ -1619,7 +1653,7 @@
 
       area.innerHTML = `
         <div class="flex flex-wrap items-center justify-between border-b-2 border-slate-900 pb-3 gap-3">
-          <div>${getReportLogoHTML()}</div>
+          <div class="flex items-center">${getReportLogoHTML()}</div>
           <div class="text-center flex-1 min-w-[220px]">
             <h3 class="text-base sm:text-lg font-extrabold text-slate-900">PROTOCOLO DE MEDICIÓN DE SPAT — MÉTODO DEL 62%</h3>
             <p class="text-xs text-slate-600 font-semibold">PRO-MHC-01 • Caída de Potencial (RIC N° 06 SEC / IEEE Std 81)</p>
@@ -1636,8 +1670,8 @@
           <p><strong>Cliente / Mandante:</strong> ${p.cliente || 'No especificado'}</p>
           <p><strong>Ubicación / Dirección:</strong> ${p.direccion || 'No especificada'}</p>
           <p><strong>Responsable Técnico:</strong> ${p.responsable || '-'}</p>
-          <p><strong>Telurómetro:</strong> ${p.inst_modelo || '-'} (Serie: ${p.inst_serie || '-'})</p>
-          <p><strong>Certificación:</strong> ${p.inst_ente || '-'} (${p.inst_fecha || '-'})</p>
+          <p><strong>Equipo:</strong> ${p.inst_modelo || '-'} (Serie: ${p.inst_serie || '-'})</p>
+          <p><strong>Calibración:</strong> ${p.inst_ente || '-'} (${p.inst_fecha || '-'})</p>
         </div>
 
         <div class="overflow-x-auto">
@@ -1715,7 +1749,6 @@
   ${scriptOpen}
   <style>
     body { font-family: Arial, sans-serif; padding: 24px; color: #0f172a; }
-    .report-logo-badge { display: inline-flex; align-items: center; justify-content: center; background-color: #0a132c; padding: 8px 14px; border-radius: 10px; min-height: 52px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     @media print { .no-print { display: none !important; } body { padding: 0; } }
   </style>
 </head>
@@ -1758,8 +1791,8 @@
           ['Cliente / Mandante', p.cliente, 'Temperatura (°C)', p.temp],
           ['Ubicación / Dirección', p.direccion, 'Humedad Relativa (%)', p.hum],
           ['Tipo / Estado Terreno', p.terreno, 'Clima', p.clima],
-          ['Responsable Técnico', p.responsable, 'Telurómetro', `${p.inst_modelo} (S/N: ${p.inst_serie})`],
-          ['Ente Certificador', p.inst_ente, 'Fecha Certificación', p.inst_fecha],
+          ['Responsable Técnico', p.responsable, 'Equipo', `${p.inst_modelo} (S/N: ${p.inst_serie})`],
+          ['Ente / Cert. Calibración', p.inst_ente, 'Fecha Calibración', p.inst_fecha],
           ['Análisis Técnico', p.cierre_eval, 'Observaciones', p.cierre_obs]
         ]);
         XLSX.utils.book_append_sheet(wb, wsInfo, '1_Antecedentes_PRO01');
