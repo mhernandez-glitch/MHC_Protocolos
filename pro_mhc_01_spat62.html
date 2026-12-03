@@ -27,22 +27,23 @@
       touch-action: none;
       cursor: crosshair;
     }
-    .logo-pdf-white {
-      display: none;
+    .report-logo-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #0a132c;
+      padding: 8px 12px;
+      border-radius: 10px;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
     }
     @media print {
       body { background: #ffffff !important; }
       header, nav, #tabProyecto, #tabMediciones, #cierreControls, #toast, #modalBackup {
         display: none !important;
       }
-      .logo-pdf-dark {
-        display: none !important;
-      }
-      .logo-pdf-white {
-        display: inline-block !important;
-        background: #0a132c !important;
-        padding: 6px 10px !important;
-        border-radius: 8px !important;
+      .report-logo-badge {
+        background-color: #0a132c !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
@@ -62,7 +63,7 @@
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
-  <!-- Barra Superior Fija (Logo Azul MHC) -->
+  <!-- Barra Superior Fija: Logo Azul en el Banner -->
   <header class="bg-[#0a132c] text-white sticky top-0 z-30 shadow-md">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-3">
@@ -240,18 +241,16 @@
          PESTAÑA 2: MEDICIÓN SPAT 62% Y CURVA DE ESTABILIZACIÓN
          ========================================================= -->
     <section id="tabMediciones" class="hidden space-y-4">
-      <!-- Diagrama de Conexión del Telurómetro (EXCLUSIVO DE ESTA PESTAÑA / SEGUNDA HOJA) -->
+      <!-- Diagrama de Conexión del Telurómetro -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-sm sm:text-base font-bold text-slate-900">Esquema de Conexión en Terreno — Método del 62% (3 Polos)</h3>
-            <p class="text-xs text-slate-500">Referencia visual de bornes <strong class="text-amber-700">E / C1</strong> (Malla), <strong class="text-blue-700">P / P2</strong> (Estaca Potencial al 62%) y <strong class="text-emerald-700">H / C2</strong> (Estaca Corriente al 100%, $Z \ge 6 \times D$).</p>
+            <p class="text-xs text-slate-500">Referencia visual de bornes <strong class="text-amber-700">E / C1</strong> (Malla), <strong class="text-blue-700">P / P2</strong> (Estaca Potencial al 62%) y <strong class="text-emerald-700">H / C2</strong> (Estaca Corriente al 100%, Z ≥ 6×D).</p>
           </div>
           <span class="text-[11px] font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">IEEE Std 81 / RIC N° 06</span>
         </div>
-        <div id="connectionDiagramBox" class="rounded-xl border border-slate-200 bg-slate-50 p-2 overflow-x-auto">
-          <!-- Renderizado por renderConnectionDiagram() -->
-        </div>
+        <div id="connectionDiagramBox" class="rounded-xl border border-slate-200 bg-slate-50 p-2 overflow-x-auto"></div>
       </div>
 
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
@@ -505,7 +504,7 @@
         <div class="bg-slate-900 text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-md">
           <div>
             <p class="text-sm font-bold">Reporte Preliminar PRO-MHC-01 (Con Gráficos de Estabilización)</p>
-            <p class="text-xs text-slate-300">Incluye logo corporativo MHC, tabla de distancias, curvas 62% y firmas.</p>
+            <p class="text-xs text-slate-300">Logo blanco en el imprimible, tabla de distancias, curvas 62% y firmas.</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="renderPrintableReport(); showToast('Vista preliminar actualizada');" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition">
@@ -766,12 +765,13 @@
       reader.readAsDataURL(file);
     }
 
-    // Logo para reporte/PDF: usa logo azul en pantalla y logo_mhc_blanco.png al imprimir/exportar
+    // Imprimible / PDF: siempre logo blanco (./logo_mhc_blanco.png o el logo blanco subido)
     function getReportLogoHTML() {
       const whiteSrc = appState.project.customLogoData || './logo_mhc_blanco.png';
       return `
-        <img src="./Logo MHC SpA.jpg" alt="MHC Ingeniería Eléctrica SpA" class="logo-pdf-dark h-12 w-auto object-contain border-0 bg-transparent" />
-        <img src="${whiteSrc}" alt="MHC Ingeniería Eléctrica SpA" class="logo-pdf-white h-12 w-auto object-contain" />
+        <span class="report-logo-badge">
+          <img src="${whiteSrc}" alt="MHC Ingeniería Eléctrica SpA" class="h-10 w-auto object-contain border-0 bg-transparent" />
+        </span>
       `;
     }
 
@@ -787,12 +787,10 @@
         <svg viewBox="0 0 920 265" class="w-full min-w-[680px] h-auto block" xmlns="http://www.w3.org/2000/svg">
           <rect x="0" y="0" width="920" height="265" rx="12" fill="#f8fafc"/>
 
-          <!-- Caja Telurómetro 3 Polos -->
           <rect x="28" y="16" width="236" height="106" rx="14" fill="#0a132c"/>
           <text x="146" y="37" text-anchor="middle" fill="#34d399" font-size="11" font-weight="800" font-family="Inter, Arial, sans-serif">TELURÓMETRO 3 POLOS</text>
           <text x="146" y="52" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="600" font-family="Inter, Arial, sans-serif">${modelo}</text>
 
-          <!-- Bornes E/C1, P/P2, H/C2 -->
           <rect x="42" y="64" width="62" height="44" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
           <text x="73" y="82" text-anchor="middle" fill="#92400e" font-size="11" font-weight="800" font-family="Inter, Arial, sans-serif">E / C1</text>
           <text x="73" y="97" text-anchor="middle" fill="#b45309" font-size="9.5" font-weight="700" font-family="Inter, Arial, sans-serif">Malla</text>
@@ -805,17 +803,14 @@
           <text x="219" y="82" text-anchor="middle" fill="#065f46" font-size="11" font-weight="800" font-family="Inter, Arial, sans-serif">H / C2</text>
           <text x="219" y="97" text-anchor="middle" fill="#047857" font-size="9.5" font-weight="700" font-family="Inter, Arial, sans-serif">Corr. Z</text>
 
-          <!-- Línea de superficie de terreno (carril limpio) -->
           <line x1="28" y1="168" x2="892" y2="168" stroke="#94a3b8" stroke-width="2" stroke-dasharray="7 6"/>
           <text x="36" y="185" fill="#475569" font-size="10.5" font-weight="800" font-family="Inter, Arial, sans-serif">SUPERFICIE / ALINEACIÓN DE ESTACAS (P y H)</text>
 
-          <!-- Conexión E / C1 hacia el cuadro E: MALLA / BORNE -->
           <path d="M73 108 L73 128 L135 128" fill="none" stroke="#d97706" stroke-width="2.5"/>
           <rect x="135" y="114" width="146" height="32" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
           <text x="208" y="134" text-anchor="middle" fill="#78350f" font-size="10.5" font-weight="800" font-family="Inter, Arial, sans-serif">E: MALLA / BORNE</text>
           <text x="208" y="158" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="600" font-family="Inter, Arial, sans-serif">(Desconectada / Sin tensión)</text>
 
-          <!-- Conexión P / P2 hacia Estaca Potencial (62%) -->
           <path d="M146 108 L146 138 L555 138 L555 162" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="6 4"/>
           <rect x="478" y="149" width="154" height="24" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
           <circle cx="555" cy="161" r="4" fill="#1d4ed8"/>
@@ -823,14 +818,12 @@
           <text x="555" y="203" text-anchor="middle" fill="#1e3a8a" font-size="11" font-weight="800" font-family="Inter, Arial, sans-serif">P: ESTACA POTENCIAL (62%)</text>
           <text x="555" y="216" text-anchor="middle" fill="#2563eb" font-size="9.5" font-weight="700" font-family="Inter, Arial, sans-serif">0.62 × Z (Oficial) • Barrido 52%–72%</text>
 
-          <!-- Conexión H / C2 hacia Estaca Corriente (100%) -->
           <path d="M219 108 L219 124 L805 124 L805 156" fill="none" stroke="#059669" stroke-width="2.5"/>
           <polygon points="805,152 800,162 810,162" fill="#059669"/>
           <line x1="805" y1="162" x2="805" y2="188" stroke="#059669" stroke-width="2.5"/>
           <text x="805" y="203" text-anchor="middle" fill="#065f46" font-size="11" font-weight="800" font-family="Inter, Arial, sans-serif">H: ESTACA CORRIENTE (100%)</text>
           <text x="805" y="216" text-anchor="middle" fill="#047857" font-size="9.5" font-weight="700" font-family="Inter, Arial, sans-serif">Z ≥ 6×D (100%) • D = Diagonal Mayor</text>
 
-          <!-- Cota inferior de referencia -->
           <line x1="208" y1="238" x2="805" y2="238" stroke="#475569" stroke-width="1.5"/>
           <text x="506" y="253" text-anchor="middle" fill="#334155" font-size="10.5" font-weight="700" font-family="Inter, Arial, sans-serif">Distancia de referencia desde malla/borne hacia electrodo auxiliar H (Z ≥ 6×D)</text>
         </svg>
@@ -1506,7 +1499,7 @@
     }
 
     // =========================================================================
-    // FIRMAS Y REPORTE PRELIMINAR (SIN DIAGRAMA DE CONEXIÓN AQUÍ)
+    // FIRMAS Y REPORTE PRELIMINAR (CON LOGO BLANCO EN IMPRIMIBLE)
     // =========================================================================
     function toggleClienteSignature(skipSave) {
       const checked = document.getElementById('sig_cli_presente').checked;
@@ -1711,8 +1704,7 @@
   ${scriptOpen}
   <style>
     body { font-family: Arial, sans-serif; padding: 24px; color: #0f172a; }
-    .logo-pdf-dark { display: none !important; }
-    .logo-pdf-white { display: inline-block !important; background: #0a132c !important; padding: 6px 10px !important; border-radius: 8px !important; }
+    .report-logo-badge { display: inline-flex; align-items: center; justify-content: center; background-color: #0a132c; padding: 8px 12px; border-radius: 10px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     @media print { .no-print { display: none !important; } body { padding: 0; } }
   </style>
 </head>
