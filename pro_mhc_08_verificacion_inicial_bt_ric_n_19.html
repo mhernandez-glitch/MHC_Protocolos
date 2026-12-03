@@ -212,11 +212,23 @@
           </div>
 
           <!-- Resumen visible en tiempo real de Serie, Ente y Fecha -->
-          <div id="instTraceabilityBar" class="mt-2 pt-2.5 border-t border-slate-200 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-700">
-            <span><strong>Equipo:</strong> <span id="trace_modelo">Metrel MI 3136</span></span>
-            <span><strong>N° Serie:</strong> <span id="trace_serie" class="font-bold text-blue-800">Sin ingresar</span></span>
-            <span><strong>Ente Certificador:</strong> <span id="trace_ente" class="font-bold text-blue-800">Sin ingresar</span></span>
-            <span><strong>Fecha Certificación:</strong> <span id="trace_fecha" class="font-bold text-blue-800">Sin ingresar</span></span>
+          <div id="instTraceabilityBar" class="mt-2 pt-2.5 border-t border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-slate-700">
+            <div class="bg-white rounded-lg px-2.5 py-1.5 border border-slate-200">
+              <span class="block text-[10px] uppercase text-slate-400 font-bold">Equipo</span>
+              <span id="trace_modelo" class="font-bold text-slate-900">Metrel MI 3136</span>
+            </div>
+            <div class="bg-white rounded-lg px-2.5 py-1.5 border border-slate-200">
+              <span class="block text-[10px] uppercase text-slate-400 font-bold">N° Serie</span>
+              <span id="trace_serie" class="font-bold text-blue-800">Sin ingresar</span>
+            </div>
+            <div class="bg-white rounded-lg px-2.5 py-1.5 border border-slate-200">
+              <span class="block text-[10px] uppercase text-slate-400 font-bold">Ente Certificador</span>
+              <span id="trace_ente" class="font-bold text-blue-800">Sin ingresar</span>
+            </div>
+            <div class="bg-white rounded-lg px-2.5 py-1.5 border border-slate-200">
+              <span class="block text-[10px] uppercase text-slate-400 font-bold">Fecha Certificación</span>
+              <span id="trace_fecha" class="font-bold text-blue-800">Sin ingresar</span>
+            </div>
           </div>
         </div>
       </div>
@@ -384,12 +396,32 @@
          ========================================================= -->
     <section id="tabRIC19" class="hidden space-y-4">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
             <h2 class="text-base sm:text-lg font-bold text-slate-900">PRO-MHC-08 • Verificación Inicial BT (RIC N° 19)</h2>
-            <p id="r19InstrumentSummary" class="text-xs text-slate-500">Equipo: Metrel MI 3136 • S/N: Sin ingresar • Ente: Sin ingresar • Fecha: Sin ingresar</p>
+            <p class="text-xs text-slate-500">Trazabilidad del instrumento de medición activo en el Protocolo 8:</p>
           </div>
           <button type="button" onclick="resetRIC19Form()" class="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-xl">Limpiar campos</button>
+        </div>
+
+        <!-- Barra explícita de Serie, Ente Certificador y Fecha en Protocolo 8 -->
+        <div id="r19InstrumentSummary" class="mb-4 p-3 rounded-xl bg-blue-50/70 border border-blue-200 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+          <div>
+            <span class="block text-[10px] font-bold uppercase text-blue-700">Equipo</span>
+            <span id="r19_inst_modelo" class="font-extrabold text-slate-900">Metrel MI 3136</span>
+          </div>
+          <div>
+            <span class="block text-[10px] font-bold uppercase text-blue-700">N° de Serie</span>
+            <span id="r19_inst_serie" class="font-extrabold text-slate-900">Sin ingresar</span>
+          </div>
+          <div>
+            <span class="block text-[10px] font-bold uppercase text-blue-700">Ente Certificador</span>
+            <span id="r19_inst_ente" class="font-extrabold text-slate-900">Sin ingresar</span>
+          </div>
+          <div>
+            <span class="block text-[10px] font-bold uppercase text-blue-700">Fecha Certificación</span>
+            <span id="r19_inst_fecha" class="font-extrabold text-slate-900">Sin ingresar</span>
+          </div>
         </div>
 
         <form onsubmit="addRIC19(event)" class="space-y-4">
@@ -1062,15 +1094,21 @@
       const elSer = document.getElementById('trace_serie');
       const elEnt = document.getElementById('trace_ente');
       const elFec = document.getElementById('trace_fecha');
-      const elR19 = document.getElementById('r19InstrumentSummary');
 
       if (elMod) elMod.textContent = modelo;
       if (elSer) elSer.textContent = serie;
       if (elEnt) elEnt.textContent = ente;
       if (elFec) elFec.textContent = fecha;
-      if (elR19) {
-        elR19.textContent = `Equipo: ${modelo} • S/N: ${serie} • Ente: ${ente} • Fecha Cert.: ${fecha}`;
-      }
+
+      const r19Mod = document.getElementById('r19_inst_modelo');
+      const r19Ser = document.getElementById('r19_inst_serie');
+      const r19Ent = document.getElementById('r19_inst_ente');
+      const r19Fec = document.getElementById('r19_inst_fecha');
+
+      if (r19Mod) r19Mod.textContent = modelo;
+      if (r19Ser) r19Ser.textContent = serie;
+      if (r19Ent) r19Ent.textContent = ente;
+      if (r19Fec) r19Fec.textContent = fecha;
     }
 
     function sanitizeFileName(str) {
@@ -1405,6 +1443,7 @@
         sig_cli_cargo: document.getElementById('sig_cli_cargo').value.trim()
       };
       updateInstrumentTraceabilityUI();
+      renderAllLists();
       renderPrintableReport();
       persistState();
     }
@@ -1622,6 +1661,10 @@
         rcdPolos, rcdAmp, rcdSens, rcdTipo, rcdResumen,
         polaridad,
         cont, aisl, suelo, pared, zline, zs, psc, pfc, rcdMa, rcdMs,
+        instModelo: appState.project.inst_multi_modelo || 'Metrel MI 3136',
+        instSerie: appState.project.inst_multi_serie || '',
+        instEnte: appState.project.inst_multi_ente || '',
+        instFecha: appState.project.inst_multi_fecha || '',
         estado: estadoFinal, obs,
         audios: audioList,
         audioId: audioList[0]?.audioId || null,
@@ -2012,11 +2055,20 @@
       if (appState.ric19.length === 0) {
         contR19.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 bg-white rounded-2xl border border-dashed border-slate-300">Aún no hay mediciones PRO-MHC-08 registradas.</div>`;
       } else {
+        const curMod = appState.project.inst_multi_modelo || 'Metrel MI 3136';
+        const curSer = appState.project.inst_multi_serie || 'Sin ingresar';
+        const curEnt = appState.project.inst_multi_ente || 'Sin ingresar';
+        const curFec = appState.project.inst_multi_fecha || 'Sin ingresar';
+
         contR19.innerHTML = appState.ric19.map((r, idx) => {
           const badgeClass = r.estado === 'Ok' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-amber-100 text-amber-800 border-amber-200';
           const photoNames = r.photos
             ? Object.values(r.photos).flatMap(entry => normalizePhotoArray(entry).map(p => p.photoName))
             : [];
+          const iMod = r.instModelo || curMod;
+          const iSer = r.instSerie || curSer;
+          const iEnt = r.instEnte || curEnt;
+          const iFec = r.instFecha || curFec;
           return `
           <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="space-y-1.5">
@@ -2028,6 +2080,9 @@
                 <span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-lg">RCD: ${r.rcdResumen || 'Sin RCD'}</span>
                 <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${badgeClass}">${r.estado}</span>
               </div>
+              <p class="text-[11px] text-blue-900 bg-blue-50/70 px-2.5 py-1 rounded-lg border border-blue-100">
+                <strong>Equipo PRO-MHC-08:</strong> ${iMod} • <strong>Serie:</strong> ${iSer || 'Sin ingresar'} • <strong>Ente Certificador:</strong> ${iEnt || 'Sin ingresar'} • <strong>Fecha Cert.:</strong> ${iFec || 'Sin ingresar'}
+              </p>
               <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
                 ${r.cont ? `<span><strong>Cont. PE:</strong> ${r.cont} Ω</span>` : ''}
                 ${r.aisl ? `<span><strong>Aisl.:</strong> ${r.aisl} MΩ</span>` : ''}
@@ -2213,6 +2268,10 @@
       const area = document.getElementById('printReportArea');
       if (!area) return;
       const p = appState.project;
+      const modTxt = p.inst_multi_modelo || 'Metrel MI 3136';
+      const serTxt = p.inst_multi_serie || 'Sin ingresar';
+      const entTxt = p.inst_multi_ente || 'Sin ingresar';
+      const fecTxt = p.inst_multi_fecha || 'Sin ingresar';
 
       const tablerosHtml = appState.tableros.length === 0
         ? `<tr><td colspan="6" class="border border-slate-300 px-2 py-2 text-center text-slate-400">Sin tableros registrados</td></tr>`
@@ -2271,7 +2330,7 @@
 
         <!-- Instrumentación Utilizada -->
         <div>
-          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">1. Instrumentación Utilizada y Trazabilidad</h4>
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">1. Instrumentación Utilizada y Trazabilidad (PRO-MHC-08)</h4>
           <table class="w-full text-[11px] border-collapse">
             <thead>
               <tr class="bg-slate-100 text-left">
@@ -2285,10 +2344,10 @@
             <tbody>
               <tr>
                 <td class="border border-slate-300 px-2 py-1 font-semibold">PRO-MHC-08 (Verificación BT)</td>
-                <td class="border border-slate-300 px-2 py-1">${p.inst_multi_modelo || 'Metrel MI 3136'}</td>
-                <td class="border border-slate-300 px-2 py-1 font-bold">${p.inst_multi_serie || '-'}</td>
-                <td class="border border-slate-300 px-2 py-1 font-bold">${p.inst_multi_ente || '-'}</td>
-                <td class="border border-slate-300 px-2 py-1 font-bold">${p.inst_multi_fecha || '-'}</td>
+                <td class="border border-slate-300 px-2 py-1">${modTxt}</td>
+                <td class="border border-slate-300 px-2 py-1 font-bold">${serTxt}</td>
+                <td class="border border-slate-300 px-2 py-1 font-bold">${entTxt}</td>
+                <td class="border border-slate-300 px-2 py-1 font-bold">${fecTxt}</td>
               </tr>
             </tbody>
           </table>
@@ -2314,7 +2373,10 @@
 
         <!-- Tabla PRO-MHC-08 -->
         <div class="overflow-x-auto">
-          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">3. Verificación Inicial BT — PRO-MHC-08 / RIC N° 19 (${appState.ric19.length})</h4>
+          <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1.5">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">3. Verificación Inicial BT — PRO-MHC-08 / RIC N° 19 (${appState.ric19.length})</h4>
+            <span class="text-[11px] text-slate-700"><strong>Equipo:</strong> ${modTxt} • <strong>Serie:</strong> ${serTxt} • <strong>Ente Certificador:</strong> ${entTxt} • <strong>Fecha Cert.:</strong> ${fecTxt}</span>
+          </div>
           <table class="w-full text-[10px] border-collapse">
             <thead>
               <tr class="bg-slate-100">
@@ -2455,6 +2517,10 @@
           'Polaridad / Giro Fases': r.polaridad,
           'Estado / Validación': r.estado,
           'Observaciones': r.obs,
+          'Equipo PRO-MHC-08': r.instModelo || p.inst_multi_modelo || 'Metrel MI 3136',
+          'N° Serie Equipo': r.instSerie || p.inst_multi_serie || '',
+          'Ente Certificador': r.instEnte || p.inst_multi_ente || '',
+          'Fecha Certificación': r.instFecha || p.inst_multi_fecha || '',
           'Nota de Voz': r.audioName || 'Sin audio'
         }));
         const wsRic19 = XLSX.utils.json_to_sheet(wsRic19Rows.length ? wsRic19Rows : [{ 'Info': 'Sin mediciones PRO-MHC-08' }]);
