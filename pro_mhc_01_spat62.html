@@ -32,8 +32,9 @@
       align-items: center;
       justify-content: center;
       background-color: #0a132c;
-      padding: 8px 12px;
+      padding: 8px 14px;
       border-radius: 10px;
+      min-height: 52px;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
@@ -765,12 +766,22 @@
       reader.readAsDataURL(file);
     }
 
-    // Imprimible / PDF: siempre logo blanco (./logo_mhc_blanco.png o el logo blanco subido)
+    // Imprimible / PDF: logo blanco desde la raíz del repo o logo personalizado cargado
     function getReportLogoHTML() {
-      const whiteSrc = appState.project.customLogoData || './logo_mhc_blanco.png';
+      if (appState.project.customLogoData) {
+        return `
+          <span class="report-logo-badge">
+            <img src="${appState.project.customLogoData}" alt="MHC Ingeniería Eléctrica SpA" class="h-10 w-auto object-contain border-0 bg-transparent" />
+          </span>
+        `;
+      }
       return `
         <span class="report-logo-badge">
-          <img src="${whiteSrc}" alt="MHC Ingeniería Eléctrica SpA" class="h-10 w-auto object-contain border-0 bg-transparent" />
+          <img
+            src="./Logo MHC SpA Blanco.png"
+            alt="MHC Ingeniería Eléctrica SpA"
+            class="h-10 w-auto object-contain border-0 bg-transparent"
+          />
         </span>
       `;
     }
@@ -1704,7 +1715,7 @@
   ${scriptOpen}
   <style>
     body { font-family: Arial, sans-serif; padding: 24px; color: #0f172a; }
-    .report-logo-badge { display: inline-flex; align-items: center; justify-content: center; background-color: #0a132c; padding: 8px 12px; border-radius: 10px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .report-logo-badge { display: inline-flex; align-items: center; justify-content: center; background-color: #0a132c; padding: 8px 14px; border-radius: 10px; min-height: 52px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     @media print { .no-print { display: none !important; } body { padding: 0; } }
   </style>
 </head>
