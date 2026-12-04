@@ -181,13 +181,19 @@
         <h2 class="text-base sm:text-lg font-bold text-slate-900 mb-1">Instrumentos y Certificados de Calibración</h2>
         <p class="text-xs text-slate-500 mb-4">Pre-cargados según inventario MHC. Los datos ingresados aquí se replican en el reporte de cierre y en la exportación Excel.</p>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <!-- Equipo 1: Multifunción RIC 19 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- Equipo 1: Multifunción BT (PRO-MHC-08) -->
           <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
             <span class="text-xs font-extrabold uppercase tracking-wider text-blue-700">1. Multifunción BT (PRO-MHC-08)</span>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Marca / Modelo</label>
-              <input type="text" id="inst_multi_modelo" oninput="saveProjectData()" value="Metrel MI 3136" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Marca</label>
+                <input type="text" id="inst_multi_marca" oninput="saveProjectData()" value="Metrel" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Modelo</label>
+                <input type="text" id="inst_multi_modelo" oninput="saveProjectData()" value="MI 3136" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
+              </div>
             </div>
             <div class="space-y-2">
               <div>
@@ -208,9 +214,15 @@
           <!-- Equipo 2A: Telurómetro Doble Tenaza (PRO-MHC-04) -->
           <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
             <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">2a. Doble Tenaza (PRO-MHC-04)</span>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Marca / Modelo y Sondas</label>
-              <input type="text" id="inst_spat4_modelo" oninput="saveProjectData()" value="AEMC 6471 + Sondas SR182 (Tenazas)" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Marca</label>
+                <input type="text" id="inst_spat4_marca" oninput="saveProjectData()" value="AEMC" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Modelo y Sondas</label>
+                <input type="text" id="inst_spat4_modelo" oninput="saveProjectData()" value="6471 + Sondas SR182 (Tenazas)" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
+              </div>
             </div>
             <div class="space-y-2">
               <div>
@@ -231,9 +243,15 @@
           <!-- Equipo 2B: Telurómetro Tenaza Simple (PRO-MHC-05) -->
           <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
             <span class="text-xs font-extrabold uppercase tracking-wider text-teal-700">2b. Tenaza Simple (PRO-MHC-05)</span>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Marca / Modelo</label>
-              <input type="text" id="inst_spat5_modelo" oninput="saveProjectData()" value="ZIBOO UT278A+ (Tenaza Simple)" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Marca</label>
+                <input type="text" id="inst_spat5_marca" oninput="saveProjectData()" value="ZIBOO" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Modelo</label>
+                <input type="text" id="inst_spat5_modelo" oninput="saveProjectData()" value="UT278A+ (Tenaza Simple)" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
+              </div>
             </div>
             <div class="space-y-2">
               <div>
@@ -247,29 +265,6 @@
               <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha Certificación</label>
                 <input type="date" id="inst_spat5_fecha" oninput="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Equipo 3: Medidor / Equipo Adicional -->
-          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-700">3. Medidor / Equipo Adicional</span>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Marca / Modelo Medidor</label>
-              <input type="text" id="inst_med_modelo" oninput="saveProjectData()" placeholder="Ej: ETR 3460 / Medidor..." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
-            </div>
-            <div class="space-y-2">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">N° de Serie</label>
-                <input type="text" id="inst_med_serie" oninput="saveProjectData()" placeholder="Ej: S/N..." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Ente Certificador</label>
-                <input type="text" id="inst_med_ente" oninput="saveProjectData()" placeholder="Ej: CIDE USACH / Lab." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha Certificación</label>
-                <input type="date" id="inst_med_fecha" oninput="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
               </div>
             </div>
           </div>
@@ -946,22 +941,21 @@
         temp: '',
         hum: '',
         clima: 'Soleado',
-        inst_multi_modelo: 'Metrel MI 3136',
+        inst_multi_marca: 'Metrel',
+        inst_multi_modelo: 'MI 3136',
         inst_multi_serie: '',
         inst_multi_ente: '',
         inst_multi_fecha: '',
-        inst_spat4_modelo: 'AEMC 6471 + Sondas SR182 (Tenazas)',
+        inst_spat4_marca: 'AEMC',
+        inst_spat4_modelo: '6471 + Sondas SR182 (Tenazas)',
         inst_spat4_serie: '189387QFDV',
         inst_spat4_ente: 'CIDE USACH (CCE 455-2025)',
         inst_spat4_fecha: '2025-06-18',
-        inst_spat5_modelo: 'ZIBOO UT278A+ (Tenaza Simple)',
+        inst_spat5_marca: 'ZIBOO',
+        inst_spat5_modelo: 'UT278A+ (Tenaza Simple)',
         inst_spat5_serie: 'YJC 2388',
         inst_spat5_ente: 'Qingdao Ziboo Industrial Tech.',
         inst_spat5_fecha: '',
-        inst_med_modelo: '',
-        inst_med_serie: '',
-        inst_med_ente: '',
-        inst_med_fecha: '',
         cierre_eval_bt: '',
         cierre_eval_spat: '',
         sig_inst_nombre: 'Manuel Hernández Cárcamo',
@@ -1427,25 +1421,23 @@
       document.getElementById('proj_hum').value = p.hum || '';
       document.getElementById('proj_clima').value = p.clima || 'Soleado';
 
-      document.getElementById('inst_multi_modelo').value = p.inst_multi_modelo || 'Metrel MI 3136';
+      document.getElementById('inst_multi_marca').value = p.inst_multi_marca || 'Metrel';
+      document.getElementById('inst_multi_modelo').value = p.inst_multi_modelo || 'MI 3136';
       document.getElementById('inst_multi_serie').value = p.inst_multi_serie || '';
       document.getElementById('inst_multi_ente').value = p.inst_multi_ente || '';
       document.getElementById('inst_multi_fecha').value = p.inst_multi_fecha || '';
 
-      document.getElementById('inst_spat4_modelo').value = p.inst_spat4_modelo || 'AEMC 6471 + Sondas SR182 (Tenazas)';
+      document.getElementById('inst_spat4_marca').value = p.inst_spat4_marca || 'AEMC';
+      document.getElementById('inst_spat4_modelo').value = p.inst_spat4_modelo || '6471 + Sondas SR182 (Tenazas)';
       document.getElementById('inst_spat4_serie').value = p.inst_spat4_serie || '189387QFDV';
       document.getElementById('inst_spat4_ente').value = p.inst_spat4_ente || 'CIDE USACH (CCE 455-2025)';
       document.getElementById('inst_spat4_fecha').value = p.inst_spat4_fecha || '2025-06-18';
 
-      document.getElementById('inst_spat5_modelo').value = p.inst_spat5_modelo || 'ZIBOO UT278A+ (Tenaza Simple)';
+      document.getElementById('inst_spat5_marca').value = p.inst_spat5_marca || 'ZIBOO';
+      document.getElementById('inst_spat5_modelo').value = p.inst_spat5_modelo || 'UT278A+ (Tenaza Simple)';
       document.getElementById('inst_spat5_serie').value = p.inst_spat5_serie || 'YJC 2388';
       document.getElementById('inst_spat5_ente').value = p.inst_spat5_ente || 'Qingdao Ziboo Industrial Tech.';
       document.getElementById('inst_spat5_fecha').value = p.inst_spat5_fecha || '';
-
-      document.getElementById('inst_med_modelo').value = p.inst_med_modelo || '';
-      document.getElementById('inst_med_serie').value = p.inst_med_serie || '';
-      document.getElementById('inst_med_ente').value = p.inst_med_ente || '';
-      document.getElementById('inst_med_fecha').value = p.inst_med_fecha || '';
 
       document.getElementById('cierre_eval_bt').value = p.cierre_eval_bt || '';
       document.getElementById('cierre_eval_spat').value = p.cierre_eval_spat || '';
@@ -1469,22 +1461,21 @@
         temp: document.getElementById('proj_temp').value,
         hum: document.getElementById('proj_hum').value,
         clima: document.getElementById('proj_clima').value,
+        inst_multi_marca: document.getElementById('inst_multi_marca').value.trim(),
         inst_multi_modelo: document.getElementById('inst_multi_modelo').value.trim(),
         inst_multi_serie: document.getElementById('inst_multi_serie').value.trim(),
         inst_multi_ente: document.getElementById('inst_multi_ente').value.trim(),
         inst_multi_fecha: document.getElementById('inst_multi_fecha').value,
+        inst_spat4_marca: document.getElementById('inst_spat4_marca').value.trim(),
         inst_spat4_modelo: document.getElementById('inst_spat4_modelo').value.trim(),
         inst_spat4_serie: document.getElementById('inst_spat4_serie').value.trim(),
         inst_spat4_ente: document.getElementById('inst_spat4_ente').value.trim(),
         inst_spat4_fecha: document.getElementById('inst_spat4_fecha').value,
+        inst_spat5_marca: document.getElementById('inst_spat5_marca').value.trim(),
         inst_spat5_modelo: document.getElementById('inst_spat5_modelo').value.trim(),
         inst_spat5_serie: document.getElementById('inst_spat5_serie').value.trim(),
         inst_spat5_ente: document.getElementById('inst_spat5_ente').value.trim(),
         inst_spat5_fecha: document.getElementById('inst_spat5_fecha').value,
-        inst_med_modelo: document.getElementById('inst_med_modelo').value.trim(),
-        inst_med_serie: document.getElementById('inst_med_serie').value.trim(),
-        inst_med_ente: document.getElementById('inst_med_ente').value.trim(),
-        inst_med_fecha: document.getElementById('inst_med_fecha').value,
         cierre_eval_bt: document.getElementById('cierre_eval_bt').value,
         cierre_eval_spat: document.getElementById('cierre_eval_spat').value,
         sig_inst_nombre: document.getElementById('sig_inst_nombre').value.trim(),
@@ -2001,10 +1992,6 @@
       appState.project.nombre = '';
       appState.project.direccion = '';
       appState.project.fecha = new Date().toISOString().split('T')[0];
-      appState.project.inst_med_modelo = '';
-      appState.project.inst_med_serie = '';
-      appState.project.inst_med_ente = '';
-      appState.project.inst_med_fecha = '';
       appState.project.cierre_eval_bt = '';
       appState.project.cierre_eval_spat = '';
       appState.project.sig_inst_data = '';
@@ -2182,16 +2169,6 @@
           </tr>
         `).join('');
 
-      const medRowHtml = (p.inst_med_modelo || p.inst_med_serie || p.inst_med_ente || p.inst_med_fecha) ? `
-        <tr>
-          <td class="border border-slate-300 px-2 py-1 font-semibold">Medidor / Equipo Adicional</td>
-          <td class="border border-slate-300 px-2 py-1">${p.inst_med_modelo || '-'}</td>
-          <td class="border border-slate-300 px-2 py-1">${p.inst_med_serie || '-'}</td>
-          <td class="border border-slate-300 px-2 py-1">${p.inst_med_ente || '-'}</td>
-          <td class="border border-slate-300 px-2 py-1">${p.inst_med_fecha || '-'}</td>
-        </tr>
-      ` : '';
-
       area.innerHTML = `
         <!-- Encabezado Formal -->
         <div class="flex flex-wrap items-start justify-between border-b-2 border-slate-900 pb-3 gap-2">
@@ -2225,15 +2202,17 @@
             <thead>
               <tr class="bg-slate-100 text-left">
                 <th class="border border-slate-300 px-2 py-1">Protocolo / Función</th>
-                <th class="border border-slate-300 px-2 py-1">Marca / Modelo</th>
+                <th class="border border-slate-300 px-2 py-1">Marca</th>
+                <th class="border border-slate-300 px-2 py-1">Modelo</th>
                 <th class="border border-slate-300 px-2 py-1">N° Serie</th>
                 <th class="border border-slate-300 px-2 py-1">Ente Certificador</th>
-                <th class="border border-slate-300 px-2 py-1">Fecha Cal.</th>
+                <th class="border border-slate-300 px-2 py-1">Fecha Cert.</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td class="border border-slate-300 px-2 py-1 font-semibold">PRO-MHC-08 (BT)</td>
+                <td class="border border-slate-300 px-2 py-1 font-semibold">PRO-MHC-08 (Multifunción BT)</td>
+                <td class="border border-slate-300 px-2 py-1">${p.inst_multi_marca || '-'}</td>
                 <td class="border border-slate-300 px-2 py-1">${p.inst_multi_modelo || '-'}</td>
                 <td class="border border-slate-300 px-2 py-1">${p.inst_multi_serie || '-'}</td>
                 <td class="border border-slate-300 px-2 py-1">${p.inst_multi_ente || '-'}</td>
@@ -2241,6 +2220,7 @@
               </tr>
               <tr>
                 <td class="border border-slate-300 px-2 py-1 font-semibold">PRO-MHC-04 (Doble Tenaza)</td>
+                <td class="border border-slate-300 px-2 py-1">${p.inst_spat4_marca || '-'}</td>
                 <td class="border border-slate-300 px-2 py-1">${p.inst_spat4_modelo || '-'}</td>
                 <td class="border border-slate-300 px-2 py-1">${p.inst_spat4_serie || '-'}</td>
                 <td class="border border-slate-300 px-2 py-1">${p.inst_spat4_ente || '-'}</td>
@@ -2248,12 +2228,12 @@
               </tr>
               <tr>
                 <td class="border border-slate-300 px-2 py-1 font-semibold">PRO-MHC-05 (Tenaza Simple)</td>
+                <td class="border border-slate-300 px-2 py-1">${p.inst_spat5_marca || '-'}</td>
                 <td class="border border-slate-300 px-2 py-1">${p.inst_spat5_modelo || '-'}</td>
                 <td class="border border-slate-300 px-2 py-1">${p.inst_spat5_serie || '-'}</td>
                 <td class="border border-slate-300 px-2 py-1">${p.inst_spat5_ente || '-'}</td>
                 <td class="border border-slate-300 px-2 py-1">${p.inst_spat5_fecha || '-'}</td>
               </tr>
-              ${medRowHtml}
             </tbody>
           </table>
         </div>
@@ -2378,11 +2358,10 @@
           ['Conclusión BT (RIC 19)', p.cierre_eval_bt || '', 'Conclusión SPAT (RIC 06)', p.cierre_eval_spat || ''],
           [],
           ['INSTRUMENTACIÓN Y CERTIFICACIÓN'],
-          ['Equipo / Protocolo', 'Marca / Modelo', 'N° de Serie', 'Ente Certificador', 'Fecha Certificación'],
-          ['Comprobador Multifunción BT (PRO-MHC-08)', p.inst_multi_modelo, p.inst_multi_serie, p.inst_multi_ente, p.inst_multi_fecha],
-          ['Telurómetro Doble Tenaza (PRO-MHC-04)', p.inst_spat4_modelo, p.inst_spat4_serie, p.inst_spat4_ente, p.inst_spat4_fecha],
-          ['Telurómetro Tenaza Simple (PRO-MHC-05)', p.inst_spat5_modelo, p.inst_spat5_serie, p.inst_spat5_ente, p.inst_spat5_fecha],
-          ['Medidor / Equipo Adicional', p.inst_med_modelo, p.inst_med_serie, p.inst_med_ente, p.inst_med_fecha]
+          ['Equipo / Protocolo', 'Marca', 'Modelo', 'N° de Serie', 'Ente Certificador', 'Fecha Certificación'],
+          ['Comprobador Multifunción BT (PRO-MHC-08)', p.inst_multi_marca, p.inst_multi_modelo, p.inst_multi_serie, p.inst_multi_ente, p.inst_multi_fecha],
+          ['Telurómetro Doble Tenaza (PRO-MHC-04)', p.inst_spat4_marca, p.inst_spat4_modelo, p.inst_spat4_serie, p.inst_spat4_ente, p.inst_spat4_fecha],
+          ['Telurómetro Tenaza Simple (PRO-MHC-05)', p.inst_spat5_marca, p.inst_spat5_modelo, p.inst_spat5_serie, p.inst_spat5_ente, p.inst_spat5_fecha]
         ];
         const wsResumen = XLSX.utils.aoa_to_sheet(wsResumenData);
         XLSX.utils.book_append_sheet(wb, wsResumen, '1_Datos_Sede');
