@@ -179,9 +179,9 @@
       <!-- Bloque de Instrumentos Editables en Terreno -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
         <h2 class="text-base sm:text-lg font-bold text-slate-900 mb-1">Instrumentos y Certificados de Calibración</h2>
-        <p class="text-xs text-slate-500 mb-4">Pre-cargados según inventario MHC. Puedes llevar ambos telurómetros a terreno para ratificar mediciones SPAT.</p>
+        <p class="text-xs text-slate-500 mb-4">Pre-cargados según inventario MHC. Los datos ingresados aquí se replican en el reporte de cierre y en la exportación Excel.</p>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <!-- Equipo 1: Multifunción RIC 19 -->
           <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
             <span class="text-xs font-extrabold uppercase tracking-wider text-blue-700">1. Multifunción BT (PRO-MHC-08)</span>
@@ -247,6 +247,29 @@
               <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha Certificación</label>
                 <input type="date" id="inst_spat5_fecha" oninput="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Equipo 3: Medidor / Equipo Adicional -->
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-700">3. Medidor / Equipo Adicional</span>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Marca / Modelo Medidor</label>
+              <input type="text" id="inst_med_modelo" oninput="saveProjectData()" placeholder="Ej: ETR 3460 / Medidor..." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none font-semibold" />
+            </div>
+            <div class="space-y-2">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">N° de Serie</label>
+                <input type="text" id="inst_med_serie" oninput="saveProjectData()" placeholder="Ej: S/N..." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Ente Certificador</label>
+                <input type="text" id="inst_med_ente" oninput="saveProjectData()" placeholder="Ej: CIDE USACH / Lab." class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha Certificación</label>
+                <input type="date" id="inst_med_fecha" oninput="saveProjectData()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none" />
               </div>
             </div>
           </div>
@@ -935,6 +958,10 @@
         inst_spat5_serie: 'YJC 2388',
         inst_spat5_ente: 'Qingdao Ziboo Industrial Tech.',
         inst_spat5_fecha: '',
+        inst_med_modelo: '',
+        inst_med_serie: '',
+        inst_med_ente: '',
+        inst_med_fecha: '',
         cierre_eval_bt: '',
         cierre_eval_spat: '',
         sig_inst_nombre: 'Manuel Hernández Cárcamo',
@@ -1139,7 +1166,6 @@
       }
     }
 
-    // Almacén temporal de archivos acumulados por campo antes de guardar el registro
     const pendingPhotoFiles = {};
 
     function onMultiPhotoSelect(inputId, labelId, defaultText) {
@@ -1148,7 +1174,7 @@
       if (!pendingPhotoFiles[inputId]) pendingPhotoFiles[inputId] = [];
       if (inp.files && inp.files.length > 0) {
         pendingPhotoFiles[inputId].push(...Array.from(inp.files));
-        inp.value = ''; // Permite volver a abrir cámara/galería y seguir sumando fotos al mismo campo
+        inp.value = '';
       }
       const count = pendingPhotoFiles[inputId].length;
       lbl.textContent = count > 0 ? `✓ ${count} foto${count > 1 ? 's' : ''} (+)` : (defaultText || 'Fotos');
@@ -1162,7 +1188,6 @@
       if (lbl) lbl.textContent = defaultText || 'Fotos';
     }
 
-    // Comprimir imagen en canvas (máx 1400px) para ahorrar espacio sin perder nitidez en pantallas de instrumentos
     function compressImageFile(file) {
       return new Promise((resolve) => {
         const reader = new FileReader();
@@ -1225,7 +1250,7 @@
     }
 
     // =========================================================================
-    // GRABACIÓN DE MÚLTIPLES NOTAS DE VOZ EN OBSERVACIONES (SIN TRANSCRIPCIÓN)
+    // GRABACIÓN DE MÚLTIPLES NOTAS DE VOZ EN OBSERVACIONES
     // =========================================================================
     const pendingAudioLists = {};
     let activeRecorder = null;
@@ -1417,6 +1442,11 @@
       document.getElementById('inst_spat5_ente').value = p.inst_spat5_ente || 'Qingdao Ziboo Industrial Tech.';
       document.getElementById('inst_spat5_fecha').value = p.inst_spat5_fecha || '';
 
+      document.getElementById('inst_med_modelo').value = p.inst_med_modelo || '';
+      document.getElementById('inst_med_serie').value = p.inst_med_serie || '';
+      document.getElementById('inst_med_ente').value = p.inst_med_ente || '';
+      document.getElementById('inst_med_fecha').value = p.inst_med_fecha || '';
+
       document.getElementById('cierre_eval_bt').value = p.cierre_eval_bt || '';
       document.getElementById('cierre_eval_spat').value = p.cierre_eval_spat || '';
       document.getElementById('sig_inst_nombre').value = p.sig_inst_nombre || 'Manuel Hernández Cárcamo';
@@ -1451,6 +1481,10 @@
         inst_spat5_serie: document.getElementById('inst_spat5_serie').value.trim(),
         inst_spat5_ente: document.getElementById('inst_spat5_ente').value.trim(),
         inst_spat5_fecha: document.getElementById('inst_spat5_fecha').value,
+        inst_med_modelo: document.getElementById('inst_med_modelo').value.trim(),
+        inst_med_serie: document.getElementById('inst_med_serie').value.trim(),
+        inst_med_ente: document.getElementById('inst_med_ente').value.trim(),
+        inst_med_fecha: document.getElementById('inst_med_fecha').value,
         cierre_eval_bt: document.getElementById('cierre_eval_bt').value,
         cierre_eval_spat: document.getElementById('cierre_eval_spat').value,
         sig_inst_nombre: document.getElementById('sig_inst_nombre').value.trim(),
@@ -1460,6 +1494,7 @@
         sig_cli_cargo: document.getElementById('sig_cli_cargo').value.trim()
       };
       persistState();
+      renderPrintableReport();
     }
 
     // =========================================================================
@@ -1966,6 +2001,10 @@
       appState.project.nombre = '';
       appState.project.direccion = '';
       appState.project.fecha = new Date().toISOString().split('T')[0];
+      appState.project.inst_med_modelo = '';
+      appState.project.inst_med_serie = '';
+      appState.project.inst_med_ente = '';
+      appState.project.inst_med_fecha = '';
       appState.project.cierre_eval_bt = '';
       appState.project.cierre_eval_spat = '';
       appState.project.sig_inst_data = '';
@@ -2143,6 +2182,16 @@
           </tr>
         `).join('');
 
+      const medRowHtml = (p.inst_med_modelo || p.inst_med_serie || p.inst_med_ente || p.inst_med_fecha) ? `
+        <tr>
+          <td class="border border-slate-300 px-2 py-1 font-semibold">Medidor / Equipo Adicional</td>
+          <td class="border border-slate-300 px-2 py-1">${p.inst_med_modelo || '-'}</td>
+          <td class="border border-slate-300 px-2 py-1">${p.inst_med_serie || '-'}</td>
+          <td class="border border-slate-300 px-2 py-1">${p.inst_med_ente || '-'}</td>
+          <td class="border border-slate-300 px-2 py-1">${p.inst_med_fecha || '-'}</td>
+        </tr>
+      ` : '';
+
       area.innerHTML = `
         <!-- Encabezado Formal -->
         <div class="flex flex-wrap items-start justify-between border-b-2 border-slate-900 pb-3 gap-2">
@@ -2204,6 +2253,7 @@
                 <td class="border border-slate-300 px-2 py-1">${p.inst_spat5_ente || '-'}</td>
                 <td class="border border-slate-300 px-2 py-1">${p.inst_spat5_fecha || '-'}</td>
               </tr>
+              ${medRowHtml}
             </tbody>
           </table>
         </div>
@@ -2331,7 +2381,8 @@
           ['Equipo / Protocolo', 'Marca / Modelo', 'N° de Serie', 'Ente Certificador', 'Fecha Certificación'],
           ['Comprobador Multifunción BT (PRO-MHC-08)', p.inst_multi_modelo, p.inst_multi_serie, p.inst_multi_ente, p.inst_multi_fecha],
           ['Telurómetro Doble Tenaza (PRO-MHC-04)', p.inst_spat4_modelo, p.inst_spat4_serie, p.inst_spat4_ente, p.inst_spat4_fecha],
-          ['Telurómetro Tenaza Simple (PRO-MHC-05)', p.inst_spat5_modelo, p.inst_spat5_serie, p.inst_spat5_ente, p.inst_spat5_fecha]
+          ['Telurómetro Tenaza Simple (PRO-MHC-05)', p.inst_spat5_modelo, p.inst_spat5_serie, p.inst_spat5_ente, p.inst_spat5_fecha],
+          ['Medidor / Equipo Adicional', p.inst_med_modelo, p.inst_med_serie, p.inst_med_ente, p.inst_med_fecha]
         ];
         const wsResumen = XLSX.utils.aoa_to_sheet(wsResumenData);
         XLSX.utils.book_append_sheet(wb, wsResumen, '1_Datos_Sede');
