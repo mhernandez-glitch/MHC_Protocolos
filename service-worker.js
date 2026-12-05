@@ -1,78 +1,78 @@
-const CACHE_NAME = 'mhc-protocolos-v1.0.0';
+const CACHE_NAME = 'mhc-protocolos-v1.0.2';
 
-// Lista completa de archivos de la suite para precarga offline
 const ASSETS_TO_CACHE = [
   '/MHC_Protocolos/',
   '/MHC_Protocolos/index.html',
   '/MHC_Protocolos/manifest.json',
-  '/MHC_Protocolos/icon-192.png',
-  '/MHC_Protocolos/icon-512.png',
+  '/MHC_Protocolos/Logo MHC SpA Blanco.png',
+  '/MHC_Protocolos/Logo MHC SpA.jpg',
+  '/MHC_Protocolos/mhc_terreno_te_1.html',
   '/MHC_Protocolos/pro_mhc_01_spat62.html',
-  '/MHC_Protocolos/pro_mhc_02_wenner.html',
-  '/MHC_Protocolos/pro_mhc_03_schlumberger.html',
-  '/MHC_Protocolos/pro_mhc_04_doble_tenaza.html',
-  '/MHC_Protocolos/pro_mhc_05_tenaza_simple.html',
-  '/MHC_Protocolos/pro_mhc_06_aislacion_bt.html',
-  '/MHC_Protocolos/pro_mhc_07_hipot_cc.html',
-  '/MHC_Protocolos/mhc_terreno_te1.html'
-  // Agrega aquí pro_mhc_08_tablero.html, pro_mhc_09..., etc. a medida que los subas
+  '/MHC_Protocolos/pro_mhc_02_resistividad_de_terreno_wenner.html',
+  '/MHC_Protocolos/pro_mhc_03_resistividad_de_terreno_schlumberger.html',
+  '/MHC_Protocolos/pro_mhc_04_spat_doble_tenaza.html',
+  '/MHC_Protocolos/pro_mhc_05_spat_tenaza_simple.html',
+  '/MHC_Protocolos/pro_mhc_06_prueba_de_aislacion_bt.html',
+  '/MHC_Protocolos/pro_mhc_07_prueba_hi_pot_cc.html',
+  '/MHC_Protocolos/pro_mhc_08_verificacion_inicial_bt_ric_n_19.html',
+  '/MHC_Protocolos/pro_mhc_09_termografia_bt_mt.html',
+  '/MHC_Protocolos/pro_mhc_10_instalacion_de_analizador_de_redes.html',
+  '/MHC_Protocolos/pro_mhc_11_medicion_de_corrientes_de_fuga.html'
 ];
 
-// 1. Instalación: Precarga tolerante a fallos de toda la suite
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
       await Promise.allSettled(
-        ASSETS_TO_CACHE.map((url) =>
-          fetch(url, { cache: 'reload' }).then((response) => {
-            if (response.ok) return cache.put(url, response);
-          })
-        )
+        ASSETS_TO_CACHE.map(async (url) => {
+          try {
+            const response = await fetch(url, { cache: 'no-store' });
+            if (response && response.ok) {
+              await cache.put(url, response);
+            }
+          } catch (e) {}
+        })
       );
     })
   );
 });
 
-// 2. Activación: Limpia cachés antiguos cuando subes una nueva versión
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) =>
-      Promise.all(
-        cacheNames
-          .filter((name) => name !== CACHE_NAME)
-          .map((name) => caches.delete(name))
-      )
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
 
-// 3. Intercepción de red: Sirve desde caché al instante (100% offline)
-// y actualiza en segundo plano si hay señal Entel/Wi-Fi
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
-  // Ignorar peticiones de APIs externas dinámicas (ej. geocodificación inversa)
-  const url = new URL(event.request.url);
-  if (url.origin !== location.origin && !url.href.includes('cdnjs') && !url.href.includes('jsdelivr') && !url.href.includes('unpkg')) {
-    return;
-  }
-
   event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
-      const networkFetch = fetch(event.request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const responseClone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, responseClone);
-            });
+    caches.match(event.request, { ignoreSearch: true }).then((cached) => {
+      if (cached) {
+        // Actualizar en segundo plano si hay internet
+        fetch(event.request).then((netRes) => {
+          if (netRes && netRes.status === 200) {
+            caches.open(CACHE_NAME).then((c) => c.put(event.request, netRes));
           }
-          return networkResponse;
-        })
-        .catch(() => null);
+        }).catch(() => {});
+        return cached;
+      }
 
-      return cachedResponse || networkFetch;
+      return fetch(event.request).then((netRes) => {
+        if (netRes && netRes.status === 200) {
+          const clone = netRes.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(event.request, clone));
+        }
+        return netRes;
+      }).catch(() => {
+        // Si es navegación principal y no hay red, devolver index.html desde caché
+        if (event.request.mode === 'navigate') {
+          return caches.match('/MHC_Protocolos/index.html');
+        }
+      });
     })
   );
 });
