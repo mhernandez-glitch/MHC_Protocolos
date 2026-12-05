@@ -24,6 +24,12 @@
       scrollbar-width: none;
     }
   </style>
+  <link rel="manifest" href="/MHC_Protocolos/manifest.json">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MHC Protocolos">
+<link rel="apple-touch-icon" href="/MHC_Protocolos/Logo%20MHC%20SpA%20Blanco.png">
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
@@ -699,5 +705,21 @@
       renderAll();
     });
   </script>
+  <script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', async () => {
+      try {
+        await navigator.serviceWorker.register('/MHC_Protocolos/service-worker.js', {
+          scope: '/MHC_Protocolos/'
+        });
+        if (navigator.storage && navigator.storage.persist) {
+          await navigator.storage.persist();
+        }
+      } catch (err) {
+        console.error('Error registrando PWA:', err);
+      }
+    });
+  }
+</script>
 </body>
 </html>
