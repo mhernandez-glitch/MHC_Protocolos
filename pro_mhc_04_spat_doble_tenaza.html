@@ -2,8 +2,15 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>PRO-MHC-04 — Resistencia SPAT (Método de Doble Tenaza)</title>
+  <!-- PWA & Offline Support -->
+  <link rel="manifest" href="/MHC_Protocolos/manifest.json">
+  <meta name="theme-color" content="#0a132c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MHC Protocolos">
+  <link rel="apple-touch-icon" href="/MHC_Protocolos/icon-512.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
@@ -21,6 +28,11 @@
       background-color: #f1f5f9;
       color: #1e293b;
       overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    input, select, textarea {
+      font-size: 16px !important;
     }
 
     .signature-pad {
@@ -33,12 +45,35 @@
     }
 
     @media print {
+      @page { size: auto; margin: 12mm; }
       .no-print {
         display: none !important;
       }
       body {
         background: #ffffff !important;
+        color: #0f172a !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
       }
+      main {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #tabCierre {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #reportPreviewContainer {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        width: 100% !important;
+      }
+      table { page-break-inside: auto; width: 100%; border-collapse: collapse; }
+      tr { page-break-inside: avoid; page-break-after: auto; }
+      thead { display: table-header-group; }
     }
   </style>
 </head>
@@ -69,11 +104,14 @@
         <div id="headerLogoBox" class="shrink-0 flex items-center"></div>
         <div class="min-w-0">
           <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">PRO-MHC-04 · Resistencia SPAT (Método de Doble Tenaza)</h1>
-          <p class="text-xs text-slate-300">RIC N° 06 SEC · IEEE Std 81 · Pinzas Inductivas H / ES (Separación &gt; 40 cm)</p>
+          <p class="text-xs text-slate-300 flex items-center gap-1.5">
+            <span id="saveIndicator" class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="saveStatusText">Autoguardado local listo · Pinzas H / ES (&gt; 40 cm)</span>
+          </p>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-2 text-xs">
-        <button type="button" onclick="requestGPSLocation()" class="bg-sky-600 hover:bg-sky-500 text-white px-3 py-2 rounded-xl font-semibold transition">
+        <button type="button" onclick="requestGPSLocation(true)" class="bg-sky-600 hover:bg-sky-500 text-white px-3 py-2 rounded-xl font-semibold transition">
           📍 Capturar GPS
         </button>
         <button type="button" onclick="exportPackageZIP()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-xl font-semibold transition">
@@ -121,7 +159,7 @@
               <option value="Cesmec">Cesmec</option>
               <option value="Otro">Otro (especificar)</option>
             </select>
-            <input id="clienteOtro" type="text" placeholder="Nombre del mandante" class="mt-2 w-full rounded-xl border-slate-300 border px-3 py-2 hidden" />
+            <input id="clienteOtro" type="text" oninput="persistState()" placeholder="Nombre del mandante" class="mt-2 w-full rounded-xl border-slate-300 border px-3 py-2 hidden" />
           </div>
           <div>
             <label class="block font-medium text-slate-700 mb-1">Proyecto / Obra / Sede</label>
@@ -137,15 +175,15 @@
               <option value="Manuel Hernández Cárcamo">Manuel Hernández Cárcamo</option>
               <option value="Otro">Otro responsable</option>
             </select>
-            <input id="responsableOtro" type="text" placeholder="Nombre responsable" class="mt-2 w-full rounded-xl border-slate-300 border px-3 py-2 hidden" />
+            <input id="responsableOtro" type="text" oninput="onResponsableSelectChange()" placeholder="Nombre responsable" class="mt-2 w-full rounded-xl border-slate-300 border px-3 py-2 hidden" />
           </div>
           <div>
             <label class="block font-medium text-slate-700 mb-1">Cargo / Licencia</label>
-            <input id="cargoResponsable" type="text" value="Ingeniero Electricista · Instalador SEC Clase A" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+            <input id="cargoResponsable" type="text" oninput="persistState()" value="Ingeniero Electricista · Instalador SEC Clase A" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
           </div>
           <div>
             <label class="block font-medium text-slate-700 mb-1">Fecha de Medición</label>
-            <input id="fechaEnsayo" type="date" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+            <input id="fechaEnsayo" type="date" onchange="persistState()" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
           </div>
         </div>
 
@@ -159,11 +197,11 @@
               <option value="Industrial">Industrial</option>
               <option value="Otro">Otro (especificar)</option>
             </select>
-            <input id="emplazamientoOtro" type="text" placeholder="Especificar emplazamiento" class="mt-2 w-full rounded-xl border-slate-300 border px-3 py-2 hidden" />
+            <input id="emplazamientoOtro" type="text" oninput="persistState()" placeholder="Especificar emplazamiento" class="mt-2 w-full rounded-xl border-slate-300 border px-3 py-2 hidden" />
           </div>
           <div>
             <label class="block font-medium text-slate-700 mb-1">Condición del Conductor</label>
-            <select id="condicionConductor" class="w-full rounded-xl border-slate-300 border px-3 py-2 bg-white">
+            <select id="condicionConductor" onchange="persistState()" class="w-full rounded-xl border-slate-300 border px-3 py-2 bg-white">
               <option value="Visible">Visible</option>
               <option value="En Cámara">En Cámara</option>
               <option value="Tablero">Tablero</option>
@@ -172,7 +210,7 @@
           </div>
           <div>
             <label class="block font-medium text-slate-700 mb-1">Condición Climática</label>
-            <select id="condicionClimatica" class="w-full rounded-xl border-slate-300 border px-3 py-2 bg-white">
+            <select id="condicionClimatica" onchange="persistState()" class="w-full rounded-xl border-slate-300 border px-3 py-2 bg-white">
               <option value="Soleado">Soleado</option>
               <option value="Nublado">Nublado</option>
               <option value="Neblina">Neblina</option>
@@ -182,11 +220,11 @@
           </div>
           <div>
             <label class="block font-medium text-slate-700 mb-1">Temperatura (°C)</label>
-            <input id="tempAmbiente" type="number" step="0.5" placeholder="Ej. 21.5" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+            <input id="tempAmbiente" type="number" step="0.5" oninput="persistState()" placeholder="Ej. 21.5" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
           </div>
           <div>
             <label class="block font-medium text-slate-700 mb-1">Humedad Relativa (%)</label>
-            <input id="humedadRelativa" type="number" step="1" min="0" max="100" oninput="enforceMinZero(this)" placeholder="Ej. 48" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+            <input id="humedadRelativa" type="number" step="1" min="0" max="100" oninput="enforceMinZero(this); persistState();" placeholder="Ej. 48" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
           </div>
         </div>
       </div>
@@ -197,19 +235,19 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
           <div>
             <label class="block font-medium text-slate-700 mb-1">Equipo / Accesorios</label>
-            <input id="instModelo" type="text" value="AEMC 6471 + Sondas SR182 (Doble Tenaza)" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+            <input id="instModelo" type="text" oninput="persistState()" value="AEMC 6471 + Sondas SR182 (Doble Tenaza)" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
           </div>
           <div>
             <label class="block font-medium text-slate-700 mb-1">N° de Serie</label>
-            <input id="instSerie" type="text" value="189387QFDV" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+            <input id="instSerie" type="text" oninput="persistState()" value="189387QFDV" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
           </div>
           <div>
             <label class="block font-medium text-slate-700 mb-1">Ente Certificador</label>
-            <input id="instEnte" type="text" value="CIDE-USACH (CCE 455-2025)" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+            <input id="instEnte" type="text" oninput="persistState()" value="CIDE-USACH (CCE 455-2025)" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
           </div>
           <div>
             <label class="block font-medium text-slate-700 mb-1">Fecha de Certificación</label>
-            <input id="instFechaCert" type="text" value="18/06/2025" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
+            <input id="instFechaCert" type="text" oninput="persistState()" value="18/06/2025" class="w-full rounded-xl border-slate-300 border px-3 py-2" />
           </div>
         </div>
       </div>
@@ -288,15 +326,15 @@
           <!-- Checklist operacional -->
           <div class="lg:col-span-6 space-y-2.5 text-xs sm:text-sm">
             <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
-              <input id="chkLazoCerrado" type="checkbox" checked class="mt-0.5 rounded border-slate-300" />
+              <input id="chkLazoCerrado" type="checkbox" onchange="persistState()" checked class="mt-0.5 rounded border-slate-300" />
               <span><strong>Sistema en lazo cerrado confirmado:</strong> Mallas interconectadas, neutro asociado o múltiples bajadas en paralelo.</span>
             </label>
             <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
-              <input id="chkMordazasLimpias" type="checkbox" checked class="mt-0.5 rounded border-slate-300" />
+              <input id="chkMordazasLimpias" type="checkbox" onchange="persistState()" checked class="mt-0.5 rounded border-slate-300" />
               <span><strong>Mordazas limpias y cierre hermético:</strong> Núcleos magnéticos libres de óxido, polvo o grasa.</span>
             </label>
             <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
-              <input id="chkSeparacionPinzas" type="checkbox" checked class="mt-0.5 rounded border-slate-300" />
+              <input id="chkSeparacionPinzas" type="checkbox" onchange="persistState()" checked class="mt-0.5 rounded border-slate-300" />
               <span><strong>Separación física &gt; 40 cm entre tenazas H y ES:</strong> Evita acoplamiento magnético directo entre pinzas.</span>
             </label>
           </div>
@@ -332,7 +370,7 @@
           </div>
           <div>
             <label class="block font-medium text-slate-700 mb-1">Estado / Validación</label>
-            <select id="puntoEstadoManual" class="w-full rounded-xl border-slate-300 border px-3 py-2 bg-white">
+            <select id="puntoEstadoManual" onchange="onMedicionInput()" class="w-full rounded-xl border-slate-300 border px-3 py-2 bg-white">
               <option value="AUTO">Automático según Criterio SEC / Proyecto</option>
               <option value="OK">OK (Cumple)</option>
               <option value="Revisar">Revisar (Fuera de rango / Lazo abierto)</option>
@@ -417,11 +455,11 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
           <div>
             <label class="block font-medium text-slate-700 mb-1">Evaluación de Resultados (Aproximación de Lazo)</label>
-            <textarea id="evaluacionLazo" rows="3" placeholder="Análisis de continuidad del lazo cerrado, valores obtenidos vs. exigencia RIC N° 06..." class="w-full rounded-xl border-slate-300 border px-3 py-2"></textarea>
+            <textarea id="evaluacionLazo" rows="3" oninput="persistState()" placeholder="Análisis de continuidad del lazo cerrado, valores obtenidos vs. exigencia RIC N° 06..." class="w-full rounded-xl border-slate-300 border px-3 py-2"></textarea>
           </div>
           <div>
             <label class="block font-medium text-slate-700 mb-1">Observaciones de Terreno / Limitaciones de Espacio</label>
-            <textarea id="limitacionesTerreno" rows="3" placeholder="Condiciones de cámaras, pavimento, interferencias o accesibilidad..." class="w-full rounded-xl border-slate-300 border px-3 py-2"></textarea>
+            <textarea id="limitacionesTerreno" rows="3" oninput="persistState()" placeholder="Condiciones de cámaras, pavimento, interferencias o accesibilidad..." class="w-full rounded-xl border-slate-300 border px-3 py-2"></textarea>
           </div>
         </div>
 
@@ -446,7 +484,7 @@
               <button type="button" onclick="clearSignature('sigClient')" class="text-xs text-rose-600 hover:underline font-medium">Limpiar</button>
             </div>
             <div id="clientSignatureBlock" class="space-y-2 hidden">
-              <input id="clienteFirmanteNombre" type="text" placeholder="Nombre y cargo del representante" class="w-full rounded-xl border-slate-300 border px-3 py-1.5 text-xs bg-white" />
+              <input id="clienteFirmanteNombre" type="text" oninput="persistState()" placeholder="Nombre y cargo del representante" class="w-full rounded-xl border-slate-300 border px-3 py-1.5 text-xs bg-white" />
               <canvas id="sigClient" width="420" height="130" class="w-full signature-pad"></canvas>
             </div>
             <p id="clientAbsentHint" class="text-xs text-slate-400">Opcional: activar solo si el mandante firma en terreno.</p>
@@ -472,18 +510,164 @@
   </main>
 
   <script>
+    // =========================================================================
+    // BASE DE DATOS LOCAL (INDEXEDDB) PARA PERSISTENCIA 100% OFFLINE
+    // =========================================================================
+    const DB_NAME = 'MHC_PRO04_DOBLE_TENAZA_DB_v1';
+    const DB_VERSION = 1;
+    let db = null;
+
     const appState = {
       gps: { lat: null, lon: null, accuracy: null, address: '', timestamp: '' },
       points: [],
-      currentPhotos: [], // [{ dataUrl, name }]
-      currentAudios: [], // [{ id, name, blobUrl, dataUrl }]
-      editingIndex: null
+      currentPhotos: [],
+      currentAudios: [],
+      editingIndex: null,
+      sigInstallerData: '',
+      sigClientData: ''
     };
 
     let mediaRecorder = null;
     let audioChunks = [];
     let isRecordingAudio = false;
     let toastTimer = null;
+
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains('state')) {
+            database.createObjectStore('state', { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function getFormMetaSnapshot() {
+      return {
+        clienteSelect: document.getElementById('clienteSelect').value,
+        clienteOtro: document.getElementById('clienteOtro').value,
+        proyectoNombre: document.getElementById('proyectoNombre').value,
+        ubicacionObra: document.getElementById('ubicacionObra').value,
+        responsableSelect: document.getElementById('responsableSelect').value,
+        responsableOtro: document.getElementById('responsableOtro').value,
+        cargoResponsable: document.getElementById('cargoResponsable').value,
+        fechaEnsayo: document.getElementById('fechaEnsayo').value,
+        tipoEmplazamiento: document.getElementById('tipoEmplazamiento').value,
+        emplazamientoOtro: document.getElementById('emplazamientoOtro').value,
+        condicionConductor: document.getElementById('condicionConductor').value,
+        condicionClimatica: document.getElementById('condicionClimatica').value,
+        tempAmbiente: document.getElementById('tempAmbiente').value,
+        humedadRelativa: document.getElementById('humedadRelativa').value,
+        instModelo: document.getElementById('instModelo').value,
+        instSerie: document.getElementById('instSerie').value,
+        instEnte: document.getElementById('instEnte').value,
+        instFechaCert: document.getElementById('instFechaCert').value,
+        chkLazoCerrado: document.getElementById('chkLazoCerrado').checked,
+        chkMordazasLimpias: document.getElementById('chkMordazasLimpias').checked,
+        chkSeparacionPinzas: document.getElementById('chkSeparacionPinzas').checked,
+        evaluacionLazo: document.getElementById('evaluacionLazo').value,
+        limitacionesTerreno: document.getElementById('limitacionesTerreno').value,
+        clientPresentToggle: document.getElementById('clientPresentToggle').checked,
+        clienteFirmanteNombre: document.getElementById('clienteFirmanteNombre').value
+      };
+    }
+
+    function applyFormMetaSnapshot(meta) {
+      if (!meta) return;
+      if (meta.clienteSelect) document.getElementById('clienteSelect').value = meta.clienteSelect;
+      if (meta.clienteOtro !== undefined) document.getElementById('clienteOtro').value = meta.clienteOtro;
+      onClienteSelectChange(true);
+
+      if (meta.proyectoNombre !== undefined) document.getElementById('proyectoNombre').value = meta.proyectoNombre;
+      if (meta.ubicacionObra !== undefined) document.getElementById('ubicacionObra').value = meta.ubicacionObra;
+      if (meta.responsableSelect) document.getElementById('responsableSelect').value = meta.responsableSelect;
+      if (meta.responsableOtro !== undefined) document.getElementById('responsableOtro').value = meta.responsableOtro;
+      onResponsableSelectChange(true);
+
+      if (meta.cargoResponsable !== undefined) document.getElementById('cargoResponsable').value = meta.cargoResponsable;
+      if (meta.fechaEnsayo) document.getElementById('fechaEnsayo').value = meta.fechaEnsayo;
+      if (meta.tipoEmplazamiento) document.getElementById('tipoEmplazamiento').value = meta.tipoEmplazamiento;
+      if (meta.emplazamientoOtro !== undefined) document.getElementById('emplazamientoOtro').value = meta.emplazamientoOtro;
+      onEmplazamientoChange(true);
+
+      if (meta.condicionConductor) document.getElementById('condicionConductor').value = meta.condicionConductor;
+      if (meta.condicionClimatica) document.getElementById('condicionClimatica').value = meta.condicionClimatica;
+      if (meta.tempAmbiente !== undefined) document.getElementById('tempAmbiente').value = meta.tempAmbiente;
+      if (meta.humedadRelativa !== undefined) document.getElementById('humedadRelativa').value = meta.humedadRelativa;
+
+      if (meta.instModelo !== undefined) document.getElementById('instModelo').value = meta.instModelo;
+      if (meta.instSerie !== undefined) document.getElementById('instSerie').value = meta.instSerie;
+      if (meta.instEnte !== undefined) document.getElementById('instEnte').value = meta.instEnte;
+      if (meta.instFechaCert !== undefined) document.getElementById('instFechaCert').value = meta.instFechaCert;
+
+      if (meta.chkLazoCerrado !== undefined) document.getElementById('chkLazoCerrado').checked = !!meta.chkLazoCerrado;
+      if (meta.chkMordazasLimpias !== undefined) document.getElementById('chkMordazasLimpias').checked = !!meta.chkMordazasLimpias;
+      if (meta.chkSeparacionPinzas !== undefined) document.getElementById('chkSeparacionPinzas').checked = !!meta.chkSeparacionPinzas;
+
+      if (meta.evaluacionLazo !== undefined) document.getElementById('evaluacionLazo').value = meta.evaluacionLazo;
+      if (meta.limitacionesTerreno !== undefined) document.getElementById('limitacionesTerreno').value = meta.limitacionesTerreno;
+
+      if (meta.clientPresentToggle !== undefined) {
+        document.getElementById('clientPresentToggle').checked = !!meta.clientPresentToggle;
+        toggleClientSignature(true);
+      }
+      if (meta.clienteFirmanteNombre !== undefined) document.getElementById('clienteFirmanteNombre').value = meta.clienteFirmanteNombre;
+    }
+
+    function persistState() {
+      if (!db) return;
+      const ind = document.getElementById('saveIndicator');
+      const txt = document.getElementById('saveStatusText');
+      if (ind) ind.className = 'inline-block w-2 h-2 rounded-full bg-amber-400';
+
+      const payload = {
+        gps: appState.gps,
+        points: appState.points,
+        sigInstallerData: appState.sigInstallerData,
+        sigClientData: appState.sigClientData,
+        meta: getFormMetaSnapshot()
+      };
+
+      const tx = db.transaction('state', 'readwrite');
+      tx.objectStore('state').put({ id: 'main', data: payload });
+      tx.oncomplete = () => {
+        if (ind) ind.className = 'inline-block w-2 h-2 rounded-full bg-emerald-400';
+        if (txt) txt.textContent = `Guardado ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · Pinzas H / ES (> 40 cm)`;
+      };
+    }
+
+    async function loadSavedState() {
+      try {
+        await initDB();
+        const tx = db.transaction('state', 'readonly');
+        const req = tx.objectStore('state').get('main');
+        req.onsuccess = () => {
+          if (req.result && req.result.data) {
+            const saved = req.result.data;
+            if (saved.gps) appState.gps = saved.gps;
+            if (Array.isArray(saved.points)) appState.points = saved.points;
+            if (saved.sigInstallerData) appState.sigInstallerData = saved.sigInstallerData;
+            if (saved.sigClientData) appState.sigClientData = saved.sigClientData;
+            applyFormMetaSnapshot(saved.meta);
+            restoreSignatureImage('sigInstaller', appState.sigInstallerData);
+            restoreSignatureImage('sigClient', appState.sigClientData);
+          }
+          updateGPSBarText();
+          updateCounters();
+          renderSavedPointsTable();
+          buildReportPreview();
+        };
+      } catch (e) {
+        console.error('Error cargando IndexedDB:', e);
+      }
+    }
 
     function showToast(msg, isError = false) {
       const el = document.getElementById('toastBanner');
@@ -512,10 +696,10 @@
       if (parseFloat(el.value) < 0) el.value = 0;
     }
 
-    // Logo oficial MHC: 'dark' para cabecera azul oscuro, 'light' para fondo blanco del reporte
+    // Logo oficial MHC con rutas relativas limpias para caché offline
     function getMHCLogoSVG(variant = 'dark') {
       const isDarkBg = variant === 'dark';
-      const src = isDarkBg ? 'Logo%20MHC%20SpA.jpg' : 'Logo%20MHC%20SpA%20Blanco.png';
+      const src = isDarkBg ? './Logo MHC SpA.jpg' : './Logo MHC SpA Blanco.png';
       const alt = 'MHC Ingeniería Eléctrica SpA';
       return `<img src="${src}" alt="${alt}" class="h-10 w-auto object-contain rounded" />`;
     }
@@ -539,20 +723,23 @@
       if (tabId === 'tabCierre') buildReportPreview();
     }
 
-    function onClienteSelectChange() {
+    function onClienteSelectChange(skipSave) {
       const val = document.getElementById('clienteSelect').value;
       document.getElementById('clienteOtro').classList.toggle('hidden', val !== 'Otro');
+      if (!skipSave) persistState();
     }
 
-    function onResponsableSelectChange() {
+    function onResponsableSelectChange(skipSave) {
       const val = document.getElementById('responsableSelect').value;
       document.getElementById('responsableOtro').classList.toggle('hidden', val !== 'Otro');
       document.getElementById('sigInstallerCaption').textContent = getResponsableName();
+      if (!skipSave) persistState();
     }
 
-    function onEmplazamientoChange() {
+    function onEmplazamientoChange(skipSave) {
       const val = document.getElementById('tipoEmplazamiento').value;
       document.getElementById('emplazamientoOtro').classList.toggle('hidden', val !== 'Otro');
+      if (!skipSave) persistState();
     }
 
     function getResponsableName() {
@@ -578,6 +765,7 @@
 
     function syncProjectName() {
       updateGPSBarText();
+      persistState();
     }
 
     function evaluatePointStatus(zVal, critVal, manualMode) {
@@ -613,39 +801,57 @@
       }
     }
 
-    async function requestGPSLocation() {
-      if (!navigator.geolocation) {
-        showToast('Geolocalización no disponible en este dispositivo.', true);
-        return;
-      }
-      navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          const lat = Number(pos.coords.latitude.toFixed(6));
-          const lon = Number(pos.coords.longitude.toFixed(6));
-          appState.gps = {
-            lat,
-            lon,
-            accuracy: Math.round(pos.coords.accuracy || 0),
-            address: appState.gps.address || '',
-            timestamp: new Date().toLocaleString('es-CL')
-          };
-          try {
-            const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`, {
-              headers: { 'Accept-Language': 'es' }
-            });
-            if (resp.ok) {
-              const data = await resp.json();
-              appState.gps.address = data.display_name ? data.display_name.split(',').slice(0, 3).join(',').trim() : '';
+    // =========================================================================
+    // GPS RESILIENTE OFFLINE
+    // =========================================================================
+    function requestGPSLocation(manualClick = false) {
+      return new Promise((resolve) => {
+        if (!navigator.geolocation) {
+          if (manualClick) showToast('Geolocalización no disponible en este dispositivo.', true);
+          return resolve(appState.gps);
+        }
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            const lat = Number(pos.coords.latitude.toFixed(6));
+            const lon = Number(pos.coords.longitude.toFixed(6));
+            appState.gps = {
+              lat,
+              lon,
+              accuracy: Math.round(pos.coords.accuracy || 0),
+              address: appState.gps.address || '',
+              timestamp: new Date().toLocaleString('es-CL')
+            };
+            if (navigator.onLine) {
+              try {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 2000);
+                const resp = await fetch(
+                  `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`,
+                  { signal: controller.signal, headers: { 'Accept-Language': 'es' } }
+                );
+                clearTimeout(timer);
+                if (resp.ok) {
+                  const data = await resp.json();
+                  appState.gps.address = data.display_name ? data.display_name.split(',').slice(0, 3).join(',').trim() : '';
+                }
+              } catch (_) {}
             }
-          } catch (_) {}
-          updateGPSBarText();
-          showToast(`GPS fijado: ${lat.toFixed(6)}, ${lon.toFixed(6)}`);
-        },
-        () => {
-          showToast('No se pudo obtener el GPS. Revisa los permisos de ubicación.', true);
-        },
-        { enableHighAccuracy: true, timeout: 10000 }
-      );
+            updateGPSBarText();
+            persistState();
+            if (manualClick) showToast(`GPS fijado: ${lat.toFixed(6)}, ${lon.toFixed(6)}`);
+            resolve(appState.gps);
+          },
+          () => {
+            if (manualClick) {
+              showToast(appState.gps.lat !== null
+                ? `Usando última fijación GPS: ${appState.gps.lat.toFixed(6)}, ${appState.gps.lon.toFixed(6)}`
+                : 'No se pudo obtener el GPS. Revisa los permisos de ubicación.', appState.gps.lat === null);
+            }
+            resolve(appState.gps);
+          },
+          { enableHighAccuracy: true, timeout: manualClick ? 5000 : 3000, maximumAge: 180000 }
+        );
+      });
     }
 
     function updateGPSBarText() {
@@ -654,7 +860,7 @@
       const obra = document.getElementById('proyectoNombre').value.trim();
       if (appState.gps.lat !== null && appState.gps.lon !== null) {
         coordsEl.textContent = `GPS: ${appState.gps.lat.toFixed(6)}, ${appState.gps.lon.toFixed(6)} (±${appState.gps.accuracy} m) · ${appState.gps.timestamp}`;
-        addrEl.textContent = `${obra ? 'Obra: ' + obra + ' · ' : ''}Dirección aprox.: ${appState.gps.address || 'No disponible'}`;
+        addrEl.textContent = `${obra ? 'Obra: ' + obra + ' · ' : ''}Dirección aprox.: ${appState.gps.address || 'Modo Offline'}`;
       } else {
         coordsEl.textContent = `GPS: Sin fijar aún (formato decimal Chile: -33.487611, -70.648389)${obra ? ' · Obra: ' + obra : ''}`;
         addrEl.textContent = `Dirección: ${appState.gps.address || '—'}`;
@@ -664,6 +870,11 @@
     function onPointPhotosSelected(fileInput) {
       const files = Array.from(fileInput.files || []);
       if (!files.length) return;
+      requestGPSLocation(false);
+      const nowStr = new Date().toLocaleString('es-CL', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
 
       files.forEach((file) => {
         const reader = new FileReader();
@@ -682,19 +893,19 @@
             const puntoLabel = document.getElementById('puntIdUbicacion').value.trim() || 'SPAT';
             const zVal = document.getElementById('puntoImpedancia').value || '—';
             const coordsStr = (appState.gps.lat !== null && appState.gps.lon !== null)
-              ? `${appState.gps.lat.toFixed(6)}, ${appState.gps.lon.toFixed(6)}`
-              : 'Sin GPS';
+              ? `${appState.gps.lat.toFixed(6)}, ${appState.gps.lon.toFixed(6)} (±${appState.gps.accuracy}m)`
+              : 'Sin fijación satelital en recinto';
             const dirStr = appState.gps.address || document.getElementById('ubicacionObra').value.trim() || '';
-            const nowStr = new Date().toLocaleString('es-CL');
 
-            const bannerH = Math.max(54, Math.round(canvas.height * 0.08));
-            ctx.fillStyle = 'rgba(10, 19, 44, 0.85)';
+            const bannerH = Math.max(54, Math.round(canvas.height * 0.085));
+            ctx.fillStyle = 'rgba(10, 19, 44, 0.88)';
             ctx.fillRect(0, canvas.height - bannerH, canvas.width, bannerH);
             ctx.fillStyle = '#ffffff';
             ctx.font = `bold ${Math.max(12, Math.round(bannerH * 0.25))}px Inter, sans-serif`;
-            ctx.fillText(`PRO-MHC-04 · ${puntoLabel} · Z_lazo=${zVal}Ω · ${nowStr}`, 12, canvas.height - bannerH + Math.round(bannerH * 0.38));
-            ctx.font = `${Math.max(11, Math.round(bannerH * 0.22))}px Inter, sans-serif`;
-            ctx.fillText(`Obra: ${obra} · GPS: ${coordsStr}${dirStr ? ' · ' + dirStr : ''}`, 12, canvas.height - bannerH + Math.round(bannerH * 0.72));
+            ctx.fillText(`PRO-MHC-04 · ${puntoLabel} · Z_lazo=${zVal}Ω · ${nowStr}`, 12, canvas.height - bannerH + Math.round(bannerH * 0.38), canvas.width - 24);
+            ctx.fillStyle = '#6ee7b7';
+            ctx.font = `bold ${Math.max(11, Math.round(bannerH * 0.22))}px Inter, sans-serif`;
+            ctx.fillText(`Obra: ${obra} · GPS: ${coordsStr}${dirStr ? ' · ' + dirStr : ''}`, 12, canvas.height - bannerH + Math.round(bannerH * 0.75), canvas.width - 24);
 
             appState.currentPhotos.push({
               dataUrl: canvas.toDataURL('image/jpeg', 0.85),
@@ -781,7 +992,7 @@
       container.innerHTML = appState.currentAudios.map((a, i) => `
         <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
           <span class="font-medium text-slate-700">Nota #${i + 1}</span>
-          <audio controls src="${a.blobUrl}" class="h-7 max-w-[180px]"></audio>
+          <audio controls src="${a.dataUrl || a.blobUrl}" class="h-7 max-w-[180px]"></audio>
           <button type="button" onclick="removeAudio(${i})" class="text-rose-600 hover:underline font-medium">Eliminar</button>
         </div>
       `).join('');
@@ -833,12 +1044,13 @@
       if (appState.editingIndex !== null) {
         appState.points[appState.editingIndex] = record;
         appState.editingIndex = null;
-        showToast('Punto SPAT actualizado correctamente.');
+        showToast('Punto SPAT actualizado en memoria persistente.');
       } else {
         appState.points.push(record);
-        showToast('Punto SPAT guardado en el protocolo.');
+        showToast('Punto SPAT guardado en memoria persistente.');
       }
 
+      persistState();
       resetCurrentPointForm();
       updateCounters();
       renderSavedPointsTable();
@@ -909,8 +1121,22 @@
 
     function deletePoint(idx) {
       appState.points.splice(idx, 1);
+      persistState();
       updateCounters();
       renderSavedPointsTable();
+    }
+
+    function restoreSignatureImage(canvasId, dataUrl) {
+      if (!dataUrl) return;
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+      img.onload = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      };
+      img.src = dataUrl;
     }
 
     function initSignaturePads() {
@@ -946,7 +1172,13 @@
           ctx.lineTo(p.x, p.y);
           ctx.stroke();
         };
-        const stop = () => { drawing = false; };
+        const stop = () => {
+          if (!drawing) return;
+          drawing = false;
+          if (id === 'sigInstaller') appState.sigInstallerData = canvas.toDataURL('image/png');
+          if (id === 'sigClient') appState.sigClientData = canvas.toDataURL('image/png');
+          persistState();
+        };
 
         canvas.addEventListener('mousedown', start);
         canvas.addEventListener('mousemove', move);
@@ -961,12 +1193,16 @@
       const canvas = document.getElementById(canvasId);
       if (!canvas) return;
       canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+      if (canvasId === 'sigInstaller') appState.sigInstallerData = '';
+      if (canvasId === 'sigClient') appState.sigClientData = '';
+      persistState();
     }
 
-    function toggleClientSignature() {
+    function toggleClientSignature(skipSave) {
       const present = document.getElementById('clientPresentToggle').checked;
       document.getElementById('clientSignatureBlock').classList.toggle('hidden', !present);
       document.getElementById('clientAbsentHint').classList.toggle('hidden', present);
+      if (!skipSave) persistState();
     }
 
     function buildReportPreview() {
@@ -985,9 +1221,9 @@
       const inst = `${document.getElementById('instModelo').value} (S/N: ${document.getElementById('instSerie').value})`;
       const evalLazo = document.getElementById('evaluacionLazo').value.trim() || 'Sin observaciones adicionales.';
       const limTerreno = document.getElementById('limitacionesTerreno').value.trim() || 'Sin limitaciones reportadas.';
-      const sigInstUrl = document.getElementById('sigInstaller').toDataURL('image/png');
+      const sigInstUrl = appState.sigInstallerData || document.getElementById('sigInstaller').toDataURL('image/png');
       const clientPresent = document.getElementById('clientPresentToggle').checked;
-      const sigCliUrl = clientPresent ? document.getElementById('sigClient').toDataURL('image/png') : '';
+      const sigCliUrl = clientPresent ? (appState.sigClientData || document.getElementById('sigClient').toDataURL('image/png')) : '';
       const cliNombre = document.getElementById('clienteFirmanteNombre').value.trim();
 
       const rowsHtml = appState.points.map((pt, i) => `
@@ -1073,7 +1309,7 @@
 
     function triggerPrintPDF() {
       buildReportPreview();
-      window.print();
+      setTimeout(() => window.print(), 150);
     }
 
     async function exportPackageZIP() {
@@ -1160,7 +1396,12 @@
     function askClearAllData() {
       openConfirmModal('¿Deseas limpiar todas las mediciones SPAT y reiniciar el formulario?', () => {
         appState.points = [];
+        appState.sigInstallerData = '';
+        appState.sigClientData = '';
+        clearSignature('sigInstaller');
+        clearSignature('sigClient');
         resetCurrentPointForm();
+        persistState();
         updateCounters();
         renderSavedPointsTable();
         buildReportPreview();
@@ -1168,12 +1409,23 @@
       });
     }
 
-    // Inicialización
-    document.getElementById('fechaEnsayo').valueAsDate = new Date();
-    renderLogos();
-    initSignaturePads();
-    onMedicionInput();
-    buildReportPreview();
+    // Inicialización y registro PWA
+    window.addEventListener('load', () => {
+      document.getElementById('fechaEnsayo').valueAsDate = new Date();
+      renderLogos();
+      initSignaturePads();
+      onMedicionInput();
+      buildReportPreview();
+      loadSavedState();
+      requestGPSLocation(false);
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/MHC_Protocolos/service-worker.js', { scope: '/MHC_Protocolos/' }).catch(() => {});
+        if (navigator.storage && navigator.storage.persist) {
+          navigator.storage.persist().catch(() => {});
+        }
+      }
+    });
   </script>
 </body>
 </html>
