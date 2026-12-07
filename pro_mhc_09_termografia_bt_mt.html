@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>MHC Ingeniería | PRO-MHC-09 • Inspección y Análisis Termográfico (BT / MT)</title>
+  <!-- PWA & Offline Support -->
+  <link rel="manifest" href="/MHC_Protocolos/manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MHC Protocolos">
+  <link rel="apple-touch-icon" href="/MHC_Protocolos/icon-512.png">
   <!-- Tailwind CSS para diseño responsivo y táctil -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- SheetJS para generar archivo Excel (.xlsx) real con múltiples hojas -->
@@ -37,13 +44,19 @@
       cursor: crosshair;
     }
     @media print {
+      @page { size: auto; margin: 12mm; }
       * {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
-      body { background: #ffffff !important; }
+      body { background: #ffffff !important; color: #0f172a !important; }
       header, nav, #tabProyecto, #tabTermografia, #cierreControls, #toast, #modalBackup {
         display: none !important;
+      }
+      main {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
       }
       #tabCierre {
         display: block !important;
@@ -55,7 +68,11 @@
         box-shadow: none !important;
         border: none !important;
         padding: 0 !important;
+        width: 100% !important;
       }
+      table { page-break-inside: auto; width: 100%; border-collapse: collapse; }
+      tr { page-break-inside: avoid; page-break-after: auto; }
+      thead { display: table-header-group; }
     }
   </style>
 </head>
@@ -882,6 +899,53 @@
         .replace(/^_|_$/g, '');
     }
 
+    // =========================================================================
+    // CAPTURA GPS OFFLINE Y ESTAMPADO DE FOTO (FECHA, HORA LOCAL Y COORDENADAS)
+    // =========================================================================
+    let cachedGeoCoords = null;
+
+    function refreshGeoPosition() {
+      return new Promise((resolve) => {
+        if (!('geolocation' in navigator)) {
+          resolve(cachedGeoCoords);
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            cachedGeoCoords = {
+              lat: pos.coords.latitude.toFixed(6),
+              lon: pos.coords.longitude.toFixed(6),
+              acc: Math.round(pos.coords.accuracy)
+            };
+            resolve(cachedGeoCoords);
+          },
+          () => resolve(cachedGeoCoords),
+          { enableHighAccuracy: true, timeout: 3000, maximumAge: 180000 }
+        );
+      });
+    }
+
+    async function resolveReverseAddressOfflineSafe(coords) {
+      if (!coords || !navigator.onLine) return '';
+      try {
+        const controller = new AbortController();
+        const tid = setTimeout(() => controller.abort(), 2000);
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${coords.lat}&lon=${coords.lon}&zoom=17`,
+          { signal: controller.signal, headers: { 'Accept-Language': 'es' } }
+        );
+        clearTimeout(tid);
+        if (!res.ok) return '';
+        const data = await res.json();
+        const addr = data.address || {};
+        const calle = [addr.road, addr.house_number].filter(Boolean).join(' ');
+        const comuna = addr.suburb || addr.city || addr.town || addr.village || '';
+        return [calle, comuna].filter(Boolean).join(', ');
+      } catch (e) {
+        return '';
+      }
+    }
+
     const pendingPhotoFiles = {};
 
     function onMultiPhotoSelect(inputId, labelId, defaultText) {
@@ -889,8 +953,13 @@
       const lbl = document.getElementById(labelId);
       if (!pendingPhotoFiles[inputId]) pendingPhotoFiles[inputId] = [];
       if (inp.files && inp.files.length > 0) {
-        pendingPhotoFiles[inputId].push(...Array.from(inp.files));
+        const now = new Date();
+        const fechaHora = now.toLocaleDateString('es-CL') + ' ' + now.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        Array.from(inp.files).forEach(file => {
+          pendingPhotoFiles[inputId].push({ file, fechaHora });
+        });
         inp.value = '';
+        refreshGeoPosition();
       }
       const count = pendingPhotoFiles[inputId].length;
       lbl.textContent = count > 0 ? `✓ ${count} imagen${count > 1 ? 'es' : ''} (+)` : (defaultText || 'Adjuntar');
@@ -904,7 +973,10 @@
       if (lbl) lbl.textContent = defaultText || 'Adjuntar';
     }
 
-    function compressImageFile(file) {
+    function stampAndCompressImage(entry, coords, addressText, labelContext) {
+      const file = entry.file || entry;
+      const fechaHora = entry.fechaHora || (new Date().toLocaleDateString('es-CL') + ' ' + new Date().toLocaleTimeString('es-CL'));
+
       return new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -927,6 +999,28 @@
             canvas.height = h;
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, w, h);
+
+            const fontSize = Math.max(14, Math.round(w * 0.019));
+            const lineHeight = Math.round(fontSize * 1.38);
+            const lines = [
+              `MHC INGENIERÍA ELÉCTRICA SpA (PRO-MHC-09 IR) • ${fechaHora}`,
+              coords
+                ? `GPS: ${coords.lat}, ${coords.lon} (±${coords.acc}m)${addressText ? ' • ' + addressText : ''}`
+                : `GPS: Sin fijación satelital en recinto cerrado${addressText ? ' • ' + addressText : ''}`,
+              labelContext ? `Ref: ${labelContext}` : ''
+            ].filter(Boolean);
+
+            const boxHeight = lines.length * lineHeight + Math.round(fontSize * 0.9);
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+            ctx.fillRect(0, h - boxHeight, w, boxHeight);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `bold ${fontSize}px Inter, Arial, sans-serif`;
+            lines.forEach((line, i) => {
+              const yPos = h - boxHeight + Math.round(fontSize * 1.15) + i * lineHeight;
+              ctx.fillText(line, Math.round(fontSize * 0.8), yPos, w - Math.round(fontSize * 1.6));
+            });
+
             canvas.toBlob((blob) => resolve(blob || file), 'image/jpeg', 0.88);
           };
           img.onerror = () => resolve(file);
@@ -938,14 +1032,18 @@
     }
 
     async function processOptionalPhotos(inputId, baseFileName) {
-      const files = pendingPhotoFiles[inputId] || [];
-      if (files.length === 0) return [];
+      const entries = pendingPhotoFiles[inputId] || [];
+      if (entries.length === 0) return [];
+
+      const coords = await refreshGeoPosition();
+      const addressText = await resolveReverseAddressOfflineSafe(coords);
+
       const savedList = [];
-      for (let i = 0; i < files.length; i++) {
+      for (let i = 0; i < entries.length; i++) {
         const photoId = 'PH_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 10000);
-        const suffix = files.length > 1 ? `_${i + 1}` : '';
+        const suffix = entries.length > 1 ? `_${i + 1}` : '';
         const photoName = `${baseFileName}${suffix}.jpg`;
-        const blob = await compressImageFile(files[i]);
+        const blob = await stampAndCompressImage(entries[i], coords, addressText, baseFileName);
         await savePhotoToDB(photoId, blob, photoName);
         savedList.push({ photoId, photoName });
       }
@@ -1598,7 +1696,7 @@
       area.innerHTML = `
         <div class="flex flex-wrap items-start justify-between border-b-2 border-slate-900 pb-3 gap-3">
           <div class="flex flex-wrap items-center gap-3">
-            ${renderMhcLogo('dark')}
+            ${renderMhcLogo('light')}
             <div>
               <h3 class="text-base sm:text-lg font-extrabold text-slate-900">INFORME PRELIMINAR • PRO-MHC-09 (INSPECCIÓN TERMOGRÁFICA BT / MT)</h3>
               <p class="text-xs text-slate-600">Pliego Técnico Normativo RIC N° 19 • Estándares IEEE / IEC</p>
@@ -1801,7 +1899,16 @@
       }
     }
 
-    window.onload = loadInitialState;
+    window.addEventListener('load', () => {
+      loadInitialState();
+      refreshGeoPosition();
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/MHC_Protocolos/service-worker.js', { scope: '/MHC_Protocolos/' }).catch(() => {});
+        if (navigator.storage && navigator.storage.persist) {
+          navigator.storage.persist().catch(() => {});
+        }
+      }
+    });
   </script>
 </body>
 </html>
