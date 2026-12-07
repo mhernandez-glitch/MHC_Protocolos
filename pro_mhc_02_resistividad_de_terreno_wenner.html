@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>MHC Ingeniería | PRO-MHC-02 Resistividad de Terreno (Wenner)</title>
+  <!-- PWA & Offline Support -->
+  <link rel="manifest" href="/MHC_Protocolos/manifest.json">
+  <meta name="theme-color" content="#0a132c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MHC Protocolos">
+  <link rel="apple-touch-icon" href="/MHC_Protocolos/icon-512.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
@@ -28,9 +35,20 @@
       cursor: crosshair;
     }
     @media print {
-      body { background: #ffffff !important; }
+      @page { size: auto; margin: 12mm; }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
       header, nav, #tabProyecto, #tabMediciones, #cierreControls, #toast, #modalBackup {
         display: none !important;
+      }
+      main {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
       }
       #tabCierre {
         display: block !important;
@@ -42,7 +60,11 @@
         box-shadow: none !important;
         border: none !important;
         padding: 0 !important;
+        width: 100% !important;
       }
+      table { page-break-inside: auto; width: 100%; border-collapse: collapse; }
+      tr { page-break-inside: avoid; page-break-after: auto; }
+      thead { display: table-header-group; }
     }
   </style>
 </head>
@@ -52,10 +74,10 @@
   <header class="bg-[#0a132c] text-white sticky top-0 z-30 shadow-md">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-3">
-        <!-- Logo Oficial MHC Ingeniería Eléctrica SpA (Encabezado Oscuro / GitHub) -->
+        <!-- Logo Oficial MHC Ingeniería Eléctrica SpA (Ruta Relativa Raíz) -->
         <div class="shrink-0">
           <img
-            src="https://raw.githubusercontent.com/TU_USUARIO/TU_REPO/main/Logo%20MHC%20SpA%20Blanco.png"
+            src="./Logo MHC SpA Blanco.png"
             alt="MHC Ingeniería Eléctrica SpA"
             class="h-10 sm:h-11 w-auto object-contain border-0 bg-transparent"
           />
@@ -114,7 +136,7 @@
             <p class="text-xs text-slate-500">Protocolo PRO-MHC-02 • Método de Wenner 4 Electrodos (RIC N° 06 SEC / IEEE Std 81).</p>
           </div>
           <label class="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold py-1.5 px-3 cursor-pointer text-xs">
-            🖼️ <span id="lbl_custom_logo">Logo MHC (GitHub activo)</span>
+            🖼️ <span id="lbl_custom_logo">Logo MHC (Local/Offline activo)</span>
             <input type="file" id="inp_custom_logo" accept="image/*" onchange="onCustomLogoUpload(event)" class="hidden" />
           </label>
         </div>
@@ -611,7 +633,7 @@
     }
 
     // =========================================================================
-    // NAVEGACIÓN, UTILIDADES Y LOGO MHC (GITHUB)
+    // NAVEGACIÓN, UTILIDADES Y LOGO MHC (RUTA RELATIVA OFFLINE)
     // =========================================================================
     function switchTab(tabId) {
       ['tabProyecto', 'tabMediciones', 'tabCierre'].forEach(id => {
@@ -704,18 +726,19 @@
       if (appState.project.customLogoData) {
         return `<img src="${appState.project.customLogoData}" alt="MHC Ingeniería Eléctrica SpA" class="h-16 sm:h-20 w-auto object-contain border-0 bg-transparent" />`;
       }
-      return `<img src="https://raw.githubusercontent.com/TU_USUARIO/TU_REPO/main/Logo%20MHC%20SpA%20Blanco.png" alt="MHC Ingeniería Eléctrica SpA" class="h-16 sm:h-20 w-auto object-contain border-0 bg-transparent" />`;
+      return `<img src="./Logo MHC SpA Blanco.png" alt="MHC Ingeniería Eléctrica SpA" class="h-16 sm:h-20 w-auto object-contain border-0 bg-transparent" />`;
     }
 
     // =========================================================================
-    // GPS FORMATO DECIMAL CHILE + ESTAMPADO DE FOTOS Y NOTAS DE VOZ
+    // GPS RESILIENTE OFFLINE + ESTAMPADO DE FOTOS Y NOTAS DE VOZ
     // =========================================================================
     let lastKnownGPS = null;
 
     async function fetchApproxAddress(lat, lon) {
+      if (!navigator.onLine) return '';
       try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 3500);
+        const timer = setTimeout(() => controller.abort(), 2000);
         const resp = await fetch(
           `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`,
           { signal: controller.signal, headers: { 'Accept-Language': 'es' } }
@@ -739,9 +762,9 @@
         const txt = document.getElementById('gpsStatusText');
         if (!navigator.geolocation) {
           if (txt) txt.textContent = 'Sin GPS';
-          return resolve(null);
+          return resolve(lastKnownGPS);
         }
-        if (txt) txt.textContent = 'Buscando GPS...';
+        if (txt && !lastKnownGPS) txt.textContent = 'Buscando GPS...';
         navigator.geolocation.getCurrentPosition(
           async (pos) => {
             const latNum = pos.coords.latitude;
@@ -757,24 +780,26 @@
               approxAddress: (lastKnownGPS && lastKnownGPS.approxAddress) ? lastKnownGPS.approxAddress : ''
             };
 
-            if (txt) txt.textContent = dec;
+            if (txt) txt.textContent = lastKnownGPS.approxAddress ? `${dec} • ${lastKnownGPS.approxAddress}` : dec;
             if (btn) btn.className = 'bg-sky-950 hover:bg-sky-900 text-sky-300 px-3 py-2 rounded-xl text-xs font-semibold border border-sky-700 transition flex items-center gap-1.5 max-w-[240px] sm:max-w-xs';
 
-            const approx = await fetchApproxAddress(latNum, lonNum);
-            if (approx) {
-              lastKnownGPS.approxAddress = approx;
-              if (txt) txt.textContent = `${dec} • ${approx}`;
+            if (navigator.onLine) {
+              const approx = await fetchApproxAddress(latNum, lonNum);
+              if (approx) {
+                lastKnownGPS.approxAddress = approx;
+                if (txt) txt.textContent = `${dec} • ${approx}`;
+              }
             }
 
-            if (manualClick) showToast(`✓ GPS: ${dec} (${approx || 'Coordenadas fijadas'} ±${acc}m)`);
+            if (manualClick) showToast(`✓ GPS: ${dec} (${lastKnownGPS.approxAddress || 'Modo Offline'} ±${acc}m)`);
             resolve(lastKnownGPS);
           },
           () => {
-            if (txt) txt.textContent = lastKnownGPS ? lastKnownGPS.dec : 'GPS no disponible';
-            if (manualClick) showToast('No se pudo obtener ubicación GPS.');
+            if (txt) txt.textContent = lastKnownGPS ? `${lastKnownGPS.dec} (Últ. GPS)` : 'GPS sin fijación';
+            if (manualClick) showToast(lastKnownGPS ? `Usando última fijación GPS: ${lastKnownGPS.dec}` : 'Sin señal GPS en este punto.');
             resolve(lastKnownGPS);
           },
-          { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+          { enableHighAccuracy: true, timeout: manualClick ? 5000 : 3000, maximumAge: 180000 }
         );
       });
     }
@@ -786,8 +811,15 @@
       const lbl = document.getElementById(labelId);
       if (!pendingPhotoFiles[inputId]) pendingPhotoFiles[inputId] = [];
       if (inp && inp.files && inp.files.length > 0) {
-        pendingPhotoFiles[inputId].push(...Array.from(inp.files));
+        const nowStr = new Date().toLocaleString('es-CL', {
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', second: '2-digit'
+        });
+        Array.from(inp.files).forEach(file => {
+          pendingPhotoFiles[inputId].push({ file, nowStr });
+        });
         inp.value = '';
+        requestGPSLocation(false);
       }
       const count = pendingPhotoFiles[inputId].length;
       if (lbl) lbl.textContent = count > 0 ? `✓ ${count} foto${count > 1 ? 's' : ''} lista${count > 1 ? 's' : ''}` : (defaultText || 'Fotos');
@@ -801,7 +833,13 @@
       if (lbl) lbl.textContent = defaultText || 'Fotos';
     }
 
-    function compressAndStampImageFile(file, stageLabel, gpsObj) {
+    function compressAndStampImageFile(entry, stageLabel, gpsObj) {
+      const file = entry.file || entry;
+      const captureTimeStr = entry.nowStr || new Date().toLocaleString('es-CL', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+
       return new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -825,24 +863,20 @@
             const fontSize = Math.max(12, Math.round(barH * 0.23));
             const obraNombre = (appState.project.nombre || '').trim() || 'Obra / Proyecto Sin Nombre';
             const dirManual = (appState.project.direccion || '').trim();
-            const dirMostrar = (gpsObj && gpsObj.approxAddress) ? gpsObj.approxAddress : (dirManual || 'Dirección aproximada no disponible');
-            const nowStr = new Date().toLocaleString('es-CL', {
-              year: 'numeric', month: '2-digit', day: '2-digit',
-              hour: '2-digit', minute: '2-digit', second: '2-digit'
-            });
-            const gpsStr = gpsObj ? `Coordenadas: ${gpsObj.dec}` : 'Coordenadas: Sin señal satelital';
+            const dirMostrar = (gpsObj && gpsObj.approxAddress) ? gpsObj.approxAddress : (dirManual || 'Dirección no disponible sin red');
+            const gpsStr = gpsObj ? `Coordenadas: ${gpsObj.dec} (±${gpsObj.acc}m)` : 'Coordenadas: Sin señal satelital en punto';
 
             ctx.fillStyle = '#ffffff';
             ctx.font = `bold ${fontSize}px Inter, Arial, sans-serif`;
-            ctx.fillText(`Obra: ${obraNombre}  |  ${stageLabel}`, 14, h - barH + Math.round(barH * 0.29));
+            ctx.fillText(`Obra: ${obraNombre}  |  ${stageLabel}`, 14, h - barH + Math.round(barH * 0.29), w - 28);
 
             ctx.fillStyle = '#e2e8f0';
             ctx.font = `600 ${Math.max(11, fontSize - 1)}px Inter, Arial, sans-serif`;
-            ctx.fillText(`Dir. Aprox.: ${dirMostrar}  |  ${nowStr}`, 14, h - barH + Math.round(barH * 0.61));
+            ctx.fillText(`Dir.: ${dirMostrar}  |  ${captureTimeStr}`, 14, h - barH + Math.round(barH * 0.61), w - 28);
 
             ctx.fillStyle = '#7dd3fc';
             ctx.font = `bold ${Math.max(11, fontSize - 1)}px Inter, Arial, sans-serif`;
-            ctx.fillText(`📍 ${gpsStr}  •  MHC Ingeniería (PRO-MHC-02 Wenner)`, 14, h - barH + Math.round(barH * 0.90));
+            ctx.fillText(`📍 ${gpsStr}  •  MHC Ingeniería (PRO-MHC-02 Wenner)`, 14, h - barH + Math.round(barH * 0.90), w - 28);
 
             canvas.toBlob((blob) => resolve(blob || file), 'image/jpeg', 0.86);
           };
@@ -855,14 +889,14 @@
     }
 
     async function processOptionalPhotos(inputId, baseFileName, stageLabel, gpsObj) {
-      const files = pendingPhotoFiles[inputId] || [];
-      if (files.length === 0) return [];
+      const entries = pendingPhotoFiles[inputId] || [];
+      if (entries.length === 0) return [];
       const savedList = [];
-      for (let i = 0; i < files.length; i++) {
+      for (let i = 0; i < entries.length; i++) {
         const photoId = 'PH_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 10000);
-        const suffix = files.length > 1 ? `_${i + 1}` : '';
+        const suffix = entries.length > 1 ? `_${i + 1}` : '';
         const photoName = `${baseFileName}${suffix}.jpg`;
-        const blob = await compressAndStampImageFile(files[i], stageLabel || baseFileName, gpsObj);
+        const blob = await compressAndStampImageFile(entries[i], stageLabel || baseFileName, gpsObj);
         await savePhotoToDB(photoId, blob, photoName);
         savedList.push({ photoId, photoName });
       }
@@ -1764,7 +1798,15 @@
       showToast('Base limpia. Lista para nueva obra.');
     }
 
-    window.onload = loadInitialState;
+    window.addEventListener('load', () => {
+      loadInitialState();
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/MHC_Protocolos/service-worker.js', { scope: '/MHC_Protocolos/' }).catch(() => {});
+        if (navigator.storage && navigator.storage.persist) {
+          navigator.storage.persist().catch(() => {});
+        }
+      }
+    });
   </script>
 </body>
 </html>
