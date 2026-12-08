@@ -106,13 +106,13 @@
     <nav class="bg-white text-slate-600 border-b border-slate-200 overflow-x-auto no-scrollbar">
       <div class="max-w-6xl mx-auto flex">
         <button type="button" onclick="switchTab('tabProyecto')" id="btn-tabProyecto" class="tab-active flex-1 min-w-[140px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
-1. Sede & Telurómetro
+          1. Sede & Telurómetro
         </button>
         <button type="button" onclick="switchTab('tabMediciones')" id="btn-tabMediciones" class="flex-1 min-w-[175px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap">
-2. Ensayo Tagg (<span id="countMallas">0</span>)
+          2. Ensayo Tagg (<span id="countMallas">0</span>)
         </button>
         <button type="button" onclick="switchTab('tabCierre')" id="btn-tabCierre" class="flex-1 min-w-[145px] py-3 px-3 text-xs sm:text-sm font-bold text-center transition whitespace-nowrap text-indigo-700">
-3. Cierre & PDF
+          3. Cierre & PDF
         </button>
       </div>
     </nav>
@@ -546,7 +546,7 @@
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-3">
           <div>
             <h2 class="text-base sm:text-lg font-bold text-slate-900">Análisis Técnico y Cierre PRO-MHC-12 (Método de Tagg)</h2>
-            <p class="text-xs text-slate-500">Revisa las conclusiones, firma con lápiz o dedo y genera el informe PDF con memoria de cálculo IEEE Std 81.</p>
+            <p class="text-xs text-slate-500">Revisa las conclusiones y genera el informe PDF con memoria de cálculo IEEE Std 81 (tu firma digital MH ya viene precargada).</p>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
@@ -562,9 +562,12 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Firma Instalador / Responsable Técnico</span>
-              <button type="button" onclick="clearSignature('sigInstaller')" class="text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg">Limpiar firma</button>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="applyDefaultInstallerSignature(false)" class="text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg">Firma MH</button>
+                <button type="button" onclick="clearSignature('sigInstaller')" class="text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg">Limpiar</button>
+              </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input type="text" id="sig_inst_nombre" oninput="saveProjectData(); renderPrintableReport();" value="Manuel Hernández Cárcamo" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs font-semibold outline-none" />
@@ -572,7 +575,7 @@
             </div>
             <div class="border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 overflow-hidden relative">
               <canvas id="sigInstaller" class="sig-canvas w-full h-40 block"></canvas>
-              <span class="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400 font-semibold">Firme aquí con lápiz o dedo</span>
+              <span class="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400 font-semibold">Firma digital MH precargada (editable)</span>
             </div>
           </div>
 
@@ -746,7 +749,7 @@
         await initDB();
         const tx = db.transaction('state', 'readonly');
         const req = tx.objectStore('state').get('main');
-        req.onsuccess = () => {
+        req.onsuccess = async () => {
           if (req.result && req.result.data) {
             appState = {
               ...appState,
@@ -756,6 +759,9 @@
           }
           populateProjectFields();
           initSignaturePads();
+          if (!appState.project.sig_inst_data) {
+            await applyDefaultInstallerSignature(true);
+          }
           recalcTaggLive();
           renderMallasList();
           renderPrintableReport();
@@ -766,6 +772,7 @@
         console.error('Error iniciando DB:', err);
         populateProjectFields();
         initSignaturePads();
+        await applyDefaultInstallerSignature(true);
         recalcTaggLive();
         renderMallasList();
         renderPrintableReport();
@@ -1584,8 +1591,41 @@
     }
 
     // =========================================================================
-    // FIRMAS Y REPORTE PRELIMINAR
+    // FIRMAS, FIRMA AUTOMÁTICA MH Y REPORTE PRELIMINAR
     // =========================================================================
+    const DEFAULT_MH_SIGNATURE_SRC = './Firma_MH_Azul.png';
+
+    function applyDefaultInstallerSignature(silent = false) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const offCanvas = document.createElement('canvas');
+          const targetW = 460;
+          const targetH = 160;
+          offCanvas.width = targetW;
+          offCanvas.height = targetH;
+          const ctx = offCanvas.getContext('2d');
+          ctx.clearRect(0, 0, targetW, targetH);
+
+          const scale = Math.min((targetW * 0.86) / img.width, (targetH * 0.86) / img.height);
+          const drawW = img.width * scale;
+          const drawH = img.height * scale;
+          const offsetX = (targetW - drawW) / 2;
+          const offsetY = (targetH - drawH) / 2;
+          ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+
+          appState.project.sig_inst_data = offCanvas.toDataURL('image/png');
+          resizeSingleCanvas('sigInstaller', appState.project.sig_inst_data);
+          persistState();
+          renderPrintableReport();
+          if (!silent) showToast('✓ Firma digital MH cargada');
+          resolve(true);
+        };
+        img.onerror = () => resolve(false);
+        img.src = DEFAULT_MH_SIGNATURE_SRC;
+      });
+    }
+
     function toggleClienteSignature(skipSave) {
       const checked = document.getElementById('sig_cli_presente').checked;
       document.getElementById('sigClientBox').classList.toggle('hidden', !checked);
@@ -1750,7 +1790,7 @@
         <div class="grid ${p.sig_cli_presente ? 'grid-cols-2' : 'grid-cols-1 max-w-sm mx-auto'} gap-6 pt-4">
           <div class="text-center border-t border-slate-400 pt-2">
             <div class="h-24 flex items-center justify-center">
-              ${p.sig_inst_data ? `<img src="${p.sig_inst_data}" alt="Firma Instalador" class="max-h-24 object-contain" />` : '<span class="text-[11px] text-slate-400 italic">[Sin firma digital]</span>'}
+              <img src="${p.sig_inst_data || DEFAULT_MH_SIGNATURE_SRC}" alt="Firma Instalador" class="max-h-24 object-contain" />
             </div>
             <p class="text-xs font-bold text-slate-900">${p.sig_inst_nombre || 'Manuel Hernández Cárcamo'}</p>
             <p class="text-[11px] text-slate-600">${p.sig_inst_cargo || 'Responsable Técnico MHC Ingeniería'}</p>
@@ -1897,9 +1937,11 @@
       populateProjectFields();
       clearSignature('sigInstaller', true);
       clearSignature('sigClient', true);
-      persistState();
-      renderMallasList();
-      renderPrintableReport();
+      applyDefaultInstallerSignature(true).then(() => {
+        persistState();
+        renderMallasList();
+        renderPrintableReport();
+      });
       closeModal('modalBackup');
       clearConfirmStep = false;
       btn.textContent = 'Borrar todos los datos e iniciar nueva sede';
