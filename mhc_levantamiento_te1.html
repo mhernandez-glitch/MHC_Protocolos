@@ -1,0 +1,3063 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MHC Ingeniería Eléctrica - Levantamiento TE1</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            touch-action: none;
+        }
+        #cadCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            cursor: crosshair;
+        }
+        .tool-btn {
+            transition: all 0.15s ease;
+        }
+        .tool-btn.active {
+            background-color: #2563eb;
+            color: #ffffff;
+            border-color: #60a5fa;
+            box-shadow: 0 0 12px rgba(37, 99, 235, 0.5);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
+
+    <!-- BARRA SUPERIOR: PROYECTO, CIRCUITOS Y EXPORTACIÓN -->
+    <header class="bg-slate-900 border-b border-slate-800 px-2.5 py-2 flex flex-wrap items-center justify-between gap-2 z-20 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-xs tracking-wider text-white shrink-0 shadow">
+                MHC
+            </div>
+            <div class="min-w-0">
+                <input id="projectName" type="text" value="Verupertas - Regularización Cliente Libre" onchange="autoSave()"
+                    class="bg-transparent text-xs sm:text-sm font-bold text-white focus:outline-none focus:border-b focus:border-blue-400 truncate w-40 sm:w-64"
+                    title="Nombre del proyecto TE1">
+                <div class="text-[10px] text-slate-400 truncate">Levantamiento Planta Eléctrica · Norma RIC / TE1</div>
+            </div>
+        </div>
+
+        <!-- Selector rápido de Circuitos -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-0.5">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mr-1 hidden sm:inline">Circuito:</span>
+            <div id="circuitChips" class="flex items-center gap-1"></div>
+            <button onclick="addNewCircuit()" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-blue-400 text-xs font-bold border border-slate-700 shrink-0" title="Agregar nuevo circuito">
+                + Cto
+            </button>
+            <div class="h-4 w-px bg-slate-700 mx-0.5 shrink-0"></div>
+            <button id="btnCmdLetter" onclick="selectCommandLetterModal()" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-mono font-bold border border-amber-500/40 shrink-0" title="Letra de golpe de interruptor para luminarias (a, b, c...)">
+                Golpe: <span id="activeCmdLetterLabel">-</span>
+            </button>
+        </div>
+
+        <!-- Acciones principales -->
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="undo()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" title="Deshacer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+            </button>
+            <button onclick="redo()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" title="Rehacer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 10H11a8 8 0 00-8 8v2m18-10l-6 6m6-6l-6-6"/></svg>
+            </button>
+            <button onclick="toggleSummaryPanel()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-semibold border border-slate-700 flex items-center gap-1">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                <span class="hidden md:inline">Resumen</span>
+            </button>
+            <button onclick="exportDXF()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow flex items-center gap-1" title="Descargar archivo DXF para AutoCAD">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                <span>DXF</span>
+            </button>
+            <button onclick="exportPNG()" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow hidden sm:flex items-center gap-1" title="Guardar imagen PNG">
+                <span>PNG</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ÁREA CENTRAL: HERRAMIENTAS ARQUITECTURA + LIENZO CAD + PANEL RESUMEN -->
+    <div class="flex-1 flex relative overflow-hidden">
+
+        <!-- BARRA IZQUIERDA: ARQUITECTURA Y EDICIÓN -->
+        <aside class="bg-slate-900 border-r border-slate-800 p-1.5 flex flex-col gap-1.5 z-10 w-16 sm:w-20 shrink-0 overflow-y-auto no-scrollbar">
+            <div class="text-[9px] font-bold uppercase text-slate-500 text-center mt-0.5">Planta</div>
+
+            <button id="tool-wall" onclick="setTool('wall')" class="tool-btn active p-2 rounded-xl bg-slate-800/80 border border-slate-700 flex flex-col items-center justify-center gap-1">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 20L20 4"/></svg>
+                <span class="text-[10px] font-medium">Muro</span>
+            </button>
+
+            <button id="tool-door" onclick="setTool('door')" class="tool-btn p-2 rounded-xl bg-slate-800/80 border border-slate-700 flex flex-col items-center justify-center gap-1">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 19V5a14 14 0 0114 14H5z"/></svg>
+                <span class="text-[10px] font-medium">Puerta</span>
+            </button>
+
+            <button id="tool-dim" onclick="setTool('dim')" class="tool-btn p-2 rounded-xl bg-slate-800/80 border border-slate-700 flex flex-col items-center justify-center gap-1">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 8v8m16-8v8M8 12h8"/></svg>
+                <span class="text-[10px] font-medium">Cota</span>
+            </button>
+
+            <button id="tool-text" onclick="setTool('text')" class="tool-btn p-2 rounded-xl bg-slate-800/80 border border-slate-700 flex flex-col items-center justify-center gap-1">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M12 6v14"/></svg>
+                <span class="text-[10px] font-medium">Recinto</span>
+            </button>
+
+            <button id="tool-callout" onclick="setTool('callout')" class="tool-btn p-2 rounded-xl bg-slate-800/80 border border-slate-700 flex flex-col items-center justify-center gap-1">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 17L17 7M17 7H9M17 7v8"/></svg>
+                <span class="text-[10px] font-medium">Flecha</span>
+            </button>
+
+            <div class="border-t border-slate-800 my-0.5"></div>
+            <div class="text-[9px] font-bold uppercase text-slate-500 text-center">Control</div>
+
+            <button id="tool-select" onclick="setTool('select')" class="tool-btn p-2 rounded-xl bg-slate-800/80 border border-slate-700 flex flex-col items-center justify-center gap-1">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5"/></svg>
+                <span class="text-[10px] font-medium">Editar</span>
+            </button>
+
+            <button id="tool-pan" onclick="setTool('pan')" class="tool-btn p-2 rounded-xl bg-slate-800/80 border border-slate-700 flex flex-col items-center justify-center gap-1">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11"/></svg>
+                <span class="text-[10px] font-medium">Mover</span>
+            </button>
+
+            <div class="border-t border-slate-800 my-0.5"></div>
+            <div class="text-[9px] font-bold uppercase text-slate-500 text-center">Ajustes</div>
+
+            <button id="btn-ortho" onclick="toggleOrtho()" class="p-2 rounded-xl bg-blue-950/60 border border-blue-500/50 text-blue-300 flex flex-col items-center justify-center gap-0.5" title="Auto-enderezado ortogonal (0°, 45°, 90°)">
+                <span class="text-[10px] font-bold">ORTHO</span>
+                <span id="ortho-status" class="text-[9px] text-emerald-400 font-bold">ON</span>
+            </button>
+
+            <button id="btn-autocota" onclick="toggleAutoCota()" class="p-2 rounded-xl bg-blue-950/60 border border-blue-500/50 text-blue-300 flex flex-col items-center justify-center gap-0.5" title="Pedir medida láser automáticamente al terminar cada muro">
+                <span class="text-[10px] font-bold">AutoCota</span>
+                <span id="autocota-status" class="text-[9px] text-emerald-400 font-bold">ON</span>
+            </button>
+
+            <button id="btn-penonly" onclick="togglePenOnly()" class="p-2 rounded-xl bg-slate-800/80 border border-slate-700 text-slate-300 flex flex-col items-center justify-center gap-0.5" title="Rechazo de palma: dibujar solo con lápiz">
+                <span class="text-[10px] font-semibold">Solo Lápiz</span>
+                <span id="penonly-status" class="text-[9px] text-slate-500 font-bold">OFF</span>
+            </button>
+
+            <button onclick="confirmClearAll()" class="mt-auto p-2 rounded-xl bg-rose-950/40 hover:bg-rose-900/50 border border-rose-800/50 text-rose-300 flex flex-col items-center justify-center gap-1" title="Limpiar todo el dibujo">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                <span class="text-[9px]">Limpiar</span>
+            </button>
+        </aside>
+
+        <!-- LIENZO DE DIBUJO -->
+        <main class="flex-1 relative bg-[#0b1120] overflow-hidden">
+            <canvas id="cadCanvas"></canvas>
+
+            <!-- Indicador superior flotante de modo y circuito activo -->
+            <div id="statusBanner" class="absolute top-2.5 left-2.5 bg-slate-900/90 backdrop-blur border border-slate-700/80 rounded-xl px-3 py-1.5 flex items-center gap-2 pointer-events-none shadow-lg max-w-[calc(100%-5rem)]">
+                <span id="activeCircuitBadge" class="w-3 h-3 rounded-full bg-red-500 shrink-0"></span>
+                <span id="toolHintText" class="text-xs text-slate-200 font-medium truncate">Muro (ORTHO ON): Traza con lápiz; al soltar pide medida láser.</span>
+            </div>
+
+            <!-- Barra flotante contextual al seleccionar un elemento en modo Editar -->
+            <div id="selectionBar" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 bg-slate-900/95 backdrop-blur border border-blue-500/60 rounded-2xl px-3 py-2 flex flex-wrap items-center justify-center gap-1.5 shadow-2xl z-20 max-w-[95%]">
+                <span id="selTitle" class="text-xs font-bold text-blue-300 mr-1">Elemento</span>
+                <button id="btnSelFlipSide" onclick="flipSelectedDimSide()" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-amber-300 font-medium">⇄ Lado Cota</button>
+                <button id="btnSelRotate" onclick="rotateSelected()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-medium">↻ Girar</button>
+                <button id="btnSelCircuit" onclick="assignActiveCircuitToSelected()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-emerald-300 font-medium">⚡ Cto Activo</button>
+                <button id="btnSelEditText" onclick="editSelectedLabel()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-amber-300 font-medium">✎ Medida/Nota</button>
+                <button onclick="deleteSelected()" class="px-2.5 py-1.5 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-xs text-white font-bold">Borrar</button>
+                <button onclick="clearSelection()" class="px-2 py-1.5 rounded-lg bg-slate-800 text-xs text-slate-400">✕</button>
+            </div>
+
+            <!-- Controles de Zoom y Rotación rápida de inserción -->
+            <div class="absolute bottom-3 right-3 flex flex-col gap-1.5 z-10">
+                <button onclick="rotatePreviewAngle()" class="w-10 h-10 rounded-xl bg-slate-900/90 border border-slate-700 text-amber-300 flex flex-col items-center justify-center shadow-lg" title="Rotar ángulo de inserción 45°">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                    <span id="previewAngleLabel" class="text-[8px] font-mono">0°</span>
+                </button>
+                <button onclick="zoomCanvas(1.2)" class="w-10 h-10 rounded-xl bg-slate-900/90 border border-slate-700 text-slate-200 flex items-center justify-center text-lg font-bold shadow-lg">+</button>
+                <button onclick="resetView()" class="w-10 h-10 rounded-xl bg-slate-900/90 border border-slate-700 text-slate-300 flex items-center justify-center text-[10px] font-bold shadow-lg">1:1</button>
+                <button onclick="zoomCanvas(0.8)" class="w-10 h-10 rounded-xl bg-slate-900/90 border border-slate-700 text-slate-200 flex items-center justify-center text-lg font-bold shadow-lg">−</button>
+            </div>
+        </main>
+
+        <!-- PANEL LATERAL DERECHO: CONTEO DE CENTROS POR CIRCUITO (CUADRO DE CARGAS) -->
+        <aside id="summaryPanel" class="hidden w-72 sm:w-80 bg-slate-900 border-l border-slate-800 flex flex-col z-20 shrink-0">
+            <div class="p-3 border-b border-slate-800 flex items-center justify-between">
+                <div>
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400">Resumen Cuadro de Cargas</h2>
+                    <p class="text-[10px] text-slate-400">Conteo automático por circuito (TE1)</p>
+                </div>
+                <button onclick="toggleSummaryPanel()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">✕</button>
+            </div>
+            <div id="summaryContent" class="flex-1 overflow-y-auto p-3 space-y-2.5 text-xs"></div>
+            <div class="p-3 border-t border-slate-800 flex gap-2">
+                <button onclick="copySummaryClipboard()" class="flex-1 py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700">
+                    Copiar Tabla
+                </button>
+                <button onclick="exportCSV()" class="flex-1 py-2 px-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs font-bold text-white">
+                    CSV / Excel
+                </button>
+            </div>
+        </aside>
+    </div>
+
+    <!-- BARRA INFERIOR DE SÍMBOLOS ELÉCTRICOS RIC (NORMA CHILENA + SIMBOLOGÍA MHC) -->
+    <footer class="bg-slate-950 border-t border-slate-800 px-2 py-1.5 z-20 shrink-0">
+        <!-- Pestañas de categoría para acceso rápido con lápiz -->
+        <div class="flex items-center gap-1 mb-1.5 overflow-x-auto no-scrollbar">
+            <span class="text-[9px] font-bold uppercase text-slate-500 px-1 shrink-0">Categoría:</span>
+            <button onclick="setSymbolCat('all')" id="cat-all" class="cat-btn px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-bold shrink-0">Todos</button>
+            <button onclick="setSymbolCat('tableros')" id="cat-tableros" class="cat-btn px-2 py-0.5 rounded-md bg-slate-900 text-slate-300 border border-slate-800 text-[10px] font-semibold shrink-0">Tableros / Empalme</button>
+            <button onclick="setSymbolCat('enchufes')" id="cat-enchufes" class="cat-btn px-2 py-0.5 rounded-md bg-slate-900 text-slate-300 border border-slate-800 text-[10px] font-semibold shrink-0">Enchufes</button>
+            <button onclick="setSymbolCat('alumbrado')" id="cat-alumbrado" class="cat-btn px-2 py-0.5 rounded-md bg-slate-900 text-slate-300 border border-slate-800 text-[10px] font-semibold shrink-0">Alumbrado</button>
+            <button onclick="setSymbolCat('comando')" id="cat-comando" class="cat-btn px-2 py-0.5 rounded-md bg-slate-900 text-slate-300 border border-slate-800 text-[10px] font-semibold shrink-0">Interruptores</button>
+            <button onclick="setSymbolCat('fuerza_spt')" id="cat-fuerza_spt" class="cat-btn px-2 py-0.5 rounded-md bg-slate-900 text-slate-300 border border-slate-800 text-[10px] font-semibold shrink-0">Fuerza / SPT / Cajas</button>
+        </div>
+
+        <div id="symbolPaletteContainer" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <!-- TABLEROS, EMPALME Y CAJAS -->
+            <button id="tool-tablero_tg" data-cat="tableros" onclick="setTool('tablero_tg')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[64px] shrink-0">
+                <svg class="w-6 h-6 text-yellow-300" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="4" y="9" width="24" height="14"/>
+                    <line x1="4" y1="9" x2="28" y2="23"/>
+                    <line x1="28" y1="9" x2="4" y2="23"/>
+                </svg>
+                <span class="text-[9.5px] font-semibold mt-0.5 text-yellow-200">T. General</span>
+            </button>
+
+            <button id="tool-tablero_aux" data-cat="tableros" onclick="setTool('tablero_aux')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[64px] shrink-0">
+                <svg class="w-6 h-6 text-rose-400" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="4" y="9" width="24" height="14" fill="currentColor" fill-opacity="0.35"/>
+                    <line x1="4" y1="9" x2="28" y2="23"/>
+                </svg>
+                <span class="text-[9.5px] font-semibold mt-0.5 text-rose-200">T. Aux / TDA</span>
+            </button>
+
+            <button id="tool-empalme" data-cat="tableros" onclick="setTool('empalme')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[64px] shrink-0">
+                <svg class="w-6 h-6 text-yellow-300" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="6" y="6" width="20" height="20" stroke="#ef4444"/>
+                    <text x="16" y="21" font-size="13" font-weight="bold" text-anchor="middle" fill="currentColor" stroke="none">E</text>
+                </svg>
+                <span class="text-[9.5px] font-semibold mt-0.5 text-cyan-200">Empalme [E]</span>
+            </button>
+
+            <button id="tool-caja_deriv" data-cat="tableros" onclick="setTool('caja_deriv')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[62px] shrink-0">
+                <svg class="w-6 h-6 text-red-400" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <rect x="7" y="7" width="18" height="18"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5">Caja Deriv.</span>
+            </button>
+
+            <button id="tool-camara_paso" data-cat="tableros" onclick="setTool('camara_paso')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[64px] shrink-0">
+                <svg class="w-6 h-6 text-slate-200" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="6" y="6" width="20" height="20"/>
+                    <circle cx="16" cy="16" r="6"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5">Cám. Paso</span>
+            </button>
+
+            <!-- ENCHUFES -->
+            <button id="tool-enchufe1" data-cat="enchufes" onclick="setTool('enchufe1')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[60px] shrink-0">
+                <svg class="w-6 h-6 text-emerald-400" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="7" y1="22" x2="25" y2="22"/>
+                    <path d="M9 22 A7 7 0 0 1 23 22" fill="currentColor"/>
+                    <line x1="16" y1="15" x2="16" y2="8"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5">Ench. 1</span>
+            </button>
+
+            <button id="tool-enchufe2" data-cat="enchufes" onclick="setTool('enchufe2')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[60px] shrink-0">
+                <svg class="w-6 h-6 text-emerald-400" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="7" y1="22" x2="25" y2="22"/>
+                    <path d="M9 22 A7 7 0 0 1 23 22" fill="currentColor"/>
+                    <line x1="13" y1="16" x2="13" y2="8"/>
+                    <line x1="19" y1="16" x2="19" y2="8"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5">Ench. 2</span>
+            </button>
+
+            <button id="tool-enchufe3" data-cat="enchufes" onclick="setTool('enchufe3')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[60px] shrink-0">
+                <svg class="w-6 h-6 text-emerald-400" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="7" y1="22" x2="25" y2="22"/>
+                    <path d="M9 22 A7 7 0 0 1 23 22" fill="currentColor"/>
+                    <line x1="12" y1="16" x2="12" y2="9"/>
+                    <line x1="16" y1="15" x2="16" y2="8"/>
+                    <line x1="20" y1="16" x2="20" y2="9"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5">Ench. 3</span>
+            </button>
+
+            <button id="tool-enchufe_10_16_1" data-cat="enchufes" onclick="setTool('enchufe_10_16_1')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[64px] shrink-0">
+                <svg class="w-6 h-6 text-blue-400" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="7" y1="22" x2="25" y2="22"/>
+                    <path d="M9 22 A7 7 0 0 1 23 22"/>
+                    <line x1="16" y1="15" x2="16" y2="8"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5 text-blue-200">10/16A 1</span>
+            </button>
+
+            <button id="tool-enchufe_10_16_2" data-cat="enchufes" onclick="setTool('enchufe_10_16_2')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[64px] shrink-0">
+                <svg class="w-6 h-6 text-blue-400" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="7" y1="22" x2="25" y2="22"/>
+                    <path d="M9 22 A7 7 0 0 1 23 22"/>
+                    <line x1="13" y1="16" x2="13" y2="8"/>
+                    <line x1="19" y1="16" x2="19" y2="8"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5 text-blue-200">10/16A 2</span>
+            </button>
+
+            <button id="tool-enchufe_hidrobox" data-cat="enchufes" onclick="setTool('enchufe_hidrobox')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[66px] shrink-0">
+                <svg class="w-6 h-6 text-blue-400" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="7" y="6" width="18" height="20"/>
+                    <path d="M10 22 A6 6 0 0 1 22 22"/>
+                    <line x1="13" y1="17" x2="13" y2="11"/>
+                    <line x1="19" y1="17" x2="19" y2="11"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5 text-blue-200">Hidrobox</span>
+            </button>
+
+            <button id="tool-especial" data-cat="enchufes" onclick="setTool('especial')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[64px] shrink-0">
+                <svg class="w-6 h-6 text-emerald-300" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="7" y1="23" x2="25" y2="23" stroke="#ef4444"/>
+                    <path d="M9 23 A7 7 0 0 1 23 23" fill="currentColor"/>
+                    <line x1="14" y1="16" x2="14" y2="8"/>
+                    <line x1="18" y1="16" x2="18" y2="8"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5 text-emerald-200">Fuerza 2</span>
+            </button>
+
+            <button id="tool-enchufe_trifasico" data-cat="enchufes" onclick="setTool('enchufe_trifasico')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[66px] shrink-0">
+                <svg class="w-6 h-6 text-blue-400" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="5" y1="22" x2="27" y2="22"/>
+                    <path d="M13 22 A6 6 0 0 1 25 22"/>
+                    <line x1="19" y1="16" x2="19" y2="10"/>
+                    <line x1="8" y1="17" x2="8" y2="27"/>
+                    <line x1="11" y1="17" x2="11" y2="27"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5 text-blue-200">Ench. 3F</span>
+            </button>
+
+            <!-- ALUMBRADO -->
+            <button id="tool-luz" data-cat="alumbrado" onclick="setTool('luz')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[62px] shrink-0">
+                <svg class="w-6 h-6 text-purple-400" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="16" cy="16" r="8"/>
+                    <line x1="10.3" y1="10.3" x2="21.7" y2="21.7"/>
+                    <line x1="21.7" y1="10.3" x2="10.3" y2="21.7"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5">Lum. LED</span>
+            </button>
+
+            <button id="tool-campana_led" data-cat="alumbrado" onclick="setTool('campana_led')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[64px] shrink-0">
+                <svg class="w-6 h-6 text-sky-400" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="16" cy="16" r="8"/>
+                    <line x1="16" y1="8" x2="16" y2="24"/>
+                    <line x1="8" y1="16" x2="24" y2="16"/>
+                    <circle cx="16" cy="16" r="2" fill="currentColor"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5">Campana</span>
+            </button>
+
+            <button id="tool-fluorescente" data-cat="alumbrado" onclick="setTool('fluorescente')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[64px] shrink-0">
+                <svg class="w-6 h-6 text-sky-300" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="4" y="11" width="24" height="10"/>
+                    <line x1="4" y1="16" x2="28" y2="16"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5">Estanco</span>
+            </button>
+
+            <button id="tool-aplique_led" data-cat="alumbrado" onclick="setTool('aplique_led')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[62px] shrink-0">
+                <svg class="w-6 h-6 text-purple-300" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="7" y1="8" x2="7" y2="24"/>
+                    <line x1="7" y1="16" x2="16" y2="16"/>
+                    <line x1="13" y1="10" x2="25" y2="22"/>
+                    <line x1="25" y1="10" x2="13" y2="22"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5">Apliqué</span>
+            </button>
+
+            <button id="tool-cinta_led" data-cat="alumbrado" onclick="setTool('cinta_led')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[62px] shrink-0">
+                <svg class="w-6 h-6 text-purple-400" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <line x1="9" y1="9" x2="23" y2="23"/>
+                    <line x1="23" y1="9" x2="9" y2="23"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5">Cinta LED</span>
+            </button>
+
+            <button id="tool-luz_emergencia" data-cat="alumbrado" onclick="setTool('luz_emergencia')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[66px] shrink-0">
+                <svg class="w-6 h-6 text-sky-400" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="4" y="11" width="19" height="10"/>
+                    <path d="M23 11 A5 5 0 0 1 23 21"/>
+                    <line x1="4" y1="11" x2="23" y2="21"/>
+                    <line x1="23" y1="11" x2="4" y2="21"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5">Luz Emerg.</span>
+            </button>
+
+            <button id="tool-foco" data-cat="alumbrado" onclick="setTool('foco')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[60px] shrink-0">
+                <svg class="w-6 h-6 text-yellow-300" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="16" r="6"/>
+                    <line x1="17" y1="12" x2="27" y2="8"/>
+                    <line x1="18" y1="16" x2="28" y2="16"/>
+                    <line x1="17" y1="20" x2="27" y2="24"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5">Foco/Proy</span>
+            </button>
+
+            <!-- INTERRUPTORES (9/12, 9/15, 9/32, 9/24, 9/24 TRIPLE, CRUZADO) -->
+            <button id="tool-int_912" data-cat="comando" onclick="setTool('int_912')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[58px] shrink-0">
+                <svg class="w-6 h-6 text-yellow-300" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <circle cx="11" cy="21" r="4.5"/>
+                    <polyline points="14,18 23,9 26,12"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5">Int 9/12</span>
+            </button>
+
+            <button id="tool-int_915" data-cat="comando" onclick="setTool('int_915')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[58px] shrink-0">
+                <svg class="w-6 h-6 text-yellow-300" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <circle cx="11" cy="21" r="4.5"/>
+                    <polyline points="14,18 23,9 26,12"/>
+                    <line x1="20" y1="12" x2="23" y2="15"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5">Int 9/15</span>
+            </button>
+
+            <button id="tool-int_932" data-cat="comando" onclick="setTool('int_932')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[58px] shrink-0">
+                <svg class="w-6 h-6 text-sky-300" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="10" cy="22" r="4"/>
+                    <polyline points="13,19 24,8 27,11"/>
+                    <line x1="21" y1="11" x2="24" y2="14"/>
+                    <line x1="18" y1="14" x2="21" y2="17"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5">Int 9/32</span>
+            </button>
+
+            <button id="tool-int_924" data-cat="comando" onclick="setTool('int_924')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[58px] shrink-0">
+                <svg class="w-6 h-6 text-sky-300" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="16" cy="16" r="4.5"/>
+                    <polyline points="19,13 24,8 27,11"/>
+                    <polyline points="13,19 8,24 5,21"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5">Int 9/24</span>
+            </button>
+
+            <button id="tool-int_cruzado" data-cat="comando" onclick="setTool('int_cruzado')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[62px] shrink-0">
+                <svg class="w-6 h-6 text-sky-300" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="16" cy="16" r="4.5"/>
+                    <line x1="8" y1="8" x2="24" y2="24"/>
+                    <line x1="24" y1="8" x2="8" y2="24"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5">Cruzado</span>
+            </button>
+
+            <!-- PUESTA A TIERRA Y MOTORES / BOMBAS TRIFÁSICAS -->
+            <button id="tool-tierra_servicio" data-cat="fuerza_spt" onclick="setTool('tierra_servicio')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[60px] shrink-0">
+                <svg class="w-6 h-6 text-amber-400" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="16" y1="6" x2="16" y2="17"/>
+                    <line x1="8" y1="17" x2="24" y2="17"/>
+                    <line x1="11" y1="21" x2="21" y2="21"/>
+                    <line x1="14" y1="25" x2="18" y2="25"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5 text-amber-200">T. Serv.</span>
+            </button>
+
+            <button id="tool-tierra_proteccion" data-cat="fuerza_spt" onclick="setTool('tierra_proteccion')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[60px] shrink-0">
+                <svg class="w-6 h-6 text-amber-400" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="16" y1="6" x2="16" y2="18"/>
+                    <line x1="8" y1="18" x2="24" y2="18"/>
+                    <line x1="10" y1="18" x2="8" y2="23"/>
+                    <line x1="14" y1="18" x2="12" y2="23"/>
+                    <line x1="18" y1="18" x2="16" y2="23"/>
+                    <line x1="22" y1="18" x2="20" y2="23"/>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5 text-amber-200">T. Prot.</span>
+            </button>
+
+            <button id="tool-motor_3f" data-cat="fuerza_spt" onclick="setTool('motor_3f')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[62px] shrink-0">
+                <svg class="w-6 h-6 text-yellow-300" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="16" cy="16" r="10" stroke="#ef4444"/>
+                    <text x="16" y="20" font-size="11" font-weight="bold" text-anchor="middle" fill="currentColor" stroke="none">M</text>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5">Motor 3F</span>
+            </button>
+
+            <button id="tool-bomba_3f" data-cat="fuerza_spt" onclick="setTool('bomba_3f')" class="tool-btn sym-btn px-2 py-1 rounded-xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center min-w-[62px] shrink-0">
+                <svg class="w-6 h-6 text-yellow-300" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="16" cy="16" r="10" stroke="#ef4444"/>
+                    <text x="16" y="20" font-size="10" font-weight="bold" text-anchor="middle" fill="currentColor" stroke="none">TV</text>
+                </svg>
+                <span class="text-[9.5px] font-medium mt-0.5">Bomba 3F</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- MODAL PERSONALIZADO (MEDIDAS LÁSER, TABLEROS, EMPALME, CIRCUITOS) -->
+    <div id="customModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-4 shadow-2xl">
+            <h3 id="modalTitle" class="text-sm font-bold text-white mb-1">Ingresar Valor</h3>
+            <p id="modalSubtitle" class="text-xs text-slate-400 mb-3">Escribe el dato correspondiente:</p>
+
+            <input id="modalInput" type="text"
+                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500 mb-2.5"
+                placeholder="">
+
+            <!-- Segundo campo opcional (ej. Amperaje tablero o N° medidor) -->
+            <input id="modalInput2" type="text"
+                class="hidden w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500 mb-2.5"
+                placeholder="">
+
+            <!-- Teclado numérico rápido para medidas láser en tablet -->
+            <div id="modalNumPad" class="hidden grid grid-cols-4 gap-1.5 mb-3">
+                <button type="button" onclick="appendModalNum('7')" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-mono font-bold text-white">7</button>
+                <button type="button" onclick="appendModalNum('8')" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-mono font-bold text-white">8</button>
+                <button type="button" onclick="appendModalNum('9')" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-mono font-bold text-white">9</button>
+                <button type="button" onclick="backspaceModalNum()" class="py-2 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-xs font-bold text-rose-300">⌫</button>
+                <button type="button" onclick="appendModalNum('4')" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-mono font-bold text-white">4</button>
+                <button type="button" onclick="appendModalNum('5')" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-mono font-bold text-white">5</button>
+                <button type="button" onclick="appendModalNum('6')" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-mono font-bold text-white">6</button>
+                <button type="button" onclick="appendModalNum('.')" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-mono font-bold text-blue-300">.</button>
+                <button type="button" onclick="appendModalNum('1')" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-mono font-bold text-white">1</button>
+                <button type="button" onclick="appendModalNum('2')" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-mono font-bold text-white">2</button>
+                <button type="button" onclick="appendModalNum('3')" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-mono font-bold text-white">3</button>
+                <button type="button" onclick="appendModalNum('0')" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-mono font-bold text-white">0</button>
+            </div>
+
+            <!-- Botones rápidos de tipo de interruptor -->
+            <div id="modalSwitchPresets" class="hidden grid grid-cols-4 gap-1.5 mb-3">
+                <button type="button" onclick="setModalPreset('9/12')" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono font-bold text-emerald-300">9/12</button>
+                <button type="button" onclick="setModalPreset('9/15')" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono font-bold text-emerald-300">9/15</button>
+                <button type="button" onclick="setModalPreset('9/24')" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono font-bold text-emerald-300">9/24</button>
+                <button type="button" onclick="setModalPreset('9/32')" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono font-bold text-emerald-300">9/32</button>
+            </div>
+
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300">
+                    Omitir / Cancelar
+                </button>
+                <button id="modalConfirmBtn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white">
+                    Aceptar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICACIÓN TOAST -->
+    <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 bg-slate-800 border border-slate-600 text-white text-xs font-medium px-4 py-2 rounded-full shadow-xl z-40 pointer-events-none"></div>
+
+    <script>
+        // =========================================================================
+        // ESTADO GLOBAL Y CONFIGURACIÓN DE INGENIERÍA ELÉCTRICA (MHC - RIC TE1)
+        // =========================================================================
+        const canvas = document.getElementById('cadCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const CIRCUIT_PALETTE = [
+            '#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#a855f7',
+            '#ec4899', '#06b6d4', '#84cc16', '#f97316', '#6366f1'
+        ];
+
+        const SYMBOL_META = {
+            tablero_tg:        { name: 'Tablero General (T.G.)', short: 'T.G.', category: 'Tableros', wattsEst: 0, noCircuit: true },
+            tablero_aux:       { name: 'Tablero Auxiliar / TDA', short: 'T.Aux', category: 'Tableros', wattsEst: 0, noCircuit: true },
+            empalme:           { name: 'Caja de Empalme [E]', short: 'E', category: 'Empalme', wattsEst: 0, noCircuit: true },
+            caja_deriv:        { name: 'Caja de Derivación', short: 'CD', category: 'Canalización', wattsEst: 0, noCircuit: true },
+            camara_paso:       { name: 'Cámara de Paso Tipo B', short: 'CP', category: 'Canalización', wattsEst: 0, noCircuit: true },
+            enchufe1:          { name: 'Enchufe Embutido Simple 10A', short: 'E1', category: 'Enchufes', wattsEst: 250 },
+            enchufe2:          { name: 'Enchufe Embutido Doble 10A', short: 'E2', category: 'Enchufes', wattsEst: 250 },
+            enchufe3:          { name: 'Enchufe Embutido Triple 10A', short: 'E3', category: 'Enchufes', wattsEst: 250 },
+            enchufe_10_16_1:   { name: 'Enchufe Simple 10/16A', short: '10/16(1)', category: 'Enchufes', wattsEst: 500 },
+            enchufe_10_16_2:   { name: 'Enchufe Doble 10/16A', short: '10/16(2)', category: 'Enchufes', wattsEst: 500 },
+            enchufe_hidrobox:  { name: 'Enchufe Doble Hidrobox / Sobrep.', short: 'HB', category: 'Enchufes', wattsEst: 500 },
+            especial:          { name: 'Enchufe de Fuerza Doble', short: 'FD', category: 'Fuerza', wattsEst: 1500 },
+            enchufe_trifasico: { name: 'Enchufe Trifásico de Fuerza', short: '3F', category: 'Fuerza', wattsEst: 3000 },
+            luz:               { name: 'Luminaria LED / Centro', short: 'LED', category: 'Alumbrado', wattsEst: 100, isLight: true },
+            campana_led:       { name: 'Campana LED Industrial', short: 'CMP', category: 'Alumbrado', wattsEst: 150, isLight: true },
+            fluorescente:      { name: 'Equipo Estanco / Fluorescente', short: 'EST', category: 'Alumbrado', wattsEst: 36, isLight: true },
+            aplique_led:       { name: 'Apliqué LED Muro', short: 'APL', category: 'Alumbrado', wattsEst: 18, isLight: true },
+            cinta_led:         { name: 'Cinta LED', short: 'CLED', category: 'Alumbrado', wattsEst: 30, isLight: true },
+            luz_emergencia:    { name: 'Luz de Emergencia LED', short: 'EMERG', category: 'Alumbrado', wattsEst: 12 },
+            foco:              { name: 'Foco / Proyector', short: 'FC', category: 'Alumbrado', wattsEst: 50, isLight: true },
+            int_912:           { name: 'Interruptor 9/12', short: '9/12', category: 'Comando', wattsEst: 0, isSwitch: true, poles: 1 },
+            int_915:           { name: 'Interruptor 9/15', short: '9/15', category: 'Comando', wattsEst: 0, isSwitch: true, poles: 2 },
+            int_932:           { name: 'Interruptor 9/32', short: '9/32', category: 'Comando', wattsEst: 0, isSwitch: true, poles: 3 },
+            int_924:           { name: 'Interruptor 9/24', short: '9/24', category: 'Comando', wattsEst: 0, isSwitch: true, poles: 1 },
+            int_cruzado:       { name: 'Interruptor Cruzado', short: 'CRUZ', category: 'Comando', wattsEst: 0, isSwitch: true, poles: 1 },
+            tierra_servicio:   { name: 'Tierra de Servicio (T.S.)', short: 'T.S.', category: 'Puesta a Tierra', wattsEst: 0, noCircuit: true },
+            tierra_proteccion: { name: 'Tierra de Protección (T.P.)', short: 'T.P.', category: 'Puesta a Tierra', wattsEst: 0, noCircuit: true },
+            motor_3f:          { name: 'Motor Trifásico', short: 'M3F', category: 'Fuerza', wattsEst: 2200 },
+            bomba_3f:          { name: 'Bomba Trifásica', short: 'TV', category: 'Fuerza', wattsEst: 2200 }
+        };
+
+        let state = {
+            projectName: 'Verupertas - Regularización Cliente Libre',
+            circuits: [
+                { id: 'C1', desc: 'Enchufes Generales', color: CIRCUIT_PALETTE[0] },
+                { id: 'C2', desc: 'Alumbrado', color: CIRCUIT_PALETTE[1] },
+                { id: 'C3', desc: 'Computación / Fuerza', color: CIRCUIT_PALETTE[2] }
+            ],
+            activeCircuitId: 'C1',
+            walls: [],    // { id, x1, y1, x2, y2, dimText, dimSide, dimSideManual }
+            doors: [],    // { id, x, y, angle, flip, width }
+            symbols: [],  // { id, type, x, y, angle, circuitId, label }
+            texts: [],    // { id, x, y, text }
+            callouts: []  // { id, x1, y1, x2, y2, text }
+        };
+
+        let historyStack = [];
+        let redoStack = [];
+
+        // Cámara (Pan & Zoom)
+        let camera = { x: 0, y: 0, zoom: 1 };
+
+        // Herramientas y modos
+        let currentTool = 'wall';
+        let orthoEnabled = true;
+        let autoCotaEnabled = true;
+        let penOnlyEnabled = false;
+        let previewAngleDeg = 0;
+        let activeCmdLetter = '';
+
+        // Interacción en curso
+        let isDrawing = false;
+        let dragStartWorld = null;
+        let dragCurrentWorld = null;
+        let snapPointWorld = null;
+        let selectedItem = null;
+        let isDraggingSelected = false;
+        let dragOffset = { x: 0, y: 0 };
+        let dragWallOrigin = null;
+
+        // Gestos multitáctiles (Pan / Pinch Zoom con 2 dedos)
+        let activePointers = new Map();
+        let isPinching = false;
+        let lastPinchDist = 0;
+        let lastPanCenter = null;
+
+        // =========================================================================
+        // INICIALIZACIÓN Y PERSISTENCIA LOCAL
+        // =========================================================================
+
+        function init() {
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            const saved = localStorage.getItem('mhc_te1_autosave');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && Array.isArray(parsed.walls)) {
+                        state = parsed;
+                        if (!Array.isArray(state.callouts)) state.callouts = [];
+                        document.getElementById('projectName').value = state.projectName || 'Verupertas - Regularización Cliente Libre';
+                    }
+                } catch (e) {
+                    console.warn('No se pudo restaurar autosave:', e);
+                }
+            }
+
+            renderCircuitChips();
+            updateSummaryPanel();
+            setupCanvasEvents();
+            requestAnimationFrame(renderLoop);
+        }
+
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function autoSave() {
+            state.projectName = document.getElementById('projectName').value || 'Levantamiento_TE1';
+            try {
+                localStorage.setItem('mhc_te1_autosave', JSON.stringify(state));
+            } catch (e) {
+                console.warn('Error guardando en localStorage:', e);
+            }
+        }
+
+        function pushHistory() {
+            historyStack.push(JSON.stringify({
+                walls: state.walls,
+                doors: state.doors,
+                symbols: state.symbols,
+                texts: state.texts,
+                callouts: state.callouts || []
+            }));
+            if (historyStack.length > 40) historyStack.shift();
+            redoStack = [];
+            autoSave();
+            updateSummaryPanel();
+        }
+
+        function undo() {
+            if (historyStack.length === 0) {
+                showToast('Nada que deshacer');
+                return;
+            }
+            redoStack.push(JSON.stringify({
+                walls: state.walls,
+                doors: state.doors,
+                symbols: state.symbols,
+                texts: state.texts,
+                callouts: state.callouts || []
+            }));
+            const prev = JSON.parse(historyStack.pop());
+            state.walls = prev.walls;
+            state.doors = prev.doors;
+            state.symbols = prev.symbols;
+            state.texts = prev.texts;
+            state.callouts = prev.callouts || [];
+            clearSelection();
+            autoSave();
+            updateSummaryPanel();
+            showToast('Deshecho');
+        }
+
+        function redo() {
+            if (redoStack.length === 0) {
+                showToast('Nada que rehacer');
+                return;
+            }
+            historyStack.push(JSON.stringify({
+                walls: state.walls,
+                doors: state.doors,
+                symbols: state.symbols,
+                texts: state.texts,
+                callouts: state.callouts || []
+            }));
+            const next = JSON.parse(redoStack.pop());
+            state.walls = next.walls;
+            state.doors = next.doors;
+            state.symbols = next.symbols;
+            state.texts = next.texts;
+            state.callouts = next.callouts || [];
+            clearSelection();
+            autoSave();
+            updateSummaryPanel();
+            showToast('Rehecho');
+        }
+
+        // =========================================================================
+        // GESTIÓN DE CIRCUITOS Y HERRAMIENTAS
+        // =========================================================================
+
+        function renderCircuitChips() {
+            const container = document.getElementById('circuitChips');
+            container.innerHTML = '';
+
+            state.circuits.forEach(c => {
+                const isActive = c.id === state.activeCircuitId;
+                const btn = document.createElement('button');
+                btn.className = `px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 border transition shrink-0 ${
+                    isActive
+                        ? 'bg-slate-800 text-white border-white/60 shadow-sm'
+                        : 'bg-slate-900/80 text-slate-400 border-slate-800 hover:text-slate-200'
+                }`;
+                btn.innerHTML = `<span class="w-2.5 h-2.5 rounded-full" style="background:${c.color}"></span><span>${c.id}</span>`;
+                btn.onclick = () => {
+                    if (state.activeCircuitId === c.id) {
+                        openModal({
+                            title: `Editar ${c.id}`,
+                            subtitle: 'Descripción del circuito (ej. Enchufes Oficina):',
+                            defaultValue: c.desc,
+                            onConfirm: (val) => {
+                                if (val.trim()) {
+                                    c.desc = val.trim();
+                                    autoSave();
+                                    updateSummaryPanel();
+                                    updateStatusBanner();
+                                }
+                            }
+                        });
+                    } else {
+                        state.activeCircuitId = c.id;
+                        renderCircuitChips();
+                        updateStatusBanner();
+                    }
+                };
+                container.appendChild(btn);
+            });
+            updateStatusBanner();
+        }
+
+        function addNewCircuit() {
+            const nextNum = state.circuits.length + 1;
+            const newId = 'C' + nextNum;
+            const color = CIRCUIT_PALETTE[(nextNum - 1) % CIRCUIT_PALETTE.length];
+            openModal({
+                title: `Nuevo Circuito (${newId})`,
+                subtitle: 'Ingresa el uso o zona del circuito:',
+                defaultValue: `Circuito ${nextNum}`,
+                onConfirm: (val) => {
+                    state.circuits.push({
+                        id: newId,
+                        desc: val.trim() || `Circuito ${nextNum}`,
+                        color
+                    });
+                    state.activeCircuitId = newId;
+                    renderCircuitChips();
+                    autoSave();
+                    updateSummaryPanel();
+                    showToast(`Circuito ${newId} creado`);
+                }
+            });
+        }
+
+        function getActiveCircuit() {
+            return state.circuits.find(c => c.id === state.activeCircuitId) || state.circuits[0];
+        }
+
+        function getCircuitById(id) {
+            return state.circuits.find(c => c.id === id) || { id: id || 'C1', desc: '', color: '#94a3b8' };
+        }
+
+        function setSymbolCat(cat) {
+            document.querySelectorAll('.cat-btn').forEach(b => {
+                b.className = 'cat-btn px-2 py-0.5 rounded-md bg-slate-900 text-slate-300 border border-slate-800 text-[10px] font-semibold shrink-0';
+            });
+            const activeBtn = document.getElementById('cat-' + cat);
+            if (activeBtn) {
+                activeBtn.className = 'cat-btn px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-bold shrink-0';
+            }
+            document.querySelectorAll('.sym-btn').forEach(btn => {
+                if (cat === 'all' || btn.dataset.cat === cat) {
+                    btn.classList.remove('hidden');
+                } else {
+                    btn.classList.add('hidden');
+                }
+            });
+        }
+
+        function setTool(tool) {
+            currentTool = tool;
+            clearSelection();
+            document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+            const btn = document.getElementById('tool-' + tool);
+            if (btn) btn.classList.add('active');
+            canvas.style.cursor = tool === 'pan' ? 'grab' : (tool === 'select' ? 'default' : 'crosshair');
+            updateStatusBanner();
+        }
+
+        function toggleOrtho() {
+            orthoEnabled = !orthoEnabled;
+            const el = document.getElementById('ortho-status');
+            el.textContent = orthoEnabled ? 'ON' : 'OFF';
+            el.className = orthoEnabled ? 'text-[9px] text-emerald-400 font-bold' : 'text-[9px] text-slate-500 font-bold';
+            showToast(orthoEnabled ? 'Auto-Enderezado (0°/45°/90°) activado' : 'Trazo libre');
+        }
+
+        function toggleAutoCota() {
+            autoCotaEnabled = !autoCotaEnabled;
+            const el = document.getElementById('autocota-status');
+            el.textContent = autoCotaEnabled ? 'ON' : 'OFF';
+            el.className = autoCotaEnabled ? 'text-[9px] text-emerald-400 font-bold' : 'text-[9px] text-slate-500 font-bold';
+            showToast(autoCotaEnabled ? 'AutoCota activada al terminar cada muro' : 'AutoCota desactivada');
+        }
+
+        function togglePenOnly() {
+            penOnlyEnabled = !penOnlyEnabled;
+            const el = document.getElementById('penonly-status');
+            el.textContent = penOnlyEnabled ? 'ON' : 'OFF';
+            el.className = penOnlyEnabled ? 'text-[9px] text-emerald-400 font-bold' : 'text-[9px] text-slate-500 font-bold';
+            showToast(penOnlyEnabled ? 'Rechazo de palma activado (solo Lápiz)' : 'Táctil y Lápiz habilitados');
+        }
+
+        function rotatePreviewAngle() {
+            previewAngleDeg = (previewAngleDeg + 45) % 360;
+            document.getElementById('previewAngleLabel').textContent = previewAngleDeg + '°';
+            showToast(`Ángulo manual de inserción: ${previewAngleDeg}°`);
+        }
+
+        function updateStatusBanner() {
+            const c = getActiveCircuit();
+            document.getElementById('activeCircuitBadge').style.backgroundColor = c.color;
+            const hint = document.getElementById('toolHintText');
+
+            if (currentTool === 'wall') {
+                hint.textContent = `Muro (${orthoEnabled ? 'ORTHO ON' : 'Libre'}): Traza con lápiz; al soltar pide medida láser.`;
+            } else if (currentTool === 'door') {
+                hint.textContent = 'Puerta: Toca sobre un muro para insertarla o sobre ella para invertir giro.';
+            } else if (currentTool === 'dim') {
+                hint.textContent = 'Medida Láser: Toca un muro para anotar su longitud o invertir lado exterior/interior.';
+            } else if (currentTool === 'text') {
+                hint.textContent = 'Recinto: Toca en el plano para etiquetar (ej. "Bodega", "Sala Tableros").';
+            } else if (currentTool === 'callout') {
+                hint.textContent = 'Flecha / Directriz: Arrastra desde el elemento (bandeja, ducto) hacia donde irá el texto.';
+            } else if (currentTool === 'select') {
+                hint.textContent = 'Editar: Toca un muro para arrastrar sus puntas (alargar/acortar), moverlo o borrarlo.';
+            } else if (currentTool === 'pan') {
+                hint.textContent = 'Mover lienzo: Arrastra para desplazar la vista.';
+            } else if (SYMBOL_META[currentTool]) {
+                hint.textContent = `Toca el plano para insertar [${SYMBOL_META[currentTool].name}] en ${c.id} (${c.desc}).`;
+            }
+        }
+
+        // =========================================================================
+        // GEOMETRÍA CAD: AUTO-RECTIFICADO ORTOGONAL Y SNAPPING
+        // =========================================================================
+
+        function screenToWorld(sx, sy) {
+            return {
+                x: (sx - camera.x) / camera.zoom,
+                y: (sy - camera.y) / camera.zoom
+            };
+        }
+
+        function applyOrthoRectification(start, end) {
+            if (!orthoEnabled) return end;
+            const dx = end.x - start.x;
+            const dy = end.y - start.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 8) return end;
+
+            const angleDeg = Math.atan2(dy, dx) * (180 / Math.PI);
+            const snapAngles = [0, 45, 90, 135, 180, -180, -135, -90, -45];
+            const tolerance = 18;
+
+            for (const target of snapAngles) {
+                if (Math.abs(angleDeg - target) <= tolerance) {
+                    const rad = target * (Math.PI / 180);
+                    return {
+                        x: start.x + Math.cos(rad) * dist,
+                        y: start.y + Math.sin(rad) * dist
+                    };
+                }
+            }
+            return end;
+        }
+
+        function findEndpointSnap(pt, thresholdWorld = 18 / camera.zoom, excludeWallId = null) {
+            let best = null;
+            let minDist = thresholdWorld;
+            for (const w of state.walls) {
+                if (excludeWallId && w.id === excludeWallId) continue;
+                for (const ep of [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]) {
+                    const d = Math.hypot(pt.x - ep.x, pt.y - ep.y);
+                    if (d < minDist) {
+                        minDist = d;
+                        best = { x: ep.x, y: ep.y };
+                    }
+                }
+            }
+            return best;
+        }
+
+        function distToSegment(p, v, w) {
+            const l2 = (v.x - w.x) ** 2 + (v.y - w.y) ** 2;
+            if (l2 === 0) return { dist: Math.hypot(p.x - v.x, p.y - v.y), proj: v };
+            let t = ((p.x - v.x) * (w.x - v.x) + (p.y - v.y) * (w.y - v.y)) / l2;
+            t = Math.max(0, Math.min(1, t));
+            const proj = { x: v.x + t * (w.x - v.x), y: v.y + t * (w.y - v.y) };
+            return { dist: Math.hypot(p.x - proj.x, p.y - proj.y), proj };
+        }
+
+        function findNearestWall(pt, maxDistWorld = 28 / camera.zoom) {
+            let nearest = null;
+            let bestDist = maxDistWorld;
+            for (const w of state.walls) {
+                const res = distToSegment(pt, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 });
+                if (res.dist < bestDist) {
+                    bestDist = res.dist;
+                    nearest = { wall: w, proj: res.proj, dist: res.dist };
+                }
+            }
+            return nearest;
+        }
+
+        function computeExteriorSideForWall(wall) {
+            if (state.walls.length < 2) return -1;
+            let sumX = 0, sumY = 0, sumL = 0;
+            for (const w of state.walls) {
+                const len = Math.hypot(w.x2 - w.x1, w.y2 - w.y1) || 1;
+                sumX += ((w.x1 + w.x2) / 2) * len;
+                sumY += ((w.y1 + w.y2) / 2) * len;
+                sumL += len;
+            }
+            const cx = sumX / sumL;
+            const cy = sumY / sumL;
+
+            const mx = (wall.x1 + wall.x2) / 2;
+            const my = (wall.y1 + wall.y2) / 2;
+            const angle = Math.atan2(wall.y2 - wall.y1, wall.x2 - wall.x1);
+            const nx = -Math.sin(angle);
+            const ny = Math.cos(angle);
+            const toCenterX = cx - mx;
+            const toCenterY = cy - my;
+            const dot = nx * toCenterX + ny * toCenterY;
+            return dot > 0 ? -1 : 1;
+        }
+
+        function recomputeAllWallDimSides() {
+            state.walls.forEach(w => {
+                if (!w.dimSideManual) {
+                    w.dimSide = computeExteriorSideForWall(w);
+                }
+            });
+        }
+
+        // =========================================================================
+        // EVENTOS DE LÁPIZ / TÁCTIL / RATÓN EN CANVAS
+        // =========================================================================
+
+        function setupCanvasEvents() {
+            canvas.addEventListener('pointerdown', onPointerDown);
+            canvas.addEventListener('pointermove', onPointerMove);
+            canvas.addEventListener('pointerup', onPointerUp);
+            canvas.addEventListener('pointercancel', onPointerUp);
+
+            canvas.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const factor = e.deltaY < 0 ? 1.12 : 0.89;
+                zoomAtPoint(factor, e.offsetX, e.offsetY);
+            }, { passive: false });
+        }
+
+        function onPointerDown(e) {
+            canvas.setPointerCapture(e.pointerId);
+            activePointers.set(e.pointerId, { x: e.offsetX, y: e.offsetY, type: e.pointerType });
+
+            // Gesto de 2 dedos: Pan + Pinch Zoom
+            if (activePointers.size === 2) {
+                isPinching = true;
+                isDrawing = false;
+                isDraggingSelected = false;
+                const pts = Array.from(activePointers.values());
+                lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+                lastPanCenter = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+                return;
+            }
+
+            if (penOnlyEnabled && e.pointerType === 'touch' && currentTool !== 'pan') {
+                return;
+            }
+
+            const worldPt = screenToWorld(e.offsetX, e.offsetY);
+
+            if (currentTool === 'pan') {
+                isDrawing = true;
+                dragStartWorld = { x: e.offsetX, y: e.offsetY };
+                return;
+            }
+
+            if (currentTool === 'wall') {
+                isDrawing = true;
+                const snap = findEndpointSnap(worldPt);
+                dragStartWorld = snap ? snap : worldPt;
+                dragCurrentWorld = dragStartWorld;
+                return;
+            }
+
+            if (currentTool === 'callout') {
+                isDrawing = true;
+                dragStartWorld = worldPt;
+                dragCurrentWorld = worldPt;
+                return;
+            }
+
+            if (currentTool === 'door') {
+                insertDoorOnNearestWall(worldPt);
+                return;
+            }
+
+            if (currentTool === 'dim') {
+                annotateNearestWall(worldPt);
+                return;
+            }
+
+            if (currentTool === 'text') {
+                insertRoomText(worldPt);
+                return;
+            }
+
+            if (currentTool === 'select') {
+                handleSelectionDown(worldPt);
+                return;
+            }
+
+            if (SYMBOL_META[currentTool]) {
+                insertElectricalSymbol(currentTool, worldPt);
+            }
+        }
+
+        function onPointerMove(e) {
+            if (activePointers.has(e.pointerId)) {
+                activePointers.set(e.pointerId, { x: e.offsetX, y: e.offsetY, type: e.pointerType });
+            }
+
+            if (isPinching && activePointers.size === 2) {
+                const pts = Array.from(activePointers.values());
+                const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+                const center = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+
+                if (lastPanCenter) {
+                    camera.x += center.x - lastPanCenter.x;
+                    camera.y += center.y - lastPanCenter.y;
+                }
+                if (lastPinchDist > 10 && dist > 10) {
+                    zoomAtPoint(dist / lastPinchDist, center.x, center.y);
+                }
+                lastPinchDist = dist;
+                lastPanCenter = center;
+                return;
+            }
+
+            if (penOnlyEnabled && e.pointerType === 'touch' && currentTool !== 'pan') {
+                return;
+            }
+
+            const worldPt = screenToWorld(e.offsetX, e.offsetY);
+            snapPointWorld = (currentTool === 'wall') ? findEndpointSnap(worldPt) : null;
+
+            if (currentTool === 'pan' && isDrawing && dragStartWorld) {
+                camera.x += e.offsetX - dragStartWorld.x;
+                camera.y += e.offsetY - dragStartWorld.y;
+                dragStartWorld = { x: e.offsetX, y: e.offsetY };
+                return;
+            }
+
+            if (currentTool === 'wall' && isDrawing && dragStartWorld) {
+                const endSnap = findEndpointSnap(worldPt);
+                dragCurrentWorld = endSnap ? endSnap : applyOrthoRectification(dragStartWorld, worldPt);
+                return;
+            }
+
+            if (currentTool === 'callout' && isDrawing && dragStartWorld) {
+                dragCurrentWorld = worldPt;
+                return;
+            }
+
+            if (currentTool === 'select' && isDraggingSelected && selectedItem) {
+                moveSelectedItem(worldPt);
+            }
+        }
+
+        function onPointerUp(e) {
+            activePointers.delete(e.pointerId);
+            if (activePointers.size < 2) {
+                isPinching = false;
+                lastPinchDist = 0;
+                lastPanCenter = null;
+            }
+
+            if (currentTool === 'wall' && isDrawing && dragStartWorld && dragCurrentWorld) {
+                const len = Math.hypot(dragCurrentWorld.x - dragStartWorld.x, dragCurrentWorld.y - dragStartWorld.y);
+                if (len > 10) {
+                    pushHistory();
+                    const newWall = {
+                        id: 'W_' + Date.now(),
+                        x1: dragStartWorld.x,
+                        y1: dragStartWorld.y,
+                        x2: dragCurrentWorld.x,
+                        y2: dragCurrentWorld.y,
+                        dimText: '',
+                        dimSide: -1,
+                        dimSideManual: false
+                    };
+                    state.walls.push(newWall);
+                    recomputeAllWallDimSides();
+                    autoSave();
+
+                    if (autoCotaEnabled) {
+                        openModal({
+                            title: 'Medida Láser del Muro',
+                            subtitle: 'Ingresa la distancia medida en metros (ej. 4.85) o pulsa Omitir:',
+                            defaultValue: '',
+                            showNumPad: true,
+                            inputMode: 'decimal',
+                            onConfirm: (val) => {
+                                const clean = val.trim();
+                                if (clean) {
+                                    newWall.dimText = clean.endsWith('m') ? clean : clean + ' m';
+                                    autoSave();
+                                }
+                            }
+                        });
+                    }
+                }
+            } else if (currentTool === 'callout' && isDrawing && dragStartWorld && dragCurrentWorld) {
+                const len = Math.hypot(dragCurrentWorld.x - dragStartWorld.x, dragCurrentWorld.y - dragStartWorld.y);
+                if (len > 12) {
+                    const p1 = { x: dragStartWorld.x, y: dragStartWorld.y };
+                    const p2 = { x: dragCurrentWorld.x, y: dragCurrentWorld.y };
+                    openModal({
+                        title: 'Nota / Canalización en Flecha',
+                        subtitle: 'Ej: B.P.C. 100x50mm, Tubería EMT 3/4", Acometida:',
+                        defaultValue: '',
+                        onConfirm: (val) => {
+                            if (val.trim()) {
+                                pushHistory();
+                                if (!Array.isArray(state.callouts)) state.callouts = [];
+                                state.callouts.push({
+                                    id: 'C_' + Date.now(),
+                                    x1: p1.x,
+                                    y1: p1.y,
+                                    x2: p2.x,
+                                    y2: p2.y,
+                                    text: val.trim()
+                                });
+                                autoSave();
+                            }
+                        }
+                    });
+                }
+            }
+
+            if (isDraggingSelected) {
+                isDraggingSelected = false;
+                dragWallOrigin = null;
+                recomputeAllWallDimSides();
+                autoSave();
+            }
+
+            isDrawing = false;
+            dragStartWorld = null;
+            dragCurrentWorld = null;
+        }
+
+        // Generador correlativo de letras de comando por golpe (a..z, a'..z', a''..)
+        function indexToCommandLetter(idx) {
+            const alphabet = 'abcdefghijklmnopqrstuvwxyz';
+            const letter = alphabet[idx % 26];
+            const primes = "'".repeat(Math.floor(idx / 26));
+            return letter + primes;
+        }
+
+        function getUsedCommandLetters() {
+            const used = new Set();
+            state.symbols.forEach(s => {
+                const meta = SYMBOL_META[s.type];
+                if (meta && meta.isSwitch) {
+                    const letters = Array.isArray(s.cmdLetters) && s.cmdLetters.length
+                        ? s.cmdLetters
+                        : (s.label ? s.label.split(',').map(x => x.trim()).filter(Boolean) : []);
+                    letters.forEach(l => used.add(l));
+                }
+            });
+            return used;
+        }
+
+        function allocateNextCommandLetters(count = 1) {
+            const used = getUsedCommandLetters();
+            const result = [];
+            let idx = 0;
+            while (result.length < count) {
+                const candidate = indexToCommandLetter(idx);
+                if (!used.has(candidate)) {
+                    used.add(candidate);
+                    result.push(candidate);
+                }
+                idx++;
+            }
+            return result;
+        }
+
+        function setActiveCommandLetter(letter) {
+            activeCmdLetter = (letter || '').trim();
+            const lbl = document.getElementById('activeCmdLetterLabel');
+            if (lbl) lbl.textContent = activeCmdLetter || '-';
+            updateStatusBanner();
+        }
+
+        function selectCommandLetterModal() {
+            const used = Array.from(getUsedCommandLetters());
+            const hintList = used.length ? `Letras en uso: ${used.join(', ')}` : 'Aún no hay interruptores dibujados.';
+            openModal({
+                title: 'Letra de Golpe para Luminarias',
+                subtitle: `${hintList}. Escribe la letra (ej. a, b, a') o deja vacío para quitar:`,
+                defaultValue: activeCmdLetter,
+                onConfirm: (val) => {
+                    setActiveCommandLetter(val);
+                    showToast(activeCmdLetter ? `Luminarias nuevas se marcarán con golpe "${activeCmdLetter}"` : 'Letra de golpe desactivada');
+                }
+            });
+        }
+
+        // =========================================================================
+        // GEOMETRÍA CAD: AUTO-RECTIFICADO ORTOGONAL Y SNAPPING
+        // =========================================================================
+        // ACCIONES DE INSERCIÓN Y EDICIÓN
+        // =========================================================================
+
+        function insertDoorOnNearestWall(pt) {
+            for (const d of state.doors) {
+                if (Math.hypot(pt.x - d.x, pt.y - d.y) < 22 / camera.zoom) {
+                    pushHistory();
+                    d.flip = !d.flip;
+                    autoSave();
+                    showToast('Sentido de apertura invertido');
+                    return;
+                }
+            }
+
+            const hit = findNearestWall(pt, 35 / camera.zoom);
+            if (!hit) {
+                showToast('Toca sobre un muro dibujado para insertar la puerta');
+                return;
+            }
+
+            const angle = Math.atan2(hit.wall.y2 - hit.wall.y1, hit.wall.x2 - hit.wall.x1);
+            pushHistory();
+            state.doors.push({
+                id: 'D_' + Date.now(),
+                x: hit.proj.x,
+                y: hit.proj.y,
+                angle,
+                flip: false,
+                width: 34
+            });
+            autoSave();
+            showToast('Puerta insertada (vuelve a tocarla para invertir giro)');
+        }
+
+        function annotateNearestWall(pt) {
+            const hit = findNearestWall(pt, 35 / camera.zoom);
+            if (!hit) {
+                showToast('Toca cerca de un muro para ingresar su medida láser');
+                return;
+            }
+            openModal({
+                title: 'Medida Láser del Muro',
+                subtitle: 'Ingresa la distancia medida en metros (ej. 4.85):',
+                defaultValue: hit.wall.dimText ? hit.wall.dimText.replace(/\s*m$/i, '') : '',
+                showNumPad: true,
+                inputMode: 'decimal',
+                onConfirm: (val) => {
+                    pushHistory();
+                    const clean = val.trim();
+                    hit.wall.dimText = clean ? (clean.endsWith('m') ? clean : clean + ' m') : '';
+                    autoSave();
+                }
+            });
+        }
+
+        function insertRoomText(pt) {
+            const tapPt = { x: pt.x, y: pt.y };
+            openModal({
+                title: 'Etiqueta de Recinto',
+                subtitle: 'Nombre del recinto o zona (ej. Sala Ventas, Bodega):',
+                defaultValue: '',
+                onConfirm: (val) => {
+                    if (val.trim()) {
+                        pushHistory();
+                        state.texts.push({
+                            id: 'T_' + Date.now(),
+                            x: tapPt.x,
+                            y: tapPt.y,
+                            text: val.trim()
+                        });
+                        autoSave();
+                    }
+                }
+            });
+        }
+
+        function insertElectricalSymbol(type, pt) {
+            const tapPt = { x: pt.x, y: pt.y };
+            const meta = SYMBOL_META[type];
+
+            let angleRad = (previewAngleDeg * Math.PI) / 180;
+            const wallAlignedTypes = [
+                'enchufe1', 'enchufe2', 'enchufe3',
+                'enchufe_10_16_1', 'enchufe_10_16_2', 'enchufe_hidrobox',
+                'especial', 'enchufe_trifasico', 'aplique_led',
+                'int_912', 'int_915', 'int_932', 'int_924', 'int_cruzado'
+            ];
+            const nearWall = findNearestWall(tapPt, 26 / camera.zoom);
+            if (nearWall && wallAlignedTypes.includes(type)) {
+                const wallAngle = Math.atan2(nearWall.wall.y2 - nearWall.wall.y1, nearWall.wall.x2 - nearWall.wall.x1);
+                const wx = Math.cos(wallAngle);
+                const wy = Math.sin(wallAngle);
+                const nx = -wy;
+                const ny = wx;
+                const vx = tapPt.x - nearWall.proj.x;
+                const vy = tapPt.y - nearWall.proj.y;
+                const side = (vx * nx + vy * ny) >= 0 ? 1 : -1;
+                angleRad = Math.atan2(ny * side, nx * side) + Math.PI / 2;
+            }
+
+            if (type === 'tablero_tg' || type === 'tablero_aux') {
+                const defName = type === 'tablero_tg' ? 'T.G.' : 'TDA-1';
+                openModal({
+                    title: `Insertar ${meta.name}`,
+                    subtitle: 'Identificación del Tablero (ej. T.G., TDA-1, TD AyC):',
+                    defaultValue: defName,
+                    placeholder2: 'Automático General / Barras (ej. 3x63A) - Opcional',
+                    onConfirm: (val, val2) => {
+                        const main = val.trim() || defName;
+                        const extra = val2 ? val2.trim() : '';
+                        pushHistory();
+                        state.symbols.push({
+                            id: 'S_' + Date.now(),
+                            type,
+                            x: tapPt.x,
+                            y: tapPt.y,
+                            angle: angleRad,
+                            circuitId: state.activeCircuitId,
+                            label: extra ? `${main} (${extra})` : main
+                        });
+                        autoSave();
+                        updateSummaryPanel();
+                        showToast(`Tablero ${main} insertado`);
+                    }
+                });
+                return;
+            }
+
+            if (type === 'empalme') {
+                openModal({
+                    title: 'Insertar Caja de Empalme [E]',
+                    subtitle: 'Identificación (ej. EMPALME, A-S-6 25A):',
+                    defaultValue: 'EMPALME',
+                    placeholder2: 'Tarifa / Potencia / N° Medidor - Opcional',
+                    onConfirm: (val, val2) => {
+                        const main = val.trim() || 'EMPALME';
+                        const extra = val2 ? val2.trim() : '';
+                        pushHistory();
+                        state.symbols.push({
+                            id: 'S_' + Date.now(),
+                            type,
+                            x: tapPt.x,
+                            y: tapPt.y,
+                            angle: angleRad,
+                            circuitId: state.activeCircuitId,
+                            label: extra ? `${main} (${extra})` : main
+                        });
+                        autoSave();
+                        updateSummaryPanel();
+                        showToast(`${main} insertado`);
+                    }
+                });
+                return;
+            }
+
+            if (type === 'tierra_servicio' || type === 'tierra_proteccion') {
+                const defLabel = type === 'tierra_servicio' ? 'T.S.' : 'T.P.';
+                openModal({
+                    title: `Insertar ${meta.name}`,
+                    subtitle: 'Identificación / Valor Ohm medido (opcional):',
+                    defaultValue: defLabel,
+                    onConfirm: (val) => {
+                        pushHistory();
+                        state.symbols.push({
+                            id: 'S_' + Date.now(),
+                            type,
+                            x: tapPt.x,
+                            y: tapPt.y,
+                            angle: 0,
+                            circuitId: state.activeCircuitId,
+                            label: val.trim() || defLabel
+                        });
+                        autoSave();
+                        updateSummaryPanel();
+                    }
+                });
+                return;
+            }
+
+            if (type === 'motor_3f' || type === 'bomba_3f') {
+                openModal({
+                    title: `Insertar ${meta.name}`,
+                    subtitle: 'Potencia / Nota (ej. 3 HP, Bomba Agua):',
+                    defaultValue: '',
+                    onConfirm: (val) => {
+                        pushHistory();
+                        state.symbols.push({
+                            id: 'S_' + Date.now(),
+                            type,
+                            x: tapPt.x,
+                            y: tapPt.y,
+                            angle: 0,
+                            circuitId: state.activeCircuitId,
+                            label: val.trim()
+                    });
+                    autoSave();
+                    updateSummaryPanel();
+                }
+            });
+            return;
+        }
+
+        if (meta.isSwitch) {
+            const poles = meta.poles || 1;
+            const autoLetters = allocateNextCommandLetters(poles);
+            pushHistory();
+            state.symbols.push({
+                id: 'S_' + Date.now(),
+                type,
+                x: tapPt.x,
+                y: tapPt.y,
+                angle: angleRad,
+                circuitId: state.activeCircuitId,
+                cmdLetters: autoLetters,
+                label: autoLetters.join(',')
+            });
+            setActiveCommandLetter(autoLetters[0]);
+            autoSave();
+            updateSummaryPanel();
+            showToast(`${meta.short} insertado → Golpe [${autoLetters.join(', ')}]`);
+            return;
+        }
+
+        pushHistory();
+        state.symbols.push({
+            id: 'S_' + Date.now(),
+            type,
+            x: tapPt.x,
+            y: tapPt.y,
+            angle: angleRad,
+            circuitId: state.activeCircuitId,
+            label: meta.isLight ? activeCmdLetter : ''
+        });
+        autoSave();
+        updateSummaryPanel();
+    }
+
+        // Selección y edición (soporta alargar/acortar puntas de muro, mover muro completo, flechas, símbolos, puertas y textos)
+        function handleSelectionDown(pt) {
+            const hitRadius = 24 / camera.zoom;
+
+            if (selectedItem && selectedItem.kind === 'wall') {
+                const wSel = state.walls.find(x => x.id === selectedItem.id);
+                if (wSel) {
+                    if (Math.hypot(pt.x - wSel.x1, pt.y - wSel.y1) < hitRadius) {
+                        selectedItem.handle = 'start';
+                        isDraggingSelected = true;
+                        pushHistory();
+                        return;
+                    }
+                    if (Math.hypot(pt.x - wSel.x2, pt.y - wSel.y2) < hitRadius) {
+                        selectedItem.handle = 'end';
+                        isDraggingSelected = true;
+                        pushHistory();
+                        return;
+                    }
+                }
+            }
+
+            for (let i = state.symbols.length - 1; i >= 0; i--) {
+                const s = state.symbols[i];
+                if (Math.hypot(pt.x - s.x, pt.y - s.y) < hitRadius) {
+                    selectItem('symbol', s.id);
+                    isDraggingSelected = true;
+                    dragOffset = { x: pt.x - s.x, y: pt.y - s.y };
+                    pushHistory();
+                    return;
+                }
+            }
+
+            for (let i = state.doors.length - 1; i >= 0; i--) {
+                const d = state.doors[i];
+                if (Math.hypot(pt.x - d.x, pt.y - d.y) < hitRadius) {
+                    selectItem('door', d.id);
+                    isDraggingSelected = true;
+                    dragOffset = { x: pt.x - d.x, y: pt.y - d.y };
+                    pushHistory();
+                    return;
+                }
+            }
+
+            if (Array.isArray(state.callouts)) {
+                for (let i = state.callouts.length - 1; i >= 0; i--) {
+                    const c = state.callouts[i];
+                    if (Math.hypot(pt.x - c.x1, pt.y - c.y1) < hitRadius) {
+                        selectItem('callout', c.id, 'start');
+                        isDraggingSelected = true;
+                        pushHistory();
+                        return;
+                    }
+                    if (Math.hypot(pt.x - c.x2, pt.y - c.y2) < hitRadius * 1.3) {
+                        selectItem('callout', c.id, 'end');
+                        isDraggingSelected = true;
+                        pushHistory();
+                        return;
+                    }
+                    const resC = distToSegment(pt, { x: c.x1, y: c.y1 }, { x: c.x2, y: c.y2 });
+                    if (resC.dist < 16 / camera.zoom) {
+                        selectItem('callout', c.id, 'body');
+                        isDraggingSelected = true;
+                        dragWallOrigin = { x1: c.x1, y1: c.y1, x2: c.x2, y2: c.y2, px: pt.x, py: pt.y };
+                        pushHistory();
+                        return;
+                    }
+                }
+            }
+
+            for (let i = state.texts.length - 1; i >= 0; i--) {
+                const t = state.texts[i];
+                if (Math.hypot(pt.x - t.x, pt.y - t.y) < hitRadius * 1.4) {
+                    selectItem('text', t.id);
+                    isDraggingSelected = true;
+                    dragOffset = { x: pt.x - t.x, y: pt.y - t.y };
+                    pushHistory();
+                    return;
+                }
+            }
+
+            for (let i = state.walls.length - 1; i >= 0; i--) {
+                const w = state.walls[i];
+                if (Math.hypot(pt.x - w.x1, pt.y - w.y1) < hitRadius) {
+                    selectItem('wall', w.id, 'start');
+                    isDraggingSelected = true;
+                    pushHistory();
+                    return;
+                }
+                if (Math.hypot(pt.x - w.x2, pt.y - w.y2) < hitRadius) {
+                    selectItem('wall', w.id, 'end');
+                    isDraggingSelected = true;
+                    pushHistory();
+                    return;
+                }
+                const res = distToSegment(pt, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 });
+                if (res.dist < 18 / camera.zoom) {
+                    selectItem('wall', w.id, 'body');
+                    isDraggingSelected = true;
+                    dragWallOrigin = { x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, px: pt.x, py: pt.y };
+                    pushHistory();
+                    return;
+                }
+            }
+
+            clearSelection();
+        }
+
+        function selectItem(kind, id, handle = 'body') {
+            selectedItem = { kind, id, handle };
+            const bar = document.getElementById('selectionBar');
+            if (bar) bar.classList.remove('hidden');
+
+            const btnFlipSide = document.getElementById('btnSelFlipSide');
+            const btnRotate = document.getElementById('btnSelRotate');
+            const btnCircuit = document.getElementById('btnSelCircuit');
+            const btnEdit = document.getElementById('btnSelEditText');
+            const title = document.getElementById('selTitle');
+
+            if (btnFlipSide) btnFlipSide.classList.toggle('hidden', kind !== 'wall');
+            if (btnRotate) btnRotate.classList.toggle('hidden', kind === 'wall' || kind === 'text' || kind === 'callout');
+            if (btnCircuit) btnCircuit.classList.toggle('hidden', kind !== 'symbol');
+            if (btnEdit) btnEdit.classList.toggle('hidden', kind === 'door');
+
+            if (title) {
+                if (kind === 'symbol') {
+                    const s = state.symbols.find(x => x.id === id);
+                    title.textContent = s ? `${SYMBOL_META[s.type].short} (${s.circuitId})` : 'Símbolo';
+                } else if (kind === 'wall') {
+                    title.textContent = 'Muro (arrastra puntas o cuerpo)';
+                } else if (kind === 'door') {
+                    title.textContent = 'Puerta';
+                } else if (kind === 'text') {
+                    title.textContent = 'Recinto';
+                } else if (kind === 'callout') {
+                    title.textContent = 'Flecha / Nota';
+                }
+            }
+        }
+
+        function clearSelection() {
+            selectedItem = null;
+            const bar = document.getElementById('selectionBar');
+            if (bar) bar.classList.add('hidden');
+        }
+
+        function moveSelectedItem(pt) {
+            if (!selectedItem) return;
+            if (selectedItem.kind === 'symbol') {
+                const s = state.symbols.find(x => x.id === selectedItem.id);
+                if (s) { s.x = pt.x - dragOffset.x; s.y = pt.y - dragOffset.y; }
+            } else if (selectedItem.kind === 'door') {
+                const d = state.doors.find(x => x.id === selectedItem.id);
+                if (d) { d.x = pt.x - dragOffset.x; d.y = pt.y - dragOffset.y; }
+            } else if (selectedItem.kind === 'text') {
+                const t = state.texts.find(x => x.id === selectedItem.id);
+                if (t) { t.x = pt.x - dragOffset.x; t.y = pt.y - dragOffset.y; }
+            } else if (selectedItem.kind === 'callout') {
+                const c = (state.callouts || []).find(x => x.id === selectedItem.id);
+                if (!c) return;
+                if (selectedItem.handle === 'start') {
+                    c.x1 = pt.x; c.y1 = pt.y;
+                } else if (selectedItem.handle === 'end') {
+                    c.x2 = pt.x; c.y2 = pt.y;
+                } else if (dragWallOrigin) {
+                    const dx = pt.x - dragWallOrigin.px;
+                    const dy = pt.y - dragWallOrigin.py;
+                    c.x1 = dragWallOrigin.x1 + dx;
+                    c.y1 = dragWallOrigin.y1 + dy;
+                    c.x2 = dragWallOrigin.x2 + dx;
+                    c.y2 = dragWallOrigin.y2 + dy;
+                }
+            } else if (selectedItem.kind === 'wall') {
+                const w = state.walls.find(x => x.id === selectedItem.id);
+                if (!w) return;
+                if (selectedItem.handle === 'start') {
+                    const snap = findEndpointSnap(pt, 16 / camera.zoom, w.id);
+                    const target = snap ? snap : applyOrthoRectification({ x: w.x2, y: w.y2 }, pt);
+                    w.x1 = target.x;
+                    w.y1 = target.y;
+                } else if (selectedItem.handle === 'end') {
+                    const snap = findEndpointSnap(pt, 16 / camera.zoom, w.id);
+                    const target = snap ? snap : applyOrthoRectification({ x: w.x1, y: w.y1 }, pt);
+                    w.x2 = target.x;
+                    w.y2 = target.y;
+                } else if (selectedItem.handle === 'body' && dragWallOrigin) {
+                    const dx = pt.x - dragWallOrigin.px;
+                    const dy = pt.y - dragWallOrigin.py;
+                    w.x1 = dragWallOrigin.x1 + dx;
+                    w.y1 = dragWallOrigin.y1 + dy;
+                    w.x2 = dragWallOrigin.x2 + dx;
+                    w.y2 = dragWallOrigin.y2 + dy;
+                }
+            }
+        }
+
+        function flipSelectedDimSide() {
+            if (!selectedItem || selectedItem.kind !== 'wall') return;
+            const w = state.walls.find(x => x.id === selectedItem.id);
+            if (!w) return;
+            pushHistory();
+            w.dimSide = (w.dimSide || -1) * -1;
+            w.dimSideManual = true;
+            autoSave();
+            showToast('Lado de cota invertido');
+        }
+
+        function rotateSelected() {
+            if (!selectedItem) return;
+            pushHistory();
+            if (selectedItem.kind === 'symbol') {
+                const s = state.symbols.find(x => x.id === selectedItem.id);
+                if (s) s.angle = ((s.angle || 0) + Math.PI / 4) % (Math.PI * 2);
+            } else if (selectedItem.kind === 'door') {
+                const d = state.doors.find(x => x.id === selectedItem.id);
+                if (d) {
+                    if (!d.flip) {
+                        d.flip = true;
+                    } else {
+                        d.flip = false;
+                        d.angle = ((d.angle || 0) + Math.PI / 2) % (Math.PI * 2);
+                    }
+                }
+            }
+            autoSave();
+        }
+
+        function assignActiveCircuitToSelected() {
+            if (!selectedItem || selectedItem.kind !== 'symbol') return;
+            const s = state.symbols.find(x => x.id === selectedItem.id);
+            if (!s) return;
+            pushHistory();
+            s.circuitId = state.activeCircuitId;
+            selectItem('symbol', s.id);
+            autoSave();
+            updateSummaryPanel();
+            showToast(`Asignado a ${state.activeCircuitId}`);
+        }
+
+        function editSelectedLabel() {
+            if (!selectedItem) return;
+            if (selectedItem.kind === 'wall') {
+                const w = state.walls.find(x => x.id === selectedItem.id);
+                if (!w) return;
+                openModal({
+                    title: 'Medida Láser del Muro',
+                    subtitle: 'Distancia en metros (ej. 4.85):',
+                    defaultValue: w.dimText ? w.dimText.replace(/\s*m$/i, '') : '',
+                    showNumPad: true,
+                    inputMode: 'decimal',
+                    onConfirm: (val) => {
+                        pushHistory();
+                        const clean = val.trim();
+                        w.dimText = clean ? (clean.endsWith('m') ? clean : clean + ' m') : '';
+                        autoSave();
+                    }
+                });
+            } else if (selectedItem.kind === 'text') {
+                const t = state.texts.find(x => x.id === selectedItem.id);
+                if (!t) return;
+                openModal({
+                    title: 'Editar Nombre de Recinto',
+                    subtitle: 'Nuevo texto:',
+                    defaultValue: t.text,
+                    onConfirm: (val) => {
+                        if (val.trim()) {
+                            pushHistory();
+                            t.text = val.trim();
+                            autoSave();
+                        }
+                    }
+                });
+            } else if (selectedItem.kind === 'symbol') {
+                const s = state.symbols.find(x => x.id === selectedItem.id);
+                if (!s) return;
+                const meta = SYMBOL_META[s.type] || {};
+                const sub = meta.isSwitch
+                    ? 'Letras de los golpes separadas por coma (ej: a o b,c o a\'):'
+                    : (meta.isLight ? 'Letra del golpe que la comanda (ej: a, b, c) o nota:' : 'Etiqueta / Nota del Símbolo:');
+                openModal({
+                    title: meta.isSwitch ? `Golpes de ${meta.short}` : 'Etiqueta / Letra de Comando',
+                    subtitle: sub,
+                    defaultValue: s.label || '',
+                    onConfirm: (val) => {
+                        pushHistory();
+                        const clean = val.trim();
+                        s.label = clean;
+                        if (meta.isSwitch) {
+                            s.cmdLetters = clean ? clean.split(',').map(x => x.trim()).filter(Boolean) : [];
+                            if (s.cmdLetters.length > 0) setActiveCommandLetter(s.cmdLetters[0]);
+                        }
+                        autoSave();
+                    }
+                });
+            } else if (selectedItem.kind === 'callout') {
+                const c = (state.callouts || []).find(x => x.id === selectedItem.id);
+                if (!c) return;
+                openModal({
+                    title: 'Editar Texto de Flecha',
+                    subtitle: 'Descripción canalización / elemento:',
+                    defaultValue: c.text || '',
+                    onConfirm: (val) => {
+                        if (val.trim()) {
+                            pushHistory();
+                            c.text = val.trim();
+                            autoSave();
+                        }
+                    }
+                });
+            }
+        }
+
+        function deleteSelected() {
+            if (!selectedItem) return;
+            pushHistory();
+            if (selectedItem.kind === 'wall') {
+                state.walls = state.walls.filter(x => x.id !== selectedItem.id);
+            } else if (selectedItem.kind === 'door') {
+                state.doors = state.doors.filter(x => x.id !== selectedItem.id);
+            } else if (selectedItem.kind === 'symbol') {
+                state.symbols = state.symbols.filter(x => x.id !== selectedItem.id);
+            } else if (selectedItem.kind === 'text') {
+                state.texts = state.texts.filter(x => x.id !== selectedItem.id);
+            } else if (selectedItem.kind === 'callout') {
+                state.callouts = (state.callouts || []).filter(x => x.id !== selectedItem.id);
+            }
+            clearSelection();
+            autoSave();
+            updateSummaryPanel();
+            showToast('Elemento eliminado');
+        }
+
+        // =========================================================================
+        // RENDERIZADO EN CANVAS (GRILLA, MUROS, PUERTAS Y SIMBOLOGÍA CHILENA RIC)
+        // =========================================================================
+
+        function renderLoop() {
+            const dpr = window.devicePixelRatio || 1;
+            const width = canvas.width / dpr;
+            const height = canvas.height / dpr;
+
+            ctx.clearRect(0, 0, width, height);
+
+            ctx.save();
+            ctx.translate(camera.x, camera.y);
+            ctx.scale(camera.zoom, camera.zoom);
+
+            // 1. Grilla técnica de fondo
+            drawGrid(width, height);
+
+            // 2. Muros y Cotas Láser
+            state.walls.forEach(w => {
+                const isSel = selectedItem && selectedItem.kind === 'wall' && selectedItem.id === w.id;
+                drawWall(w, isSel);
+            });
+
+            // 3. Puertas
+            state.doors.forEach(d => {
+                const isSel = selectedItem && selectedItem.kind === 'door' && selectedItem.id === d.id;
+                drawDoor(d, isSel);
+            });
+
+            // 4. Textos de Recintos
+            state.texts.forEach(txt => {
+                const isSel = selectedItem && selectedItem.kind === 'text' && selectedItem.id === txt.id;
+                drawRoomText(txt, isSel);
+            });
+
+            // 4b. Flechas / Directrices de Canalizaciones
+            (state.callouts || []).forEach(c => {
+                const isSel = selectedItem && selectedItem.kind === 'callout' && selectedItem.id === c.id;
+                drawCallout(c, isSel);
+            });
+
+            // 5. Símbolos Eléctricos RIC
+            state.symbols.forEach(sym => {
+                const isSel = selectedItem && selectedItem.kind === 'symbol' && selectedItem.id === sym.id;
+                drawElectricalSymbol(sym, isSel);
+            });
+
+            // 6. Previsualización de muro o flecha en dibujo
+            if (currentTool === 'wall' && isDrawing && dragStartWorld && dragCurrentWorld) {
+                ctx.save();
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 4;
+                ctx.setLineDash([8, 6]);
+                ctx.beginPath();
+                ctx.moveTo(dragStartWorld.x, dragStartWorld.y);
+                ctx.lineTo(dragCurrentWorld.x, dragCurrentWorld.y);
+                ctx.stroke();
+
+                const ang = Math.round(Math.atan2(dragCurrentWorld.y - dragStartWorld.y, dragCurrentWorld.x - dragStartWorld.x) * 180 / Math.PI);
+                ctx.fillStyle = '#38bdf8';
+                ctx.font = 'bold 12px JetBrains Mono';
+                ctx.fillText(`${ang}°`, dragCurrentWorld.x + 12, dragCurrentWorld.y - 12);
+                ctx.restore();
+            } else if (currentTool === 'callout' && isDrawing && dragStartWorld && dragCurrentWorld) {
+                drawCallout({ x1: dragStartWorld.x, y1: dragStartWorld.y, x2: dragCurrentWorld.x, y2: dragCurrentWorld.y, text: 'Nota...' }, true);
+            }
+
+            // 7. Indicador de Snap magnético en esquinas
+            if (snapPointWorld) {
+                ctx.save();
+                ctx.strokeStyle = '#10b981';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(snapPointWorld.x, snapPointWorld.y, 8, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            ctx.restore();
+            requestAnimationFrame(renderLoop);
+        }
+
+        function drawGrid(screenW, screenH) {
+            const step = 30;
+            const left = -camera.x / camera.zoom;
+            const top = -camera.y / camera.zoom;
+            const right = (screenW - camera.x) / camera.zoom;
+            const bottom = (screenH - camera.y) / camera.zoom;
+
+            const startX = Math.floor(left / step) * step;
+            const startY = Math.floor(top / step) * step;
+
+            ctx.lineWidth = 1 / camera.zoom;
+            for (let x = startX; x < right; x += step) {
+                ctx.strokeStyle = (Math.round(x) % (step * 5) === 0) ? 'rgba(51, 65, 85, 0.55)' : 'rgba(30, 41, 59, 0.45)';
+                ctx.beginPath();
+                ctx.moveTo(x, top);
+                ctx.lineTo(x, bottom);
+                ctx.stroke();
+            }
+            for (let y = startY; y < bottom; y += step) {
+                ctx.strokeStyle = (Math.round(y) % (step * 5) === 0) ? 'rgba(51, 65, 85, 0.55)' : 'rgba(30, 41, 59, 0.45)';
+                ctx.beginPath();
+                ctx.moveTo(left, y);
+                ctx.lineTo(right, y);
+                ctx.stroke();
+            }
+        }
+
+        function drawWall(wall, isSelected) {
+            ctx.save();
+            ctx.strokeStyle = isSelected ? '#60a5fa' : '#e2e8f0';
+            ctx.lineWidth = isSelected ? 6 : 5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(wall.x1, wall.y1);
+            ctx.lineTo(wall.x2, wall.y2);
+            ctx.stroke();
+
+            if (isSelected) {
+                ctx.fillStyle = '#38bdf8';
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(wall.x1, wall.y1, 7, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.arc(wall.x2, wall.y2, 7, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = '#94a3b8';
+                ctx.beginPath();
+                ctx.arc(wall.x1, wall.y1, 3, 0, Math.PI * 2);
+                ctx.arc(wall.x2, wall.y2, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            if (wall.dimText) {
+                const mx = (wall.x1 + wall.x2) / 2;
+                const my = (wall.y1 + wall.y2) / 2;
+                const rawAngle = Math.atan2(wall.y2 - wall.y1, wall.x2 - wall.x1);
+                const side = wall.dimSide || computeExteriorSideForWall(wall);
+                const nx = -Math.sin(rawAngle) * side;
+                const ny = Math.cos(rawAngle) * side;
+                const offsetDist = 20;
+                const labelX = mx + nx * offsetDist;
+                const labelY = my + ny * offsetDist;
+
+                let textAngle = rawAngle;
+                if (textAngle > Math.PI / 2 || textAngle < -Math.PI / 2) {
+                    textAngle += Math.PI;
+                }
+
+                ctx.save();
+                ctx.translate(labelX, labelY);
+                ctx.rotate(textAngle);
+
+                ctx.font = 'bold 11px JetBrains Mono';
+                const metrics = ctx.measureText(wall.dimText);
+                const padX = 6;
+                const boxW = metrics.width + padX * 2;
+                const boxH = 18;
+
+                ctx.fillStyle = 'rgba(248, 250, 252, 0.95)';
+                ctx.beginPath();
+                ctx.roundRect(-boxW / 2, -boxH / 2, boxW, boxH, 5);
+                ctx.fill();
+
+                ctx.strokeStyle = '#0284c7';
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#0f172a';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(wall.dimText, 0, 0.5);
+                ctx.restore();
+            }
+            ctx.restore();
+        }
+
+        function drawCallout(c, isSelected) {
+            ctx.save();
+            const color = isSelected ? '#60a5fa' : '#fbbf24';
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = 2;
+
+            ctx.beginPath();
+            ctx.moveTo(c.x1, c.y1);
+            ctx.lineTo(c.x2, c.y2);
+            ctx.stroke();
+
+            const ang = Math.atan2(c.y1 - c.y2, c.x1 - c.x2);
+            const headLen = 10;
+            ctx.beginPath();
+            ctx.moveTo(c.x1, c.y1);
+            ctx.lineTo(c.x1 - headLen * Math.cos(ang - Math.PI / 6), c.y1 - headLen * Math.sin(ang - Math.PI / 6));
+            ctx.lineTo(c.x1 - headLen * Math.cos(ang + Math.PI / 6), c.y1 - headLen * Math.sin(ang + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+
+            if (c.text) {
+                const dir = c.x2 >= c.x1 ? 1 : -1;
+                ctx.font = 'bold 11px Inter';
+                const w = ctx.measureText(c.text).width + 12;
+                const h = 20;
+                const boxX = dir === 1 ? c.x2 : c.x2 - w;
+                const boxY = c.y2 - h / 2;
+
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+                ctx.beginPath();
+                ctx.roundRect(boxX, boxY, w, h, 5);
+                ctx.fill();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#fef3c7';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(c.text, boxX + 6, c.y2);
+            }
+
+            if (isSelected) {
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.arc(c.x1, c.y1, 5, 0, Math.PI * 2);
+                ctx.arc(c.x2, c.y2, 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        function drawDoor(door, isSelected) {
+            ctx.save();
+            ctx.translate(door.x, door.y);
+            ctx.rotate(door.angle);
+            if (door.flip) ctx.scale(1, -1);
+
+            const w = door.width || 34;
+            ctx.fillStyle = '#0b1120';
+            ctx.fillRect(-w / 2, -4, w, 8);
+
+            ctx.strokeStyle = isSelected ? '#60a5fa' : '#38bdf8';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(-w / 2, 0);
+            ctx.lineTo(-w / 2, -w);
+            ctx.stroke();
+
+            ctx.lineWidth = 1.3;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.arc(-w / 2, 0, w, -Math.PI / 2, 0);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawRoomText(txt, isSelected) {
+            ctx.save();
+            ctx.font = 'bold 13px Inter';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            if (isSelected) {
+                const m = ctx.measureText(txt.text);
+                ctx.strokeStyle = '#60a5fa';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(txt.x - m.width / 2 - 6, txt.y - 11, m.width + 12, 22);
+            }
+            ctx.fillStyle = isSelected ? '#93c5fd' : '#cbd5e1';
+            ctx.fillText(txt.text.toUpperCase(), txt.x, txt.y);
+            ctx.restore();
+        }
+
+        function drawElectricalSymbol(sym, isSelected) {
+            const c = getCircuitById(sym.circuitId);
+            const meta = SYMBOL_META[sym.type] || { short: 'SYM' };
+            const defaultColors = {
+                tablero_tg: '#facc15',
+                tablero_aux: '#ef4444',
+                empalme: '#facc15',
+                caja_deriv: '#ef4444',
+                camara_paso: '#e2e8f0',
+                tierra_servicio: '#eab308',
+                tierra_proteccion: '#eab308',
+                motor_3f: '#facc15',
+                bomba_3f: '#facc15'
+            };
+            const color = defaultColors[sym.type] || c.color;
+            const r = 9;
+
+            ctx.save();
+            ctx.translate(sym.x, sym.y);
+
+            if (isSelected) {
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([3, 3]);
+                ctx.beginPath();
+                ctx.arc(0, 0, 22, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            ctx.save();
+            ctx.rotate(sym.angle || 0);
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = 2;
+
+            switch (sym.type) {
+                case 'tablero_tg':
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(-15, -8, 30, 16);
+                    ctx.strokeRect(-15, -8, 30, 16);
+                    ctx.beginPath();
+                    ctx.moveTo(-15, -8); ctx.lineTo(15, 8);
+                    ctx.moveTo(15, -8); ctx.lineTo(-15, 8);
+                    ctx.stroke();
+                    break;
+
+                case 'tablero_aux':
+                    ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
+                    ctx.fillRect(-15, -8, 30, 16);
+                    ctx.strokeRect(-15, -8, 30, 16);
+                    ctx.beginPath();
+                    ctx.moveTo(-15, -8); ctx.lineTo(15, 8);
+                    ctx.stroke();
+                    break;
+
+                case 'empalme':
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(-11, -11, 22, 22);
+                    ctx.strokeStyle = '#ef4444';
+                    ctx.strokeRect(-11, -11, 22, 22);
+                    ctx.fillStyle = '#facc15';
+                    ctx.font = 'bold 13px JetBrains Mono';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('E', 0, 1);
+                    break;
+
+                case 'caja_deriv':
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(-9, -9, 18, 18);
+                    ctx.strokeRect(-9, -9, 18, 18);
+                    break;
+
+                case 'camara_paso':
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(-11, -11, 22, 22);
+                    ctx.strokeRect(-11, -11, 22, 22);
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 6, 0, Math.PI * 2);
+                    ctx.stroke();
+                    break;
+
+                case 'enchufe1':
+                    ctx.beginPath();
+                    ctx.moveTo(-9, 4); ctx.lineTo(9, 4);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(0, 4, 7.5, Math.PI, 0, false);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(0, -3.5); ctx.lineTo(0, -11);
+                    ctx.stroke();
+                    break;
+
+                case 'enchufe2':
+                    ctx.beginPath();
+                    ctx.moveTo(-9, 4); ctx.lineTo(9, 4);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(0, 4, 7.5, Math.PI, 0, false);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(-3, -3); ctx.lineTo(-3, -11);
+                    ctx.moveTo(3, -3); ctx.lineTo(3, -11);
+                    ctx.stroke();
+                    break;
+
+                case 'enchufe3':
+                    ctx.beginPath();
+                    ctx.moveTo(-9, 4); ctx.lineTo(9, 4);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(0, 4, 7.5, Math.PI, 0, false);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(-4, -2.5); ctx.lineTo(-4, -10.5);
+                    ctx.moveTo(0, -3.5); ctx.lineTo(0, -11.5);
+                    ctx.moveTo(4, -2.5); ctx.lineTo(4, -10.5);
+                    ctx.stroke();
+                    break;
+
+                case 'enchufe_10_16_1':
+                    ctx.beginPath();
+                    ctx.moveTo(-9, 4); ctx.lineTo(9, 4);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(0, 4, 7.5, Math.PI, 0, false);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(0, -3.5); ctx.lineTo(0, -11);
+                    ctx.stroke();
+                    break;
+
+                case 'enchufe_10_16_2':
+                    ctx.beginPath();
+                    ctx.moveTo(-9, 4); ctx.lineTo(9, 4);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(0, 4, 7.5, Math.PI, 0, false);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(-3, -3); ctx.lineTo(-3, -11);
+                    ctx.moveTo(3, -3); ctx.lineTo(3, -11);
+                    ctx.stroke();
+                    break;
+
+                case 'enchufe_hidrobox':
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(-10, -11, 20, 19);
+                    ctx.strokeRect(-10, -11, 20, 19);
+                    ctx.beginPath();
+                    ctx.arc(0, 5, 6.5, Math.PI, 0, false);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(-3, -1); ctx.lineTo(-3, -8);
+                    ctx.moveTo(3, -1); ctx.lineTo(3, -8);
+                    ctx.stroke();
+                    break;
+
+                case 'especial':
+                    ctx.save();
+                    ctx.strokeStyle = '#ef4444';
+                    ctx.beginPath();
+                    ctx.moveTo(-11, 5); ctx.lineTo(11, 5);
+                    ctx.stroke();
+                    ctx.restore();
+                    ctx.beginPath();
+                    ctx.arc(0, 5, 8, Math.PI, 0, false);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(-2.5, -3); ctx.lineTo(-2.5, -12);
+                    ctx.moveTo(2.5, -3); ctx.lineTo(2.5, -12);
+                    ctx.stroke();
+                    break;
+
+                case 'enchufe_trifasico':
+                    ctx.beginPath();
+                    ctx.moveTo(-13, 4); ctx.lineTo(12, 4);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(4, 4, 6.5, Math.PI, 0, false);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(4, -2.5); ctx.lineTo(4, -10);
+                    ctx.moveTo(-8, -1); ctx.lineTo(-8, 9);
+                    ctx.moveTo(-5, -1); ctx.lineTo(-5, 9);
+                    ctx.stroke();
+                    break;
+
+                case 'luz':
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(-r * 0.7, -r * 0.7); ctx.lineTo(r * 0.7, r * 0.7);
+                    ctx.moveTo(r * 0.7, -r * 0.7); ctx.lineTo(-r * 0.7, r * 0.7);
+                    ctx.stroke();
+                    break;
+
+                case 'campana_led':
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(0, -r); ctx.lineTo(0, r);
+                    ctx.moveTo(-r, 0); ctx.lineTo(r, 0);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    break;
+
+                case 'fluorescente':
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(-16, -5, 32, 10);
+                    ctx.strokeRect(-16, -5, 32, 10);
+                    ctx.beginPath();
+                    ctx.moveTo(-16, 0); ctx.lineTo(16, 0);
+                    ctx.stroke();
+                    break;
+
+                case 'aplique_led':
+                    ctx.beginPath();
+                    ctx.moveTo(-11, -8); ctx.lineTo(-11, 8);
+                    ctx.moveTo(-11, 0); ctx.lineTo(-3, 0);
+                    ctx.moveTo(-5, -6); ctx.lineTo(7, 6);
+                    ctx.moveTo(7, -6); ctx.lineTo(-5, 6);
+                    ctx.stroke();
+                    break;
+
+                case 'cinta_led':
+                    ctx.beginPath();
+                    ctx.moveTo(-8, -8); ctx.lineTo(8, 8);
+                    ctx.moveTo(8, -8); ctx.lineTo(-8, 8);
+                    ctx.stroke();
+                    break;
+
+                case 'luz_emergencia':
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(-14, -5, 22, 10);
+                    ctx.strokeRect(-14, -5, 22, 10);
+                    ctx.beginPath();
+                    ctx.arc(8, 0, 5, -Math.PI / 2, Math.PI / 2);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(-14, -5); ctx.lineTo(8, 5);
+                    ctx.moveTo(8, -5); ctx.lineTo(-14, 5);
+                    ctx.stroke();
+                    break;
+
+                case 'foco':
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.arc(-4, 0, 7, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(2, -4); ctx.lineTo(13, -9);
+                    ctx.moveTo(3, 0); ctx.lineTo(14, 0);
+                    ctx.moveTo(2, 4); ctx.lineTo(13, 9);
+                    ctx.stroke();
+                    break;
+
+                case 'int_912':
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.arc(-4, 4, 4.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(-0.8, 0.8); ctx.lineTo(8, -8); ctx.lineTo(11, -5);
+                    ctx.stroke();
+                    break;
+
+                case 'int_915':
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.arc(-4, 4, 4.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(-0.8, 0.8); ctx.lineTo(8, -8); ctx.lineTo(11, -5);
+                    ctx.moveTo(5, -5); ctx.lineTo(8, -2);
+                    ctx.stroke();
+                    break;
+
+                case 'int_932':
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.arc(-5, 5, 4.2, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(-2, 2); ctx.lineTo(9, -9); ctx.lineTo(12, -6);
+                    ctx.moveTo(6, -6); ctx.lineTo(9, -3);
+                    ctx.moveTo(3, -3); ctx.lineTo(6, 0);
+                    ctx.stroke();
+                    break;
+
+                case 'int_924':
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(3.2, -3.2); ctx.lineTo(9, -9); ctx.lineTo(12, -6);
+                    ctx.moveTo(-3.2, 3.2); ctx.lineTo(-9, 9); ctx.lineTo(-12, 6);
+                    ctx.stroke();
+                    break;
+
+                case 'int_cruzado':
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(-8, -8); ctx.lineTo(8, 8);
+                    ctx.moveTo(8, -8); ctx.lineTo(-8, 8);
+                    ctx.stroke();
+                    break;
+
+                case 'tierra_servicio':
+                    ctx.beginPath();
+                    ctx.moveTo(0, -10); ctx.lineTo(0, 2);
+                    ctx.moveTo(-9, 2); ctx.lineTo(9, 2);
+                    ctx.moveTo(-6, 6); ctx.lineTo(6, 6);
+                    ctx.moveTo(-3, 10); ctx.lineTo(3, 10);
+                    ctx.stroke();
+                    break;
+
+                case 'tierra_proteccion':
+                    ctx.beginPath();
+                    ctx.moveTo(0, -10); ctx.lineTo(0, 3);
+                    ctx.moveTo(-9, 3); ctx.lineTo(9, 3);
+                    ctx.moveTo(-7, 3); ctx.lineTo(-9, 8);
+                    ctx.moveTo(-2.5, 3); ctx.lineTo(-4.5, 8);
+                    ctx.moveTo(2.5, 3); ctx.lineTo(0.5, 8);
+                    ctx.moveTo(7, 3); ctx.lineTo(5, 8);
+                    ctx.stroke();
+                    break;
+
+                case 'motor_3f':
+                case 'bomba_3f':
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#ef4444';
+                    ctx.stroke();
+                    ctx.fillStyle = '#facc15';
+                    ctx.font = 'bold 10px JetBrains Mono';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(sym.type === 'motor_3f' ? 'M' : 'TV', 0, 0.5);
+                    break;
+            }
+            ctx.restore();
+
+            // Dibujar letras de golpe junto a cada barra lateral del interruptor
+            if (meta.isSwitch) {
+                const letters = Array.isArray(sym.cmdLetters) && sym.cmdLetters.length
+                    ? sym.cmdLetters
+                    : (sym.label ? sym.label.split(',').map(x => x.trim()).filter(Boolean) : []);
+                if (letters.length > 0) {
+                    ctx.save();
+                    ctx.rotate(sym.angle || 0);
+                    ctx.fillStyle = '#fef08a';
+                    ctx.font = 'bold 10px JetBrains Mono';
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'middle';
+                    letters.forEach((ltr, idx) => {
+                        const offset = idx * 4.5;
+                        ctx.fillText(ltr, 12 - offset, -6 + offset);
+                    });
+                    ctx.restore();
+                }
+            }
+
+            ctx.font = 'bold 9.5px JetBrains Mono';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+
+            let tag = '';
+            if (meta.noCircuit) {
+                tag = sym.label || meta.short;
+            } else if (meta.isSwitch) {
+                const swLetters = sym.label ? `[${sym.label}]` : meta.short;
+                tag = `${sym.circuitId} ${swLetters}`;
+            } else {
+                tag = sym.label ? `${sym.circuitId} (${sym.label})` : sym.circuitId;
+            }
+
+            const tw = ctx.measureText(tag).width;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+            ctx.fillRect(11, -18, tw + 6, 13);
+
+            ctx.fillStyle = color;
+            ctx.fillText(tag, 14, -11.5);
+
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // ZOOM, PAN Y CUADRO DE CARGAS PRELIMINAR
+        // =========================================================================
+
+        function zoomCanvas(factor) {
+            const dpr = window.devicePixelRatio || 1;
+            zoomAtPoint(factor, (canvas.width / dpr) / 2, (canvas.height / dpr) / 2);
+        }
+
+        function zoomAtPoint(factor, sx, sy) {
+            const newZoom = Math.max(0.25, Math.min(4.5, camera.zoom * factor));
+            const ratio = newZoom / camera.zoom;
+            camera.x = sx - (sx - camera.x) * ratio;
+            camera.y = sy - (sy - camera.y) * ratio;
+            camera.zoom = newZoom;
+        }
+
+        function resetView() {
+            camera = { x: 0, y: 0, zoom: 1 };
+            showToast('Vista centrada 1:1');
+        }
+
+        function toggleSummaryPanel() {
+            const panel = document.getElementById('summaryPanel');
+            panel.classList.toggle('hidden');
+            updateSummaryPanel();
+        }
+
+        function buildCircuitSummaryData() {
+            const summary = {};
+            state.circuits.forEach(c => {
+                summary[c.id] = {
+                    circuit: c,
+                    counts: {},
+                    totalCenters: 0,
+                    estWatts: 0
+                };
+            });
+
+            state.symbols.forEach(s => {
+                const meta = SYMBOL_META[s.type] || { noCircuit: false };
+                if (meta.noCircuit) return;
+                if (!summary[s.circuitId]) {
+                    summary[s.circuitId] = {
+                        circuit: { id: s.circuitId, desc: 'Sin descripción', color: '#94a3b8' },
+                        counts: {},
+                        totalCenters: 0,
+                        estWatts: 0
+                    };
+                }
+                summary[s.circuitId].counts[meta.name] = (summary[s.circuitId].counts[meta.name] || 0) + 1;
+                if (!meta.isSwitch) {
+                    summary[s.circuitId].totalCenters += 1;
+                }
+                summary[s.circuitId].estWatts += meta.wattsEst;
+            });
+
+            return Object.values(summary);
+        }
+
+        function updateSummaryPanel() {
+            const container = document.getElementById('summaryContent');
+            if (!container) return;
+
+            const data = buildCircuitSummaryData();
+            const infra = state.symbols.filter(s => (SYMBOL_META[s.type] || {}).noCircuit);
+
+            let html = '';
+
+            if (infra.length > 0) {
+                html += `<div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5">
+                    <div class="text-[10px] font-bold uppercase text-amber-400 mb-1">Tableros, Empalme, SPT y Cajas</div>`;
+                infra.forEach(b => {
+                    html += `<div class="text-slate-200 font-medium">• ${b.label || SYMBOL_META[b.type].name}</div>`;
+                });
+                html += `</div>`;
+            }
+
+            data.forEach(item => {
+                const entries = Object.entries(item.counts);
+                html += `
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <div class="flex items-center gap-1.5 font-bold text-white">
+                            <span class="w-2.5 h-2.5 rounded-full" style="background:${item.circuit.color}"></span>
+                            <span>${item.circuit.id}</span>
+                            <span class="text-slate-400 font-normal truncate max-w-[110px]">${item.circuit.desc}</span>
+                        </div>
+                        <span class="text-[10px] font-mono bg-slate-800 px-1.5 py-0.5 rounded text-slate-300">${item.totalCenters} ctos</span>
+                    </div>`;
+
+                if (entries.length === 0) {
+                    html += `<div class="text-[11px] text-slate-500 italic">Sin centros levantados aún</div>`;
+                } else {
+                    entries.forEach(([name, qty]) => {
+                        html += `<div class="flex justify-between text-slate-300 py-0.5 border-t border-slate-800/60">
+                            <span>${name}</span>
+                            <span class="font-mono font-bold text-white">${qty}</span>
+                        </div>`;
+                    });
+                    html += `<div class="flex justify-between text-[10px] text-amber-300/90 pt-1.5 mt-1 border-t border-slate-700 font-mono">
+                        <span>Potencia Ref. RIC:</span>
+                        <span>${(item.estWatts / 1000).toFixed(2)} kW</span>
+                    </div>`;
+                }
+                html += `</div>`;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function copySummaryClipboard() {
+            const data = buildCircuitSummaryData();
+            let lines = [`LEVANTAMIENTO TE1 - ${state.projectName}`, '========================================'];
+            data.forEach(item => {
+                lines.push(`${item.circuit.id} (${item.circuit.desc}) - Centros: ${item.totalCenters} | Pot. Ref: ${(item.estWatts / 1000).toFixed(2)} kW`);
+                Object.entries(item.counts).forEach(([name, qty]) => {
+                    lines.push(`   - ${name}: ${qty}`);
+                });
+            });
+
+            const ta = document.createElement('textarea');
+            ta.value = lines.join('\n');
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Resumen copiado al portapapeles');
+        }
+
+        function exportCSV() {
+            const data = buildCircuitSummaryData();
+            let csv = 'Circuito;Descripcion;Elemento;Cantidad;Potencia_Ref_W\n';
+            data.forEach(item => {
+                Object.entries(item.counts).forEach(([name, qty]) => {
+                    csv += `${item.circuit.id};"${item.circuit.desc}";"${name}";${qty};${item.estWatts}\n`;
+                });
+            });
+            downloadFile(csv, `${sanitizeFilename(state.projectName)}_CuadroCargas.csv`, 'text/csv;charset=utf-8;');
+            showToast('CSV descargado para Excel');
+        }
+
+        // =========================================================================
+        // MOTOR DE EXPORTACIÓN DIRECTA A AUTOCAD (.DXF R12) CON SIMBOLOGÍA RIC
+        // =========================================================================
+
+        function exportDXF() {
+            if (state.walls.length === 0 && state.symbols.length === 0) {
+                showToast('El plano está vacío. Dibuja muros o símbolos primero.');
+                return;
+            }
+
+            let dxf = [];
+            const add = (code, val) => { dxf.push(String(code)); dxf.push(String(val)); };
+
+            add(0, 'SECTION'); add(2, 'HEADER');
+            add(9, '$INSUNITS'); add(70, 4);
+            add(0, 'ENDSEC');
+
+            add(0, 'SECTION'); add(2, 'TABLES');
+            add(0, 'TABLE'); add(2, 'LAYER'); add(70, state.circuits.length + 5);
+
+            const addLayer = (name, aciColor) => {
+                add(0, 'LAYER'); add(2, name); add(70, 0); add(62, aciColor); add(6, 'CONTINUOUS');
+            };
+
+            addLayer('MUROS', 7);
+            addLayer('PUERTAS', 4);
+            addLayer('COTAS_LASER', 3);
+            addLayer('TEXTOS_RECINTOS', 2);
+            addLayer('TABLEROS_Y_SPT', 1);
+
+            state.circuits.forEach((c, idx) => {
+                addLayer(`CIRCUITO_${c.id}`, (idx % 6) + 1);
+            });
+
+            add(0, 'ENDTAB');
+            add(0, 'ENDSEC');
+
+            add(0, 'SECTION'); add(2, 'ENTITIES');
+
+            const dxfLine = (layer, x1, y1, x2, y2) => {
+                add(0, 'LINE'); add(8, layer);
+                add(10, x1.toFixed(2)); add(20, (-y1).toFixed(2)); add(30, '0.0');
+                add(11, x2.toFixed(2)); add(21, (-y2).toFixed(2)); add(31, '0.0');
+            };
+            const dxfCircle = (layer, cx, cy, r) => {
+                add(0, 'CIRCLE'); add(8, layer);
+                add(10, cx.toFixed(2)); add(20, (-cy).toFixed(2)); add(30, '0.0');
+                add(40, r.toFixed(2));
+            };
+            const dxfArc = (layer, cx, cy, r, startDeg, endDeg) => {
+                add(0, 'ARC'); add(8, layer);
+                add(10, cx.toFixed(2)); add(20, (-cy).toFixed(2)); add(30, '0.0');
+                add(40, r.toFixed(2));
+                add(50, startDeg.toFixed(2));
+                add(51, endDeg.toFixed(2));
+            };
+            const dxfText = (layer, x, y, height, text) => {
+                add(0, 'TEXT'); add(8, layer);
+                add(10, x.toFixed(2)); add(20, (-y).toFixed(2)); add(30, '0.0');
+                add(40, height.toFixed(2));
+                add(1, text);
+            };
+            const rotPt = (px, py, cx, cy, ang) => {
+                const cos = Math.cos(ang);
+                const sin = Math.sin(ang);
+                return {
+                    x: cx + px * cos - py * sin,
+                    y: cy + px * sin + py * cos
+                };
+            };
+            const dxfRotLine = (layer, x1, y1, x2, y2, cx, cy, ang) => {
+                const p1 = rotPt(x1, y1, cx, cy, ang);
+                const p2 = rotPt(x2, y2, cx, cy, ang);
+                dxfLine(layer, p1.x, p1.y, p2.x, p2.y);
+            };
+
+            // 1. Exportar Muros y Cotas Láser (por fuera del muro)
+            state.walls.forEach(w => {
+                dxfLine('MUROS', w.x1, w.y1, w.x2, w.y2);
+                if (w.dimText) {
+                    const mx = (w.x1 + w.x2) / 2;
+                    const my = (w.y1 + w.y2) / 2;
+                    const rawAngle = Math.atan2(w.y2 - w.y1, w.x2 - w.x1);
+                    const side = w.dimSide || computeExteriorSideForWall(w);
+                    const lx = mx + (-Math.sin(rawAngle) * side) * 20;
+                    const ly = my + (Math.cos(rawAngle) * side) * 20;
+                    dxfText('COTAS_LASER', lx, ly, 9, w.dimText);
+                }
+            });
+
+            // 2. Exportar Puertas
+            state.doors.forEach(d => {
+                const w = d.width || 34;
+                const dir = d.flip ? 1 : -1;
+                const p1 = rotPt(-w / 2, 0, d.x, d.y, d.angle);
+                const p2 = rotPt(-w / 2, dir * w, d.x, d.y, d.angle);
+                dxfLine('PUERTAS', p1.x, p1.y, p2.x, p2.y);
+            });
+
+            // 3. Exportar Textos de Recintos y Flechas de Canalización
+            state.texts.forEach(t => {
+                dxfText('TEXTOS_RECINTOS', t.x, t.y, 13, t.text.toUpperCase());
+            });
+            (state.callouts || []).forEach(c => {
+                dxfLine('TEXTOS_RECINTOS', c.x1, c.y1, c.x2, c.y2);
+                const ang = Math.atan2(c.y1 - c.y2, c.x1 - c.x2);
+                const hl = 8;
+                dxfLine('TEXTOS_RECINTOS', c.x1, c.y1, c.x1 - hl * Math.cos(ang - 0.5), c.y1 - hl * Math.sin(ang - 0.5));
+                dxfLine('TEXTOS_RECINTOS', c.x1, c.y1, c.x1 - hl * Math.cos(ang + 0.5), c.y1 - hl * Math.sin(ang + 0.5));
+                if (c.text) {
+                    dxfText('TEXTOS_RECINTOS', c.x2 + 4, c.y2, 9, c.text);
+                }
+            });
+
+            // 4. Exportar Símbolos Eléctricos RIC por Capa de Circuito
+            state.symbols.forEach(s => {
+                const meta = SYMBOL_META[s.type] || { short: 'SYM', noCircuit: false };
+                const layer = meta.noCircuit ? 'TABLEROS_Y_SPT' : `CIRCUITO_${s.circuitId}`;
+                const ang = s.angle || 0;
+                const degOffset = -(ang * 180) / Math.PI;
+
+                if (s.type === 'tablero_tg' || s.type === 'tablero_aux') {
+                    dxfRotLine(layer, -15, -8, 15, -8, s.x, s.y, ang);
+                    dxfRotLine(layer, 15, -8, 15, 8, s.x, s.y, ang);
+                    dxfRotLine(layer, 15, 8, -15, 8, s.x, s.y, ang);
+                    dxfRotLine(layer, -15, 8, -15, -8, s.x, s.y, ang);
+                    dxfRotLine(layer, -15, -8, 15, 8, s.x, s.y, ang);
+                    if (s.type === 'tablero_tg') dxfRotLine(layer, 15, -8, -15, 8, s.x, s.y, ang);
+                } else if (s.type === 'empalme' || s.type === 'caja_deriv' || s.type === 'camara_paso') {
+                    const half = s.type === 'caja_deriv' ? 9 : 11;
+                    dxfRotLine(layer, -half, -half, half, -half, s.x, s.y, ang);
+                    dxfRotLine(layer, half, -half, half, half, s.x, s.y, ang);
+                    dxfRotLine(layer, half, half, -half, half, s.x, s.y, ang);
+                    dxfRotLine(layer, -half, half, -half, -half, s.x, s.y, ang);
+                    if (s.type === 'empalme') dxfText(layer, s.x - 3, s.y + 4, 9, 'E');
+                    if (s.type === 'camara_paso') dxfCircle(layer, s.x, s.y, 6);
+                } else if (['enchufe1', 'enchufe2', 'enchufe3', 'enchufe_10_16_1', 'enchufe_10_16_2', 'especial'].includes(s.type)) {
+                    dxfRotLine(layer, -9, 4, 9, 4, s.x, s.y, ang);
+                    const arcCenter = rotPt(0, 4, s.x, s.y, ang);
+                    dxfArc(layer, arcCenter.x, arcCenter.y, 7.5, degOffset, degOffset + 180);
+                    if (s.type === 'enchufe1' || s.type === 'enchufe_10_16_1') {
+                        dxfRotLine(layer, 0, -3.5, 0, -11, s.x, s.y, ang);
+                    } else if (s.type === 'enchufe2' || s.type === 'enchufe_10_16_2' || s.type === 'especial') {
+                        dxfRotLine(layer, -3, -3, -3, -11, s.x, s.y, ang);
+                        dxfRotLine(layer, 3, -3, 3, -11, s.x, s.y, ang);
+                    } else if (s.type === 'enchufe3') {
+                        dxfRotLine(layer, -4, -2.5, -4, -10.5, s.x, s.y, ang);
+                        dxfRotLine(layer, 0, -3.5, 0, -11.5, s.x, s.y, ang);
+                        dxfRotLine(layer, 4, -2.5, 4, -10.5, s.x, s.y, ang);
+                    }
+                } else if (s.type === 'enchufe_hidrobox') {
+                    dxfRotLine(layer, -10, -11, 10, -11, s.x, s.y, ang);
+                    dxfRotLine(layer, 10, -11, 10, 8, s.x, s.y, ang);
+                    dxfRotLine(layer, 10, 8, -10, 8, s.x, s.y, ang);
+                    dxfRotLine(layer, -10, 8, -10, -11, s.x, s.y, ang);
+                    const arcCenter = rotPt(0, 5, s.x, s.y, ang);
+                    dxfArc(layer, arcCenter.x, arcCenter.y, 6.5, degOffset, degOffset + 180);
+                } else if (s.type === 'enchufe_trifasico') {
+                    dxfRotLine(layer, -13, 4, 12, 4, s.x, s.y, ang);
+                    const arcCenter = rotPt(4, 4, s.x, s.y, ang);
+                    dxfArc(layer, arcCenter.x, arcCenter.y, 6.5, degOffset, degOffset + 180);
+                    dxfRotLine(layer, 4, -2.5, 4, -10, s.x, s.y, ang);
+                    dxfRotLine(layer, -8, -1, -8, 9, s.x, s.y, ang);
+                    dxfRotLine(layer, -5, -1, -5, 9, s.x, s.y, ang);
+                } else if (s.type === 'luz' || s.type === 'campana_led') {
+                    dxfCircle(layer, s.x, s.y, 9);
+                    if (s.type === 'luz') {
+                        dxfRotLine(layer, -6.5, -6.5, 6.5, 6.5, s.x, s.y, ang);
+                        dxfRotLine(layer, 6.5, -6.5, -6.5, 6.5, s.x, s.y, ang);
+                    } else {
+                        dxfRotLine(layer, 0, -9, 0, 9, s.x, s.y, ang);
+                        dxfRotLine(layer, -9, 0, 9, 0, s.x, s.y, ang);
+                    }
+                } else if (s.type === 'fluorescente' || s.type === 'luz_emergencia') {
+                    dxfRotLine(layer, -16, -5, 16, -5, s.x, s.y, ang);
+                    dxfRotLine(layer, 16, -5, 16, 5, s.x, s.y, ang);
+                    dxfRotLine(layer, 16, 5, -16, 5, s.x, s.y, ang);
+                    dxfRotLine(layer, -16, 5, -16, -5, s.x, s.y, ang);
+                    dxfRotLine(layer, -16, 0, 16, 0, s.x, s.y, ang);
+                } else if (s.type === 'aplique_led') {
+                    dxfRotLine(layer, -11, -8, -11, 8, s.x, s.y, ang);
+                    dxfRotLine(layer, -11, 0, -3, 0, s.x, s.y, ang);
+                    dxfRotLine(layer, -5, -6, 7, 6, s.x, s.y, ang);
+                    dxfRotLine(layer, 7, -6, -5, 6, s.x, s.y, ang);
+                } else if (s.type === 'cinta_led') {
+                    dxfRotLine(layer, -8, -8, 8, 8, s.x, s.y, ang);
+                    dxfRotLine(layer, 8, -8, -8, 8, s.x, s.y, ang);
+                } else if (s.type === 'foco') {
+                    const cPt = rotPt(-4, 0, s.x, s.y, ang);
+                    dxfCircle(layer, cPt.x, cPt.y, 7);
+                    dxfRotLine(layer, 2, -4, 13, -9, s.x, s.y, ang);
+                    dxfRotLine(layer, 3, 0, 14, 0, s.x, s.y, ang);
+                    dxfRotLine(layer, 2, 4, 13, 9, s.x, s.y, ang);
+                } else if (meta.isSwitch) {
+                    const cPt = rotPt(-4, 4, s.x, s.y, ang);
+                    dxfCircle(layer, cPt.x, cPt.y, 4.5);
+                    dxfRotLine(layer, -0.8, 0.8, 8, -8, s.x, s.y, ang);
+                    dxfRotLine(layer, 8, -8, 11, -5, s.x, s.y, ang);
+                } else if (s.type === 'tierra_servicio' || s.type === 'tierra_proteccion') {
+                    dxfLine(layer, s.x, s.y - 10, s.x, s.y + 3);
+                    dxfLine(layer, s.x - 9, s.y + 3, s.x + 9, s.y + 3);
+                    dxfLine(layer, s.x - 6, s.y + 7, s.x + 6, s.y + 7);
+                } else if (s.type === 'motor_3f' || s.type === 'bomba_3f') {
+                    dxfCircle(layer, s.x, s.y, 10);
+                    dxfText(layer, s.x - 4, s.y + 4, 8, s.type === 'motor_3f' ? 'M' : 'TV');
+                }
+
+                const lbl = meta.noCircuit
+                    ? (s.label || meta.short)
+                    : (s.label ? `${s.circuitId} (${s.label})` : s.circuitId);
+                dxfText(layer, s.x + 13, s.y - 10, 7.5, lbl);
+            });
+
+            add(0, 'ENDSEC');
+            add(0, 'EOF');
+
+            downloadFile(dxf.join('\r\n'), `${sanitizeFilename(state.projectName)}_PlantaTE1.dxf`, 'application/dxf');
+            showToast('Archivo .DXF descargado para AutoCAD');
+        }
+
+        function exportPNG() {
+            const link = document.createElement('a');
+            link.download = `${sanitizeFilename(state.projectName)}_Esquema.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast('Imagen PNG exportada');
+        }
+
+        function downloadFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function sanitizeFilename(name) {
+            return (name || 'MHC_TE1').replace(/[^a-zA-Z0-9_-]/g, '_');
+        }
+
+        // =========================================================================
+        // MODAL SIN ALERT/PROMPT Y UTILIDADES UI
+        // =========================================================================
+
+        let modalCallback = null;
+
+        function openModal(opts) {
+            const {
+                title = 'Ingresar Valor',
+                subtitle = 'Escribe el dato correspondiente:',
+                defaultValue = '',
+                placeholder2 = '',
+                showNumPad = false,
+                showSwitchPresets = false,
+                inputMode = 'text',
+                onConfirm = null
+            } = opts;
+
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalSubtitle').textContent = subtitle;
+
+            const inp = document.getElementById('modalInput');
+            inp.value = defaultValue;
+            inp.setAttribute('inputmode', inputMode);
+
+            const inp2 = document.getElementById('modalInput2');
+            if (placeholder2) {
+                inp2.classList.remove('hidden');
+                inp2.value = '';
+                inp2.placeholder = placeholder2;
+            } else {
+                inp2.classList.add('hidden');
+                inp2.value = '';
+            }
+
+            document.getElementById('modalNumPad').classList.toggle('hidden', !showNumPad);
+            document.getElementById('modalSwitchPresets').classList.toggle('hidden', !showSwitchPresets);
+
+            modalCallback = onConfirm;
+            const modal = document.getElementById('customModal');
+            modal.classList.remove('hidden');
+
+            setTimeout(() => {
+                inp.focus();
+                inp.select();
+            }, 60);
+
+            document.getElementById('modalConfirmBtn').onclick = () => {
+                const val = inp.value;
+                const val2 = inp2.value;
+                closeModal();
+                if (modalCallback) modalCallback(val, val2);
+            };
+
+            inp.onkeydown = (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    document.getElementById('modalConfirmBtn').click();
+                } else if (e.key === 'Escape') {
+                    closeModal();
+                }
+            };
+        }
+
+        function appendModalNum(ch) {
+            const inp = document.getElementById('modalInput');
+            if (ch === '.' && inp.value.includes('.')) return;
+            inp.value += ch;
+        }
+
+        function backspaceModalNum() {
+            const inp = document.getElementById('modalInput');
+            inp.value = inp.value.slice(0, -1);
+        }
+
+        function setModalPreset(val) {
+            const inp = document.getElementById('modalInput');
+            inp.value = val;
+            document.getElementById('modalConfirmBtn').click();
+        }
+
+        function closeModal() {
+            document.getElementById('customModal').classList.add('hidden');
+        }
+
+        function confirmClearAll() {
+            openModal({
+                title: 'Limpiar Todo el Plano',
+                subtitle: 'Escribe BORRAR para iniciar un levantamiento desde cero:',
+                defaultValue: '',
+                onConfirm: (val) => {
+                    if (val.trim().toUpperCase() === 'BORRAR') {
+                        pushHistory();
+                        state.walls = [];
+                        state.doors = [];
+                        state.symbols = [];
+                        state.texts = [];
+                        state.callouts = [];
+                        clearSelection();
+                        autoSave();
+                        updateSummaryPanel();
+                        showToast('Plano limpiado');
+                    }
+                }
+            });
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
