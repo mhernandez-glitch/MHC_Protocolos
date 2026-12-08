@@ -1,10 +1,11 @@
-const CACHE_NAME = 'mhc-protocolos-v1.2.1';
+const CACHE_NAME = 'mhc-protocolos-v1.3.1';
 
 const ASSETS_TO_CACHE = [
   '/MHC_Protocolos/',
   '/MHC_Protocolos/index.html',
   '/MHC_Protocolos/manifest.json',
   '/MHC_Protocolos/icon-512.png',
+  '/MHC_Protocolos/Firma_MH_Azul.png',
   '/MHC_Protocolos/Logo%20MHC%20SpA.jpg',
   '/MHC_Protocolos/Logo%20MHC%20SpA%20Blanco.png',
   '/MHC_Protocolos/mhc_terreno_te_1.html',
