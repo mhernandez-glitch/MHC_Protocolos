@@ -74,6 +74,9 @@
   <header class="bg-[#0a132c] text-white sticky top-0 z-30 shadow-md">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-3">
+        <a href="./index.html" title="Volver al Menú Principal MHC" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-2 rounded-xl text-xs font-bold border border-slate-700 transition">
+          ← Menú
+        </a>
         <!-- Logo Oficial MHC Ingeniería Eléctrica SpA (Ruta Relativa Raíz) -->
         <div class="shrink-0">
           <img
@@ -397,7 +400,7 @@
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-3">
           <div>
             <h2 class="text-base sm:text-lg font-bold text-slate-900">Análisis Técnico y Cierre PRO-MHC-02</h2>
-            <p class="text-xs text-slate-500">Describe el comportamiento estratificado del suelo, firma con lápiz o dedo y genera el PDF con las curvas geoeléctricas.</p>
+            <p class="text-xs text-slate-500">Describe el comportamiento estratificado del suelo y genera el PDF con las curvas geoeléctricas (tu firma digital MH ya viene precargada).</p>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
@@ -414,9 +417,12 @@
         <!-- Panel de Firmas -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-extrabold uppercase tracking-wider text-sky-700">Firma Instalador / Responsable Técnico</span>
-              <button type="button" onclick="clearSignature('sigInstaller')" class="text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg">Limpiar firma</button>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="applyDefaultInstallerSignature(false)" class="text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg">Firma MH</button>
+                <button type="button" onclick="clearSignature('sigInstaller')" class="text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg">Limpiar</button>
+              </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input type="text" id="sig_inst_nombre" oninput="saveProjectData(); renderPrintableReport();" value="Manuel Hernández Cárcamo" class="rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 text-xs font-semibold outline-none" />
@@ -424,7 +430,7 @@
             </div>
             <div class="border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 overflow-hidden relative">
               <canvas id="sigInstaller" class="sig-canvas w-full h-40 block"></canvas>
-              <span class="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400 font-semibold">Firme aquí con lápiz o dedo</span>
+              <span class="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400 font-semibold">Firma digital MH precargada (editable)</span>
             </div>
           </div>
 
@@ -563,7 +569,7 @@
         await initDB();
         const tx = db.transaction('state', 'readonly');
         const req = tx.objectStore('state').get('main');
-        req.onsuccess = () => {
+        req.onsuccess = async () => {
           if (req.result && req.result.data) {
             appState = {
               ...appState,
@@ -573,6 +579,9 @@
           }
           populateProjectFields();
           initSignaturePads();
+          if (!appState.project.sig_inst_data) {
+            await applyDefaultInstallerSignature(true);
+          }
           recalcWennerLive();
           renderLineasList();
           renderPrintableReport();
@@ -583,6 +592,7 @@
         console.error(err);
         populateProjectFields();
         initSignaturePads();
+        await applyDefaultInstallerSignature(true);
         recalcWennerLive();
         renderLineasList();
         renderPrintableReport();
@@ -1432,8 +1442,41 @@
     }
 
     // =========================================================================
-    // FIRMAS TÁCTILES / STYLUS Y REPORTE PRELIMINAR CON CURVAS GEOELÉCTRICAS
+    // FIRMAS TÁCTILES / STYLUS, FIRMA AUTOMÁTICA MH Y REPORTE PRELIMINAR
     // =========================================================================
+    const DEFAULT_MH_SIGNATURE_SRC = './Firma_MH_Azul.png';
+
+    function applyDefaultInstallerSignature(silent = false) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const offCanvas = document.createElement('canvas');
+          const targetW = 460;
+          const targetH = 160;
+          offCanvas.width = targetW;
+          offCanvas.height = targetH;
+          const ctx = offCanvas.getContext('2d');
+          ctx.clearRect(0, 0, targetW, targetH);
+
+          const scale = Math.min((targetW * 0.86) / img.width, (targetH * 0.86) / img.height);
+          const drawW = img.width * scale;
+          const drawH = img.height * scale;
+          const offsetX = (targetW - drawW) / 2;
+          const offsetY = (targetH - drawH) / 2;
+          ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+
+          appState.project.sig_inst_data = offCanvas.toDataURL('image/png');
+          resizeSingleCanvas('sigInstaller', appState.project.sig_inst_data);
+          persistState();
+          renderPrintableReport();
+          if (!silent) showToast('✓ Firma digital MH cargada');
+          resolve(true);
+        };
+        img.onerror = () => resolve(false);
+        img.src = DEFAULT_MH_SIGNATURE_SRC;
+      });
+    }
+
     function toggleClienteSignature(skipSave) {
       const checked = document.getElementById('sig_cli_presente').checked;
       document.getElementById('sigClientBox').classList.toggle('hidden', !checked);
@@ -1600,7 +1643,7 @@
         <div class="grid ${p.sig_cli_presente ? 'grid-cols-2' : 'grid-cols-1 max-w-sm mx-auto'} gap-6 pt-4">
           <div class="text-center border-t border-slate-400 pt-2">
             <div class="h-24 flex items-center justify-center">
-              ${p.sig_inst_data ? `<img src="${p.sig_inst_data}" alt="Firma Instalador" class="max-h-24 object-contain" />` : '<span class="text-[11px] text-slate-400 italic">[Sin firma digital]</span>'}
+              <img src="${p.sig_inst_data || DEFAULT_MH_SIGNATURE_SRC}" alt="Firma Instalador" class="max-h-24 object-contain" />
             </div>
             <p class="text-xs font-bold text-slate-900">${p.sig_inst_nombre || 'Manuel Hernández Cárcamo'}</p>
             <p class="text-[11px] text-slate-600">${p.sig_inst_cargo || 'Responsable Técnico MHC Ingeniería'}</p>
@@ -1789,9 +1832,11 @@
       populateProjectFields();
       clearSignature('sigInstaller', true);
       clearSignature('sigClient', true);
-      persistState();
-      renderLineasList();
-      renderPrintableReport();
+      applyDefaultInstallerSignature(true).then(() => {
+        persistState();
+        renderLineasList();
+        renderPrintableReport();
+      });
       closeModal('modalBackup');
       clearConfirmStep = false;
       btn.textContent = 'Borrar todos los datos e iniciar nueva obra';
