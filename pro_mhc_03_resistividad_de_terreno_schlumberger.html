@@ -100,6 +100,9 @@
   <header class="w-full bg-[#0a132c] text-white shadow-md no-print">
     <div class="w-full max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
+        <a href="./index.html" title="Volver al Menú Principal MHC" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-2 rounded-xl text-xs font-bold border border-slate-700 transition">
+          ← Menú
+        </a>
         <div id="headerLogoBox" class="shrink-0 flex items-center"></div>
         <div class="min-w-0">
           <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">PRO-MHC-03 · Resistividad de Terreno (Schlumberger)</h1>
@@ -355,9 +358,12 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <!-- Firma Instalador -->
           <div class="border border-slate-200 rounded-2xl p-4 space-y-2 bg-slate-50">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
               <span class="text-sm font-bold text-slate-800">Firma Responsable / Instalador</span>
-              <button type="button" onclick="clearSignature('sigInstaller')" class="text-xs text-rose-600 hover:underline font-medium">Limpiar</button>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="applyDefaultInstallerSignature(false)" class="text-xs text-blue-700 hover:underline font-semibold">Firma MH</button>
+                <button type="button" onclick="clearSignature('sigInstaller')" class="text-xs text-rose-600 hover:underline font-medium">Limpiar</button>
+              </div>
             </div>
             <canvas id="sigInstaller" width="420" height="150" class="w-full signature-pad"></canvas>
             <p id="sigInstallerCaption" class="text-xs text-slate-600">Manuel Hernández Cárcamo</p>
@@ -520,7 +526,7 @@
         await initDB();
         const tx = db.transaction('state', 'readonly');
         const req = tx.objectStore('state').get('main');
-        req.onsuccess = () => {
+        req.onsuccess = async () => {
           if (req.result && req.result.data) {
             const saved = req.result.data;
             if (saved.gps) appState.gps = saved.gps;
@@ -531,6 +537,9 @@
             restoreSignatureImage('sigInstaller', appState.sigInstallerData);
             restoreSignatureImage('sigClient', appState.sigClientData);
           }
+          if (!appState.sigInstallerData) {
+            await applyDefaultInstallerSignature(true);
+          }
           updateGPSBarText();
           updateCounters();
           renderSavedProfiles();
@@ -540,6 +549,7 @@
         };
       } catch (e) {
         console.error('Error cargando IndexedDB:', e);
+        await applyDefaultInstallerSignature(true);
       }
     }
 
@@ -1103,6 +1113,43 @@
       document.getElementById('curveSvgWrapper').innerHTML = buildCurveSVG(rows);
     }
 
+    // =========================================================================
+    // FIRMAS DIGITALES Y FIRMA AUTOMÁTICA MH
+    // =========================================================================
+    const DEFAULT_MH_SIGNATURE_SRC = './Firma_MH_Azul.png';
+
+    function applyDefaultInstallerSignature(silent = false) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.getElementById('sigInstaller');
+          const offCanvas = document.createElement('canvas');
+          const targetW = canvas ? canvas.width : 420;
+          const targetH = canvas ? canvas.height : 150;
+          offCanvas.width = targetW;
+          offCanvas.height = targetH;
+          const ctx = offCanvas.getContext('2d');
+          ctx.clearRect(0, 0, targetW, targetH);
+
+          const scale = Math.min((targetW * 0.86) / img.width, (targetH * 0.86) / img.height);
+          const drawW = img.width * scale;
+          const drawH = img.height * scale;
+          const offsetX = (targetW - drawW) / 2;
+          const offsetY = (targetH - drawH) / 2;
+          ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+
+          appState.sigInstallerData = offCanvas.toDataURL('image/png');
+          restoreSignatureImage('sigInstaller', appState.sigInstallerData);
+          persistState();
+          buildReportPreview();
+          if (!silent) showToast('✓ Firma digital MH cargada');
+          resolve(true);
+        };
+        img.onerror = () => resolve(false);
+        img.src = DEFAULT_MH_SIGNATURE_SRC;
+      });
+    }
+
     function restoreSignatureImage(canvasId, dataUrl) {
       if (!dataUrl) return;
       const canvas = document.getElementById(canvasId);
@@ -1155,6 +1202,7 @@
           if (id === 'sigInstaller') appState.sigInstallerData = canvas.toDataURL('image/png');
           if (id === 'sigClient') appState.sigClientData = canvas.toDataURL('image/png');
           persistState();
+          buildReportPreview();
         };
 
         canvas.addEventListener('mousedown', start);
@@ -1173,6 +1221,7 @@
       if (canvasId === 'sigInstaller') appState.sigInstallerData = '';
       if (canvasId === 'sigClient') appState.sigClientData = '';
       persistState();
+      buildReportPreview();
     }
 
     function toggleClientSignature(skipSave) {
@@ -1193,7 +1242,7 @@
       const suelo = document.getElementById('condicionSuelo').value;
       const inst = `${document.getElementById('instModelo').value} (S/N: ${document.getElementById('instSerie').value})`;
       const concl = document.getElementById('conclusionesTecnicas').value.trim() || 'Sin conclusiones adicionales registradas.';
-      const sigInstUrl = appState.sigInstallerData || document.getElementById('sigInstaller').toDataURL('image/png');
+      const sigInstUrl = appState.sigInstallerData || DEFAULT_MH_SIGNATURE_SRC;
       const clientPresent = document.getElementById('clientPresentToggle').checked;
       const sigCliUrl = clientPresent ? (appState.sigClientData || document.getElementById('sigClient').toDataURL('image/png')) : '';
       const cliNombre = document.getElementById('clienteFirmanteNombre').value.trim();
@@ -1336,6 +1385,13 @@
       const xlsxArray = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
       zip.file(`${obra}_PRO_MHC_03.xlsx`, xlsxArray);
 
+      if (appState.sigInstallerData && appState.sigInstallerData.includes(',')) {
+        zip.file(`Firma_Instalador_${obra}.png`, appState.sigInstallerData.split(',')[1], { base64: true });
+      }
+      if (document.getElementById('clientPresentToggle').checked && appState.sigClientData && appState.sigClientData.includes(',')) {
+        zip.file(`Firma_Cliente_${obra}.png`, appState.sigClientData.split(',')[1], { base64: true });
+      }
+
       const blob = await zip.generateAsync({ type: 'blob' });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
@@ -1352,11 +1408,14 @@
         clearSignature('sigInstaller');
         clearSignature('sigClient');
         resetCurrentProfileForm();
-        persistState();
-        updateCounters();
-        renderSavedProfiles();
-        populateCurveSelector();
-        updateCurvePreview();
+        applyDefaultInstallerSignature(true).then(() => {
+          persistState();
+          updateCounters();
+          renderSavedProfiles();
+          populateCurveSelector();
+          updateCurvePreview();
+          buildReportPreview();
+        });
         showToast('Formulario y perfiles reiniciados.');
       });
     }
