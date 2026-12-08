@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mhc-protocolos-v1.2.0';
+const CACHE_NAME = 'mhc-protocolos-v1.2.1';
 
 const ASSETS_TO_CACHE = [
   '/MHC_Protocolos/',
@@ -8,9 +8,9 @@ const ASSETS_TO_CACHE = [
   '/MHC_Protocolos/Logo%20MHC%20SpA.jpg',
   '/MHC_Protocolos/Logo%20MHC%20SpA%20Blanco.png',
   '/MHC_Protocolos/mhc_terreno_te_1.html',
-  '/MHC_Protocolos/pro_mhc_01_spat_62.html',
-  '/MHC_Protocolos/pro_mhc_02_resistividad_wenner.html',
-  '/MHC_Protocolos/pro_mhc_03_spat_selectivo_1_tenaza.html',
+  '/MHC_Protocolos/pro_mhc_01_spat62.html',
+  '/MHC_Protocolos/pro_mhc_02_resistividad_de_terreno_wenner.html',
+  '/MHC_Protocolos/pro_mhc_03_resistividad_de_terreno_schlumberger.html',
   '/MHC_Protocolos/pro_mhc_04_spat_doble_tenaza.html',
   '/MHC_Protocolos/pro_mhc_05_spat_tenaza_simple.html',
   '/MHC_Protocolos/pro_mhc_06_prueba_de_aislacion_bt.html',
@@ -19,7 +19,7 @@ const ASSETS_TO_CACHE = [
   '/MHC_Protocolos/pro_mhc_09_termografia_bt_mt.html',
   '/MHC_Protocolos/pro_mhc_10_instalacion_de_analizador_de_redes.html',
   '/MHC_Protocolos/pro_mhc_11_medicion_de_corrientes_de_fuga.html',
-  '/MHC_Protocolos/pro_mhc_12_spat_metodo_tagg.html'
+  '/MHC_Protocolos/pro_mhc_12_spat_m_todo_de_la_pendiente_tagg.html'
 ];
 
 self.addEventListener('install', (event) => {
