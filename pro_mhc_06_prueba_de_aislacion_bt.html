@@ -567,9 +567,6 @@
   </main>
 
   <script>
-    // =========================================================================
-    // BASE DE DATOS LOCAL (INDEXEDDB) PARA PERSISTENCIA 100% OFFLINE
-    // =========================================================================
     const DB_NAME = 'MHC_PRO06_AISLACION_BT_DB_v1';
     const DB_VERSION = 1;
     let db = null;
@@ -755,7 +752,6 @@
       if (parseFloat(el.value) < 0) el.value = 0;
     }
 
-    // Logo oficial MHC con rutas relativas limpias para caché offline
     function getMHCLogoSVG(variant = 'dark') {
       const isDarkBg = variant === 'dark';
       const src = isDarkBg ? './Logo MHC SpA.jpg' : './Logo MHC SpA Blanco.png';
@@ -964,9 +960,6 @@
       }).join('');
     }
 
-    // =========================================================================
-    // GPS RESILIENTE OFFLINE + ESTAMPADO DE FOTOS
-    // =========================================================================
     function requestGPSLocation(manualClick = false) {
       return new Promise((resolve) => {
         if (!navigator.geolocation) {
@@ -1549,7 +1542,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
           <div>
             <strong>Evaluación de Resultados (RIC N° 19):</strong>
             <p class="mt-1 text-slate-700">${evalRes}</p>
@@ -1560,18 +1553,21 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-slate-200 text-xs">
-          <div>
-            <p class="font-semibold text-slate-700 mb-1">Medición Efectuada Por</p>
-            <img src="${sigInstUrl}" alt="Firma Instalador" class="h-20 border rounded-xl bg-white p-1" />
-            <p class="mt-1 font-medium text-slate-700">${resp}</p>
-            <p class="text-slate-500">${cargo}</p>
+        <div class="grid ${clientPresent ? 'grid-cols-2' : 'grid-cols-1 max-w-sm mx-auto'} gap-6 pt-4">
+          <div class="text-center border-t border-slate-400 pt-2">
+            <div class="h-24 flex items-center justify-center">
+              <img src="${sigInstUrl}" alt="Firma Instalador" class="max-h-24 object-contain" />
+            </div>
+            <p class="text-xs font-bold text-slate-900">${resp}</p>
+            <p class="text-[11px] text-slate-600">${cargo}</p>
           </div>
           ${clientPresent ? `
-            <div>
-              <p class="font-semibold text-slate-700 mb-1">V°B° Cliente / Mandante</p>
-              <img src="${sigCliUrl}" alt="Firma Cliente" class="h-20 border rounded-xl bg-white p-1" />
-              <p class="mt-1 font-medium text-slate-700">${cliNombre || cliente}</p>
+            <div class="text-center border-t border-slate-400 pt-2">
+              <div class="h-24 flex items-center justify-center">
+                ${sigCliUrl ? `<img src="${sigCliUrl}" alt="Firma Cliente" class="max-h-24 object-contain" />` : '<span class="text-[11px] text-slate-400 italic">[Sin firma cliente]</span>'}
+              </div>
+              <p class="text-xs font-bold text-slate-900">${cliNombre || cliente}</p>
+              <p class="text-[11px] text-slate-600">V°B° Cliente / Mandante</p>
             </div>
           ` : ''}
         </div>
@@ -1699,7 +1695,6 @@
       });
     }
 
-    // Inicialización y registro PWA
     window.addEventListener('load', () => {
       document.getElementById('fechaEnsayo').valueAsDate = new Date();
       document.getElementById('puntoTensionV').value = '50';
